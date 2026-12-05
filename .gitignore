@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+*.tmp.xlsx
+cell-kart/excel/title_frame.png
