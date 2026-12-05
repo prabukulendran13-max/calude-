@@ -1,15 +1,16 @@
 """Build CellKart.xlsm: an original kart racer that runs in Excel cells.
 
 The workbook is made with openpyxl; the VBA project is written from scratch by
-vba_project.py. Every pixel of the 80 x 45 track is a cell holding a palette
-number and one conditional-formatting rule per palette entry paints it.
+vba_project.py. Every pixel of the 160 x 90 track view is a cell holding a
+palette number, and one conditional-formatting rule per palette colour paints
+it. Under the view sits the race table (pos, racer, lap, speed, item), which
+the game reads back: speed is a cell.
 
     python3 build_xlsm.py                  # writes ../CellKart.xlsm
 
-palette.json and title_frame.json (made by lo_check.py, which runs the game's
-VBA in LibreOffice) are used when present: the first picks the colours, the
-second is the title screen stored in the cells so the file looks right even
-before macros are enabled.
+Inputs: art/atlas.png + art/atlas.json + art/sky.png (make_art.py), and, when
+present, palette.json and title_frame.json (lo_check.py, which runs the
+game's VBA in LibreOffice and fits the palette to frames it really drew).
 """
 import json
 import math
@@ -17,6 +18,8 @@ import os
 import sys
 import zipfile
 
+import numpy as np
+from PIL import Image, ImageDraw
 from openpyxl import Workbook
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -25,54 +28,67 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ART = os.path.join(HERE, 'art')
 sys.path.insert(0, HERE)
 from vba_project import build_vba_project  # noqa: E402
 
 # ---------------------------------------------------------------- layout
-GW, GH = 80, 45
-ROW0, COL0 = 3, 2                    # grid B3:CC47
-PC0 = COL0 + GW + 1                  # panel starts at CE (one spacer column)
-PR = dict(RACE=3, LAP=5, TIME=7, SPEED=9, ITEM=11, RHEAD=13, RACERS=15, SHEAD=27,
-          SEEK=29, MSG=35, BTN=37, CHEAT=39, HELP=41)
+GW, GH, HORY = 160, 90, 34
+BTNROW, ROW0, COL0 = 2, 4, 2                 # buttons on row 2; grid B4:FE93
+TROW = ROW0 + GH + 1                         # table header row (95)
+TCOLS = [('pos', 13, 'center'), ('racer', 43, 'left'), ('lap', 20, 'center'), ('speed', 30, 'right'),
+         ('item', 54, 'left')]               # widths in grid columns (5 px each)
+TC = {}
+_c = COL0
+for _n, _w, _a in TCOLS:
+    TC[_n] = _c
+    _c += _w
+BC = dict(START=0, ITEM=30, UNDO=46, LAPS=62, LAPSIN=72, MSG=77)
+FLAGROW, FLAGCOL = TROW, COL0 + GW + 2
 RES = dict(TITLE=1, HEAD=3, TABLE=4, CHEAD=11, CHEATS=12, TOTAL=17, BEST=19, BTN=22)
 RACE_SHEET, RESULTS_SHEET, HOW_SHEET, DATA_SHEET = 'Race', 'Results', 'How to play', 'Data'
 NAMES = ['You', 'Pivot', 'Macro', 'Vlook', 'Sumi', 'Hex']
-KART_COLS = ['#ffb400', '#e63946', '#3a86ff', '#9b5de5', '#06c9a0', '#ff5ca8']
+WHO = ['you', 'pivot', 'macro', 'vlook', 'sumi', 'hex']
+NPAL = 200
+B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/'
+
+# world scale: world units per sprite pixel (the player is drawn 1:1 at depth 1429)
+AIK, ITK, COINK, SEEKK = 19.8, 29.8, 16.0, 18.0
+SIGNK, ARCHK, GANTRYK, ROCKK, CUBEK = 24.0, 21.7, 19.5, 19.8, 22.3
+
 
 # ---------------------------------------------------------------- colours
 def hx(h):
     n = int(h[1:], 16)
     return (n >> 16 & 255, n >> 8 & 255, n & 255)
 
+
 def mix(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
 
 def bgr(c):
     return c[0] | c[1] << 8 | c[2] << 16
 
+
 def tohex(c):
-    return '%02X%02X%02X' % c
+    return '%02X%02X%02X' % tuple(c)
 
-WHITE, BLACK = (255, 255, 255), (0, 0, 0)
+
 C = {k: hx(v) for k, v in dict(
-    DTOP='#3f97f2', DHOR='#cdeeff', NTOP='#070a22', NHOR='#3b2168', NLOW='#0b0520',
-    G1='#6cbf4b', G2='#60b142', GN='#1d3527', R1='#6c6d76', R2='#64656e', RNIGHT='#3a3550',
-    RB1='#f2f2f2', RB2='#1d7346', LN='#f2f2f2', HFAR='#8cc5b0', HNEAR='#58a66a',
-    CS0='#f8696b', CS1='#ffeb84', CS2='#63be7b', CSRB='#26214a', WHITE='#ffffff', BLACK='#000000',
-    CHK='#222222', ICE='#cdefff', RED='#ff3b3b', YEL='#ffe14d', K1B='#1b1b1b', SLOT='#2b2b2b').items()}
+    HAZE='#5a2a86', GRID='#1a1037', EDGE='#ffc8ff', RAIL='#d4ffff', RAILGLOW='#16405c', POST='#7c68d8',
+    PADA='#ff9620', PADB='#fff078', CHK='#191428', WHITE='#ffffff', BLACK='#000000', ICE='#bfeaff',
+    OUTLINE='#100c26', SPEEDLINE='#5a5a70',
+    K0='#2fd36b', K1='#ff8a1f', K2='#9b5cff', K3='#18c8ff', K4='#ff4f9a', K5='#ffd21f').items()}
+KART_HEX = ['2FD36B', 'FF8A1F', '9B5CFF', '18C8FF', 'FF4F9A', 'D4A800']
 
-# ---------------------------------------------------------------- font
-FONT_SRC = ('0:111101101101111 1:010110010010111 2:111001111100111 3:111001111001111 4:101101111001001 '
-            '5:111100111001111 6:111100111101111 7:111001001010010 8:111101111101111 9:111101111001111 '
-            'A:010101111101101 B:110101110101110 C:011100100100011 D:110101101101110 E:111100110100111 '
-            'F:111100110100100 G:011100101101011 H:101101111101101 I:111010010010111 J:001001001101010 '
-            'K:101101110101101 L:100100100100111 M:101111111101101 N:110101101101101 O:010101101101010 '
-            'P:110101110100100 Q:010101101110011 R:110101110101101 S:011100010001110 T:111010010010010 '
-            'U:101101101101111 V:101101101101010 W:101101111111101 X:101101010101101 Y:101101010010010 '
-            'Z:111001010100111 !:010010010000010 #:101111101111101 /:001001010100100 ::000010000010000 '
-            '.:000000000000010 -:000000111000000 ?:110001010000010 (:010100100100010 ):010001001001010 '
-            '%:101001010100101 +:000010111010000 =:000111000111000')
-FONT = {e[0]: e[2:] for e in FONT_SRC.split(' ')}
+SCALES = [  # one colour scale per section of the Causeway, like conditional formatting
+    ((40, 215, 120), (255, 228, 80), (255, 70, 110)),
+    ((60, 80, 255), (40, 215, 255), (255, 60, 190)),
+    ((140, 70, 255), (255, 70, 200), (255, 165, 50)),
+    ((20, 195, 255), (50, 230, 140), (255, 225, 70)),
+]
+
 
 # ---------------------------------------------------------------- deterministic random (mulberry32)
 class Rng:
@@ -87,100 +103,62 @@ class Rng:
         t = ((t + (((t ^ (t >> 7)) * (61 | t)) & M)) & M) ^ t
         return ((t ^ (t >> 14)) & M) / 4294967296
 
+
 # ---------------------------------------------------------------- sprites
-def sprite(rows, pal):
-    h, w = len(rows), len(rows[0])
-    return dict(w=w, h=h, px=[None if ch == '.' else pal[ch] for r in rows for ch in r])
+def sprite_order():
+    o = ['player%d' % i for i in range(7)]
+    o += ['kart_%s_%d_%d' % (w, v, m) for w in WHO[1:] for v in range(4) for m in range(3)]
+    o += ['item_0_0', 'item_0_1', 'item_1_0', 'item_1_1', 'cube_0', 'cube_1',
+          'rock0_0', 'rock0_1', 'rock1_0', 'rock1_1']
+    o += ['sign%d' % i for i in range(6)] + ['arch_pink', 'arch_cyan', 'gantry']
+    o += ['seeker', 'seekglow', 'itemglow', 'flame0', 'flame1', 'boost0', 'boost1', 'spark', 'frost', 'coin0', 'coin1']
+    o += ['place%d' % i for i in range(1, 7)]
+    o += ['d_%s' % c for c in '0123456789'] + ['d_sl', 'd_co', 'd_dt', 'd_x']
+    o += ['m_%s' % c for c in '0123456789'] + ['m_sl']
+    o += ['i_coin', 'i_flag', 'i_frame', 'i_seeker', 'i_boost']
+    return o
 
-KROWS = ['......hhhh......', '.....hhhhhh.....', '.....hvvvvh.....', '....cccccccc....', 'kk.dccccccccd.kk',
-         'kkkcccwwwwccckkk', 'kkkccwwwwwwcckkk', 'kkkddddddddddkkk', 'kk..gg....gg..kk']
 
-def lean(rows, d):
-    return [(('.' + r[:-1]) if d > 0 else (r[1:] + '.')) if i < 4 else r for i, r in enumerate(rows)]
+def load_sprites(track_map):
+    meta = json.load(open(os.path.join(ART, 'atlas.json')))
+    atlas = Image.open(os.path.join(ART, 'atlas.png')).convert('RGBA')
+    order = sprite_order()
+    order += sorted(k for k in meta if k.startswith('w_'))
+    sprites = []
+    for n in order:
+        m = meta[n]
+        img = atlas.crop((m['x'], m['y'], m['x'] + m['w'], m['y'] + m['h']))
+        ex = m.get('ex', [[0, 0], [0, 0]])
+        sprites.append(dict(name=n, img=img, ax=m['ax'], ay=m['ay'], mode=m['mode'], ex=ex))
+    sprites.append(dict(name='map', img=track_map, ax=0, ay=0, mode=0, ex=[[0, 0], [0, 0]]))
+    return sprites
 
-def kart(col):
-    c = hx(col)
-    pal = dict(h=mix(c, WHITE, .72), v=hx('#16162a'), c=c, d=mix(c, BLACK, .38), w=mix(c, WHITE, .5),
-               k=hx('#141414'), g=hx('#9a9a9a'))
-    return [sprite(KROWS, pal), sprite(lean(KROWS, -1), pal), sprite(lean(KROWS, 1), pal)]
 
-def pie(d):
-    w, h, r = d, d + 4, d / 2
-    G, Y, O, T = hx('#3caa4e'), hx('#ffc53d'), hx('#1e6a33'), hx('#7a4b2a')
-    px = [None] * (w * h)
-    for y in range(d):
-        for x in range(d):
-            dx, dy = x + .5 - r, y + .5 - r
-            q = math.hypot(dx, dy)
-            if q <= r:
-                a = math.atan2(dy, dx)
-                px[y * w + x] = O if q > r - 1.1 else (Y if -1.65 < a < -.15 else G)
-    for y in range(d, h):
-        px[y * w + (w >> 1) - 1] = T
-        px[y * w + (w >> 1)] = T
-    return dict(w=w, h=h, px=px)
+def enc_px(img, additive=False):
+    a = np.array(img.convert('RGBA')).astype(int)
+    v = (np.minimum(15, (a[..., 0] + 8) >> 4) << 8) | (np.minimum(15, (a[..., 1] + 8) >> 4) << 4) | \
+        np.minimum(15, (a[..., 2] + 8) >> 4)
+    if not additive:
+        v = np.where(v == 0, 1, v)
+    v = np.where(a[..., 3] == 0, 0, v).ravel()
+    return ''.join(B64[x >> 6] + B64[x & 63] for x in v)
 
-def board(t):
-    w, h = len(t) * 4 + 3, 13
-    A, K, P = hx('#1d7346'), hx('#222222'), hx('#8c8c8c')
-    px = [None] * (w * h)
-    for y in range(9):
-        for x in range(w):
-            px[y * w + x] = A if (y in (0, 8) or x in (0, w - 1)) else WHITE
-    x0 = 2
-    for ch in t:
-        g = FONT.get(ch)
-        if g:
-            for i in range(15):
-                if g[i] == '1':
-                    px[(2 + i // 3) * w + x0 + i % 3] = K
-        x0 += 4
-    for y in range(9, h):
-        px[y * w + 2] = P
-        px[y * w + w - 3] = P
-    return dict(w=w, h=h, px=px)
 
-def cellb(c):
-    F = hx(c)
-    return dict(w=6, h=6, px=[WHITE if (i % 6 in (0, 5) or i // 6 in (0, 5)) else F for i in range(36)])
+def sprite_ids(sprites):
+    ids = {}
+    for i, s in enumerate(sprites):
+        ids[s['name']] = i
+    return ids
 
-def itemcell(bc):
-    B = hx(bc)
-    px = [B if (i % 7 in (0, 6) or i // 7 in (0, 6)) else WHITE for i in range(49)]
-    g = FONT['+']
-    for i in range(15):
-        if g[i] == '1':
-            px[(1 + i // 3) * 7 + 2 + i % 3] = B
-    return dict(w=7, h=7, px=px)
-
-BARS = sprite(['........oo', '........oo', '....bb..oo', '....bb..oo', 'yy..bb..oo', 'yy..bb..oo', 'yy..bb..oo',
-               'aaaaaaaaaa', '....pp....', '....pp....', '....pp....'],
-              dict(o=hx('#ed7d31'), b=hx('#4472c4'), y=hx('#ffc000'), a=hx('#3d3d3d'), p=hx('#7d7d7d')))
-ORB = [sprite(['.mmm.', 'mwwmm', 'mwwmm', 'mmmmm', '.mmm.'], dict(m=hx('#ff2e88'), w=WHITE)),
-       sprite(['.mmm.', 'mmwwm', 'mmwwm', 'mmmmm', '.mmm.'], dict(m=hx('#c8006a'), w=hx('#ffd0e6')))]
-
-SPRITES = []
-for col in KART_COLS:
-    SPRITES += kart(col)                                       # 0..17
-SP = dict(BARS=len(SPRITES)); SPRITES.append(BARS)             # 18
-SP['PIE'] = len(SPRITES); SPRITES.append(pie(11))              # 19
-SP['BOARD0'] = len(SPRITES)
-for t in ['#N/A', '=SUM()', '#DIV/0!', '100%', '=GO()']:
-    SPRITES.append(board(t))                                   # 20..24
-SP['HINT'] = len(SPRITES); SPRITES.append(board('CTRL+Z'))     # 25
-SP['START'] = len(SPRITES); SPRITES.append(board('START'))     # 26
-SP['CELL0'] = len(SPRITES)
-for c in ['#f8696b', '#ffeb84', '#63be7b', '#5a8ac6']:
-    SPRITES.append(cellb(c))                                   # 27..30
-SP['BOX'] = len(SPRITES); SPRITES += [itemcell('#1d7346'), itemcell('#e08a00')]   # 31, 32
-SP['ORB'] = len(SPRITES); SPRITES += ORB                       # 33, 34
 
 # ---------------------------------------------------------------- track
 SEG = 200
 
+
 def build_track():
-    rnd = Rng(20261202)
-    segs, boxes = [], []
+    rnd = Rng(20261205)
+    segs, boxes, coins = [], [], []
+    state = dict(sect=0)
 
     def last_y():
         return segs[-1]['y2'] if segs else 0
@@ -191,16 +169,17 @@ def build_track():
     def e_io(a, b, t):
         return a + (b - a) * (-math.cos(t * math.pi) / 2 + .5)
 
-    def road(enter, hold, leave, curve, hill, vd=False, n0=0, n1=None):
+    def road(enter, hold, leave, curve, hill, rails=(1, 1), sect=None):
+        if sect is not None:
+            state['sect'] = sect
         y0 = last_y()
         y1 = y0 + (hill or 0) * SEG
         tot = enter + hold + leave
-        n1 = n0 if n1 is None else n1
         n = [0]
 
         def add(c):
-            segs.append(dict(i=len(segs), curve=c, y1=last_y(), y2=e_io(y0, y1, (n[0] + 1) / tot), vd=vd,
-                             night=n0 + (n1 - n0) * n[0] / tot, fin=False, spr=[]))
+            segs.append(dict(i=len(segs), curve=c, y1=last_y(), y2=e_io(y0, y1, (n[0] + 1) / tot),
+                             rl=rails[0], rr=rails[1], flag=0, sect=state['sect'], spr=[], over=None))
             n[0] += 1
         for i in range(enter):
             add(e_in(0, curve, i / enter))
@@ -211,109 +190,237 @@ def build_track():
 
     def box_row():
         i = len(segs)
-        for x in (-.6, -.2, .2, .6):
+        for x in (-.45, -.15, .15, .45):
             boxes.append((i * SEG + SEG / 2, x))
 
-    road(10, 40, 10, 0, 0); road(20, 40, 20, 2, 0); road(20, 30, 20, 0, 25); road(20, 40, 20, -4, -25)
-    road(20, 30, 20, 3, 0); road(20, 30, 20, -3, 0)
-    road(10, 20, 0, 0, 0); box_row(); road(0, 40, 10, 0, 0)
-    hint_at = len(segs); road(25, 60, 25, 4, 45, n0=0, n1=1)
-    cause0 = len(segs)
-    road(15, 30, 15, 0, 0, vd=True, n0=1); road(20, 45, 20, -4, 10, vd=True, n0=1)
-    road(20, 40, 20, 3, -10, vd=True, n0=1); road(10, 15, 0, 0, 0, vd=True, n0=1); box_row()
-    road(0, 25, 10, 0, 0, vd=True, n0=1)
-    cause1 = len(segs)
-    road(25, 50, 25, -2, -45, n0=1, n1=0); road(25, 70, 25, 2, 0); road(20, 30, 20, 0, 18)
-    road(20, 30, 20, -3, -18)
-    road(10, 25, 0, 0, 0); box_row(); road(0, 25, 10, 0, 0); road(20, 40, 20, -3, 0)
+    def coin_line(x, n=5, gap=2):
+        i = len(segs)
+        for k in range(n):
+            coins.append(((i + k * gap) * SEG + SEG / 2, x))
+
+    def pads(n=4):
+        for s in segs[-n:]:
+            s['flag'] = 2
+
+    road(0, 34, 0, 0, 0, sect=0); box_row(); road(0, 16, 0, 0, 0)
+    road(15, 40, 15, 2, 0); coin_line(.3)
+    road(20, 30, 20, 0, 30)
+    road(20, 40, 20, -2, -30); pads(6)
+    road(10, 30, 10, 0, 0, sect=1); coin_line(-.3)
+    road(20, 40, 20, 4, 0, rails=(0, 1))
+    road(20, 30, 20, -2, 15, rails=(1, 0))
+    road(15, 25, 15, 3, -15)
+    road(10, 20, 0, 0, 0, rails=(0, 0), sect=2); box_row(); road(0, 20, 10, 0, 0, rails=(0, 0)); coin_line(0, 6)
+    road(20, 30, 20, 0, 22, rails=(0, 0))
+    road(20, 30, 20, 0, -22, rails=(0, 0))
+    road(20, 60, 20, 3, 0, sect=3); coin_line(.35)
+    road(20, 50, 20, 4, 0, rails=(0, 1))
+    road(15, 30, 15, -2, 20)
+    road(15, 30, 15, 2, -20, sect=0)
+    road(10, 25, 0, 0, 0); box_row(); road(0, 20, 10, 0, 0); pads(5)
     road(10, 40, 10, 0, -last_y() / SEG)
-    segs[0]['fin'] = segs[1]['fin'] = True
+    segs[0]['flag'] = segs[1]['flag'] = 1
+    N = len(segs)
+
+    # cell colours: a heat map per section, one row of six cells per two segments
     for s in segs:
-        if s['vd']:
-            if s['i'] % 4 == 0:
-                S = SP['CELL0'] + int(rnd() * 4)
-                side = -1 if rnd() < .5 else 1
-                off = side * (1.7 + rnd() * 3.2)
-                s['spr'].append((S, off, 1.4 + rnd() * 1.6))
+        lo, mid, hi = SCALES[s['sect']]
+        row = s['i'] // 2
+        cols = []
+        for k in range(6):
+            v = .5 + .33 * math.sin(row * .09 + k * .85 + s['sect'] * 1.7) + .17 * math.sin(row * .37 + k * 2.3)
+            v = min(1, max(0, v + (rnd() - .5) * .18))
+            c = mix(lo, mid, v * 2) if v < .5 else mix(mid, hi, (v - .5) * 2)
+            if row % 2:
+                c = mix(c, (0, 0, 0), .16)
+            cols.append(c)
+        s['cols'] = cols
+
+    # scenery: neon signs on posts, floating rocks and cubes, arches overhead
+    for s in segs:
+        i = s['i']
+        if i < 6 or any(abs(b[0] / SEG - i) < 3 for b in boxes):
             continue
-        if s['i'] < 4 or any(abs(b[0] / SEG - s['i']) < 3 for b in boxes):
-            continue
-        if s['i'] % 7 == 0 and rnd() < .8:
+        if i % 37 == 0:
+            side = -1 if rnd() < .5 else 1
+            s['spr'].append(('sign%d' % int(rnd() * 6), side * (1.5 + rnd() * .4), SIGNK, 0))
+        elif i % 5 == 0 and rnd() < .8:
             side = -1 if rnd() < .5 else 1
             r = rnd()
-            S = SP['PIE'] if r < .4 else SP['BARS'] if r < .75 else SP['BOARD0'] + int(rnd() * 5)
-            off = side * (1.25 + rnd() * 1.5)
-            s['spr'].append((S, off, 2.2 if S == SP['PIE'] else 2 if S == SP['BARS'] else 1.6))
-    segs[6]['spr'] = [(SP['START'], -1.2, 1.8), (SP['START'], 1.2, 1.8)]
-    for d in (20, 60):
-        segs[hint_at + d]['spr'] = [(SP['HINT'], -1.25, 1.8), (SP['HINT'], 1.25, 1.8)]
-    stars = [(rnd() * 256, min(GH - 1, int(rnd() * GH)), .4 + rnd() * .6) for _ in range(70)]
+            name = 'cube_0' if r < .4 else 'rock0_0' if r < .7 else 'rock1_0'
+            k = (CUBEK if name == 'cube_0' else ROCKK) * (1.2 + rnd() * 3.2)
+            s['spr'].append((name, side * (2.3 + rnd() * 4.5), k, (rnd() - .55) * 1800))
+    for i in range(N):
+        segs[i]['spr'] = segs[i]['spr'][:2]
+    segs[3]['over'] = ('gantry', GANTRYK)
+    for i, d in enumerate(range(140, N - 60, 170)):
+        if not any(abs(b[0] / SEG - d) < 6 for b in boxes):
+            segs[d]['over'] = ('arch_pink' if i % 2 else 'arch_cyan', ARCHK)
+
+    # the map: integrate the curves, close the loop, fit it in a box
+    total = sum(s['curve'] for s in segs)
+    h, x, y = 0.0, 0.0, 0.0
+    pts = []
     for s in segs:
-        assert len(s['spr']) <= 2, s
-    return segs, boxes, stars, dict(hint_at=hint_at, cause0=cause0, cause1=cause1)
+        pts.append((x, y))
+        h += s['curve'] * 2 * math.pi / total
+        x += math.sin(h)
+        y -= math.cos(h)
+    pts = np.array(pts)
+    drift = np.array([x, y]) - pts[0]
+    pts = pts - np.outer(np.arange(N) / N, drift)
+    MW, MH = 34, 30
+    lo_, hi_ = pts.min(0), pts.max(0)
+    sc = min((MW - 5) / (hi_[0] - lo_[0]), (MH - 5) / (hi_[1] - lo_[1]))
+    off = (np.array([MW, MH]) - (hi_ - lo_) * sc) / 2
+    mp = (pts - lo_) * sc + off
+    for s, (mx, my) in zip(segs, mp):
+        s['map'] = (int(round(mx)), int(round(my)))
+    ss = 4
+    img = Image.new('RGBA', (MW * ss, MH * ss))
+    d = ImageDraw.Draw(img)
+    line = [tuple(p * ss) for p in mp] + [tuple(mp[0] * ss)]
+    d.line(line, fill=C['OUTLINE'] + (255,), width=int(3.4 * ss), joint='curve')
+    d.line(line, fill=(235, 240, 255, 255), width=int(1.2 * ss), joint='curve')
+    sx, sy = mp[0] * ss
+    d.rectangle((sx - 2.5 * ss, sy - .8 * ss, sx + 2.5 * ss, sy + .8 * ss), fill=(255, 210, 40, 255))
+    track_map = img.resize((MW, MH), Image.LANCZOS)
+    a = np.array(track_map)
+    a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
+    track_map = Image.fromarray(a, 'RGBA')
+    return segs, boxes, coins, track_map
+
 
 # ---------------------------------------------------------------- palette
-def sprite_colours():
+def lab(rgb):
+    c = np.asarray(rgb, dtype=float) / 255
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = c @ M.T / np.array([0.9505, 1.0, 1.089])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
+
+
+def fit_palette(samples, forced, n, seed=1):
+    """Weighted k-means in Lab space; forced colours are kept as they are.
+    Returns the palette ordered by use, so the busiest rules come first."""
+    from collections import Counter
+    cnt = Counter(samples)
+    forced = list(dict.fromkeys(forced))
+    fset = set(forced)
+    cols = [c for c in cnt if c not in fset]
+    w = np.array([cnt[c] for c in cols], float) ** 0.7
+    X = lab(cols)
+    F = lab(forced)
+    k = n - len(forced)
+    rng = np.random.default_rng(seed)
+    idx = [int(np.argmax(w))]
+    d = ((X - X[idx[0]]) ** 2).sum(1)
+    d = np.minimum(d, ((X[:, None, :] - F[None]) ** 2).sum(2).min(1))
+    while len(idx) < k:
+        p = d * w
+        i = int(rng.choice(len(cols), p=p / p.sum()))
+        idx.append(i)
+        d = np.minimum(d, ((X - X[i]) ** 2).sum(1))
+    Cn = X[idx].copy()
+    for _ in range(30):
+        A = np.concatenate([Cn, F])
+        lbl = np.concatenate([((X[j:j + 4096, None, :] - A[None]) ** 2).sum(2).argmin(1) for j in range(0, len(X), 4096)])
+        for j in range(k):
+            m = lbl == j
+            if m.any():
+                Cn[j] = (X[m] * w[m, None]).sum(0) / w[m].sum()
+    A = np.concatenate([Cn, F])
+    lbl = np.concatenate([((X[j:j + 4096, None, :] - A[None]) ** 2).sum(2).argmin(1) for j in range(0, len(X), 4096)])
     out = []
-    for S in SPRITES:
-        for c in S['px']:
-            if c is not None and c not in out:
-                out.append(c)
-    for k in ('YEL', 'RED', 'ICE', 'K1B', 'SLOT', 'WHITE', 'CHK'):
-        if C[k] not in out:
-            out.append(C[k])
-    return out
+    for j in range(k):
+        m = np.where(lbl == j)[0]
+        if len(m):
+            best = m[np.argmin(((X[m] - Cn[j]) ** 2).sum(1) - 1e-3 * w[m])]
+            out.append(cols[best])
+    out += forced
+    allc = list(cnt)
+    A = lab(out)
+    lbl = np.concatenate([((lab(allc[j:j + 4096])[:, None, :] - A[None]) ** 2).sum(2).argmin(1)
+                          for j in range(0, len(allc), 4096)])
+    use = Counter()
+    for c, j in zip(allc, lbl):
+        use[j] += cnt[c]
+    order = sorted(range(len(out)), key=lambda j: -use[j])
+    return [tuple(int(v) for v in out[j]) for j in order]
 
-def provisional_palette():
-    """Base colours and blends; lo_check.py replaces this with one fitted to real frames."""
-    cols = list(sprite_colours())
-    def add(c):
-        if c not in cols:
-            cols.append(c)
-    for night in (0, .5, 1):
-        top, hor = mix(C['DTOP'], C['NTOP'], night), mix(C['DHOR'], C['NHOR'], night)
-        for t in (0, .25, .5, .75, 1):
-            add(mix(top, hor, t))
-        for fog in (0, .3, .6, .85):
-            for g in ('G1', 'G2'):
-                add(mix(mix(C[g], C['GN'], night), hor, fog))
-            for r in ('R1', 'R2'):
-                add(mix(mix(C[r], C['RNIGHT'], night * .6), hor, fog))
-            add(mix(C['RB1'], hor, fog)); add(mix(C['RB2'], hor, fog))
-        add(mix(C['HFAR'], hor, night)); add(mix(C['HNEAR'], hor, night))
-    for v in (0, .25, .5, .75, 1):
-        cs = mix(C['CS0'], C['CS1'], v * 2) if v < .5 else mix(C['CS1'], C['CS2'], (v - .5) * 2)
-        add(cs); add(mix(cs, BLACK, .12))
-    add(C['CSRB']); add(C['NLOW'])
-    return cols
 
-def load_palette():
+def q12(c):
+    return tuple(min(15, (v + 8) >> 4) * 17 for v in c)
+
+
+def forced_colours():
+    f = [C[k] for k in ('OUTLINE', 'WHITE', 'RAIL', 'GRID', 'EDGE', 'ICE', 'CHK', 'PADA', 'PADB')]
+    f += [C['K%d' % i] for i in range(6)]
+    f += [(255, 205, 40), (255, 120, 10), (110, 200, 255), (30, 100, 230), (235, 40, 60), (255, 70, 80)]
+    return [q12(c) for c in f]
+
+
+def provisional_palette(sprites, segs):
+    samples = []
+    for s in sprites:
+        a = np.array(s['img'].convert('RGBA'))
+        px = a[a[..., 3] > 0][:, :3]
+        samples += [q12(tuple(int(v) for v in p)) for p in px]
+    sky = np.array(Image.open(os.path.join(ART, 'sky.png')).convert('RGB')).reshape(-1, 3)
+    samples += [q12(tuple(int(v) for v in p)) for p in sky]
+    for s in segs[::3]:
+        for c in s['cols']:
+            for fog in (0, .2, .4, .6, .8):
+                samples += [q12(mix(c, C['HAZE'], fog))] * 6
+    return fit_palette(samples, forced_colours(), NPAL)
+
+
+def load_palette(sprites, segs):
     p = os.path.join(HERE, 'palette.json')
     if os.path.exists(p):
-        return [tuple(c) for c in json.load(open(p))]
-    return provisional_palette()
+        pal = [tuple(c) for c in json.load(open(p))]
+        if len(pal) == NPAL:
+            return pal
+    return provisional_palette(sprites, segs)
+
 
 # ---------------------------------------------------------------- VBA
-def vba_consts(n_spr):
+def vba_consts(ids):
     L = []
+
     def c(name, typ, val):
         L.append('Private Const %s As %s = %s' % (name, typ, val))
-    c('GW', 'Long', GW); c('GH', 'Long', GH); c('NPIX', 'Long', GW * GH)
-    c('HILLK', 'Double', repr(GH / 56)); c('SPX', 'Double', repr(1100 / (GW / 2)))
-    c('ROW0', 'Long', ROW0); c('COL0', 'Long', COL0); c('PC0', 'Long', PC0)
-    for k in ('RACE', 'LAP', 'TIME', 'SPEED', 'ITEM', 'RACERS', 'SEEK', 'MSG', 'BTN', 'CHEAT'):
-        c('PR_' + k, 'Long', PR[k])
+    c('GW', 'Long', GW); c('GH', 'Long', GH); c('NPIX', 'Long', GW * GH); c('HORY', 'Long', HORY)
+    sky = Image.open(os.path.join(ART, 'sky.png'))
+    c('SKYW', 'Long', sky.width)
+    c('ROW0', 'Long', ROW0); c('COL0', 'Long', COL0); c('BTNROW', 'Long', BTNROW); c('TROW', 'Long', TROW)
+    for k, v in BC.items():
+        c('BC_' + k, 'Long', v)
+    for k, v in TC.items():
+        c('TC_' + k.upper(), 'Long', v)
+    c('FLAGROW', 'Long', FLAGROW); c('FLAGCOL', 'Long', FLAGCOL)
     c('RES_TABLE', 'Long', RES['TABLE']); c('RES_CHEATS', 'Long', RES['CHEATS'])
     c('RES_BEST', 'Long', RES['BEST']); c('RES_BTN', 'Long', RES['BTN'])
     c('RACE_SHEET', 'String', '"%s"' % RACE_SHEET); c('RESULTS_SHEET', 'String', '"%s"' % RESULTS_SHEET)
     c('DATA_SHEET', 'String', '"%s"' % DATA_SHEET)
-    c('SP_BOX', 'Long', SP['BOX']); c('SP_ORB', 'Long', SP['ORB'])
+    c('B64CHARS', 'String', '"%s"' % B64)
+    for k, v in (('AIK', AIK), ('ITK', ITK), ('COINK', COINK), ('SEEKK', SEEKK)):
+        c(k, 'Double', repr(v))
+    named = dict(SP_PLAYER='player0', SP_KART='kart_pivot_0_0', SP_ITEM='item_0_0', SP_SEEKER='seeker',
+                 SP_SEEKGLOW='seekglow', SP_ITEMGLOW='itemglow', SP_FLAME='flame0', SP_BOOSTFX='boost0',
+                 SP_SPARK='spark', SP_FROST='frost', SP_COIN='coin0', SP_PLACE='place1', SP_D='d_0', SP_M='m_0',
+                 SP_ICOIN='i_coin', SP_IFLAG='i_flag', SP_IFRAME='i_frame', SP_ISEEK='i_seeker',
+                 SP_IBOOST='i_boost', SP_MAP='map')
+    for k, v in named.items():
+        c(k, 'Long', ids[v])
+    for n, i in ids.items():
+        if n.startswith('w_'):
+            c('SP_' + n.upper(), 'Long', i)
     for k, v in C.items():
         c('C_' + k, 'Long', bgr(v))
-    half = len(FONT_SRC) // 2
-    cut = FONT_SRC.index(' ', half)
-    c('FONTA', 'String', '"%s"' % FONT_SRC[:cut + 1]); c('FONTB', 'String', '"%s"' % FONT_SRC[cut + 1:])
     return '\n'.join(L)
+
 
 WORKBOOK_CODE = '''Option Explicit
 
@@ -341,28 +448,40 @@ Private Sub Worksheet_BeforeDoubleClick(ByVal Target As Range, Cancel As Boolean
 End Sub
 '''
 
-def build_vba():
+
+def build_vba(ids):
     src = open(os.path.join(HERE, 'CellKart.bas'), encoding='ascii').read()
     assert '@@CONSTS@@' in src
-    src = src.replace("'@@CONSTS@@", vba_consts(len(SPRITES)))
+    src = src.replace("'@@CONSTS@@", vba_consts(ids))
     win = open(os.path.join(HERE, 'CKWin.bas'), encoding='ascii').read()
     return build_vba_project(WORKBOOK_CODE,
                              [('Sheet1', RACE_CODE), ('Sheet2', RESULTS_CODE), ('Sheet3', ''), ('Sheet4', '')],
                              [('CellKart', src), ('CKWin', win)])
 
+
 # ---------------------------------------------------------------- workbook
-GREEN, GREEN_SOFT, INPUT, INPUT_INK, NOTE = '1D7346', 'DCEFE3', 'FFF3C4', '283593', 'FFF7C2'
-HDR, MUTE, LINE = 'F4F5F4', '5D625F', 'D5D8D6'
+GREEN, GREEN_SOFT, NOTE = '1D7346', 'E2EFDA', 'FFF7C2'
+HEAD, BAND, LINE, MUTE = '4472C4', 'D9E1F2', 'B4C6E7', '5D625F'
+
 
 def solid(c):
     return PatternFill(fill_type='solid', start_color=c, end_color=c)
 
-def thin(c=LINE):
-    s = Side(style='thin', color=c)
-    return Border(left=s, right=s, top=s, bottom=s)
+
+def side(c=LINE, style='thin'):
+    return Side(style=style, color=c)
+
+
+def L(col):
+    return get_column_letter(col)
+
 
 def build_workbook(palette, title_frame, out_path):
-    segs, boxes, stars, marks = build_track()
+    segs, boxes, coins, track_map = build_track()
+    sprites = load_sprites(track_map)
+    ids = sprite_ids(sprites)
+    if palette is None:
+        palette = load_palette(sprites, segs)
     wb = Workbook()
     wb.code_name = 'ThisWorkbook'
     ws = wb.active
@@ -371,27 +490,60 @@ def build_workbook(palette, title_frame, out_path):
     ws.sheet_properties.tabColor = GREEN
     ws.sheet_view.zoomScale = 100
 
-    # columns and rows: square 10 px pixel cells
-    px_w = round(10 / 7, 4)
-    for col in range(1, PC0):
-        ws.column_dimensions[get_column_letter(col)].width = px_w
-    for i, px in enumerate((66, 112, 72, 108)):
-        ws.column_dimensions[get_column_letter(PC0 + i)].width = round(px / 7, 2)
-    ws.column_dimensions[get_column_letter(PC0 + 4)].width = px_w
-    ws.row_dimensions[1].height = 27
-    for r in range(2, ROW0 + GH + 1):
-        ws.row_dimensions[r].height = 7.5
+    # columns: square 5 px pixel cells
+    ws.column_dimensions['A'].width = round(10 / 7, 4)
+    for col in range(COL0, COL0 + GW):
+        ws.column_dimensions[L(col)].width = round(5 / 7, 4)
+    ws.column_dimensions[L(COL0 + GW)].width = round(10 / 7, 4)
+    ws.column_dimensions[L(FLAGCOL)].hidden = True
+    ws.row_dimensions[1].height = 24
+    ws.row_dimensions[BTNROW].height = 20
+    ws.row_dimensions[3].height = 4.5
+    for r in range(ROW0, ROW0 + GH):
+        ws.row_dimensions[r].height = 3.75
+    ws.row_dimensions[ROW0 + GH].height = 6
+    for r in range(TROW, TROW + 11):
+        ws.row_dimensions[r].height = 16.5
+    for r in range(TROW + 7, TROW + 10):
+        ws.row_dimensions[r].hidden = True
 
-    # title row
-    ws.cell(1, 2, 'Cell Kart').font = Font(name='Calibri', size=16, bold=True, color=GREEN)
-    ws.cell(1, 2).alignment = Alignment(vertical='center')
-    sub = ws.cell(1, 17, 'A kart race that runs in cells. Every pixel is a cell holding a number; '
-                         'conditional formatting paints it.')
+    # title
+    t = ws.cell(1, COL0, 'Cell Kart')
+    t.font = Font(name='Calibri', size=16, bold=True, color=GREEN)
+    t.alignment = Alignment(vertical='center')
+    sub = ws.cell(1, COL0 + 34, 'Every pixel below is a cell holding a number; conditional formatting paints it. '
+                                'The table under the track is live: speed is a cell.')
     sub.font = Font(name='Calibri', size=10, color=MUTE)
     sub.alignment = Alignment(vertical='center')
 
-    # the grid
-    grid = '%s%d:%s%d' % (get_column_letter(COL0), ROW0, get_column_letter(COL0 + GW - 1), ROW0 + GH - 1)
+    # button bar
+    def merge_row(r, c0, c1):
+        ws.merge_cells('%s%d:%s%d' % (L(COL0 + c0), r, L(COL0 + c1 - 1), r))
+
+    def bar(c0, c1, text, fill, font, align='center'):
+        merge_row(BTNROW, c0, c1)
+        cell = ws.cell(BTNROW, COL0 + c0, text)
+        cell.font = font
+        cell.alignment = Alignment(horizontal=align, vertical='center', indent=1 if align == 'left' else 0)
+        for cc in range(c0, c1):
+            ws.cell(BTNROW, COL0 + cc).fill = solid(fill)
+        return cell
+    wfont = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
+    bar(BC['START'], BC['ITEM'] - 1, '▶  START  (double-click)', GREEN, wfont)
+    bar(BC['ITEM'], BC['UNDO'] - 1, 'ITEM', 'E08A00', wfont)
+    bar(BC['UNDO'], BC['LAPS'] - 1, 'UNDO', '3A6FD8', wfont)
+    bar(BC['LAPS'], BC['LAPSIN'], 'LAPS', 'F2F2F2', Font(name='Calibri', size=10, bold=True, color=MUTE), 'right')
+    lap = bar(BC['LAPSIN'], BC['MSG'] - 1, 3, 'FFF3C4', Font(name='Calibri', size=11, bold=True, color='283593'))
+    edge = side('C9B458')
+    for cc in range(BC['LAPSIN'], BC['MSG'] - 1):
+        ws.cell(BTNROW, COL0 + cc).border = Border(top=edge, bottom=edge, left=edge if cc == BC['LAPSIN'] else None,
+                                                   right=edge if cc == BC['MSG'] - 2 else None)
+    bar(BC['MSG'], GW, 'Double-click START (or the track) to race.', NOTE,
+        Font(name='Calibri', size=10, italic=True), 'left')
+    del lap
+
+    # the grid of pixel cells
+    grid = '%s%d:%s%d' % (L(COL0), ROW0, L(COL0 + GW - 1), ROW0 + GH - 1)
     for r in range(GH):
         for c in range(GW):
             cell = ws.cell(ROW0 + r, COL0 + c)
@@ -400,109 +552,134 @@ def build_workbook(palette, title_frame, out_path):
                 cell.value = title_frame[r * GW + c]
     for i, col in enumerate(palette):
         h = tohex(col)
-        ws.conditional_formatting.add(grid, CellIsRule(operator='equal', formula=[str(i + 1)],
-                                                       fill=solid(h), font=Font(name='Calibri', color=h), stopIfTrue=True))
+        ws.conditional_formatting.add(grid, CellIsRule(operator='equal', formula=[str(i + 1)], fill=solid(h),
+                                                       font=Font(name='Calibri', color=h), stopIfTrue=True))
 
-    # the panel
-    L = lambda i: get_column_letter(PC0 + i)
-    def merge(r, c0, c1):
-        ws.merge_cells('%s%d:%s%d' % (L(c0), r, L(c1), r + 1))
-    def put(r, c, v, span=1, font=None, fill=None, align='left', fmt=None, border=None):
-        merge(r, c, c + span - 1)
-        cell = ws.cell(r, PC0 + c, v)
-        cell.font = font or Font(name='Calibri', size=10)
-        cell.alignment = Alignment(horizontal=align, vertical='center', indent=1 if align == 'left' else 0)
-        if fill:
-            for rr in (r, r + 1):
-                for cc in range(c, c + span):
-                    ws.cell(rr, PC0 + cc).fill = solid(fill)
-        if border:
-            for rr in (r, r + 1):
-                for cc in range(c, c + span):
-                    ws.cell(rr, PC0 + cc).border = border
-        if fmt:
-            cell.number_format = fmt
-        return cell
-    hfont = Font(name='Calibri', size=10, bold=True, color='FFFFFF')
-    lfont = Font(name='Calibri', size=10, color=MUTE)
-    vfont = Font(name='Calibri', size=10)
-    bfont = Font(name='Calibri', size=10, bold=True)
-    infont = Font(name='Calibri', size=11, bold=True, color=INPUT_INK)
-    under = Border(bottom=Side(style='thin', color=LINE))
-    put(PR['RACE'], 0, 'Race', 4, hfont, GREEN)
-    put(PR['LAP'], 0, 'Lap', font=lfont, fill=HDR); put(PR['LAP'], 1, '1 / 3', fmt='@', border=under)
-    put(PR['LAP'], 2, 'Place', font=lfont, fill=HDR); put(PR['LAP'], 3, '6th of 6', fmt='@', border=under)
-    put(PR['TIME'], 0, 'Time', font=lfont, fill=HDR); put(PR['TIME'], 1, '0:00.0', fmt='@', border=under)
-    put(PR['TIME'], 2, 'km/h', font=lfont, fill=HDR); put(PR['TIME'], 3, 0, align='right', border=under)
-    put(PR['SPEED'], 0, 'SPEED', font=bfont, fill=HDR)
-    put(PR['SPEED'], 1, 100, font=infont, fill=INPUT, align='right', border=thin('C9B458'))
-    put(PR['SPEED'], 2, 'LAPS', font=bfont, fill=HDR)
-    put(PR['SPEED'], 3, 3, font=infont, fill=INPUT, align='right', border=thin('C9B458'))
-    put(PR['ITEM'], 0, 'Item', font=lfont, fill=HDR); put(PR['ITEM'], 1, '(none)', 3, fmt='@', border=under)
-    for i, t in enumerate(('#', 'Racer', 'Lap', 'Status')):
-        put(PR['RHEAD'], i, t, font=hfont, fill=GREEN)
-    for k in range(6):
-        r = PR['RACERS'] + 2 * k
-        put(r, 0, k + 1, align='center', border=under)
-        put(r, 1, NAMES[(k + 1) % 6], fmt='@', border=under)
-        put(r, 2, 1, align='center', border=under)
-        put(r, 3, '', fmt='@', border=under)
-    racers = '%s%d:%s%d' % (L(0), PR['RACERS'], L(3), PR['RACERS'] + 11)
-    ws.conditional_formatting.add(racers, FormulaRule(formula=['$%s%d="You"' % (L(1), PR['RACERS'])],
-                                                      fill=solid(GREEN_SOFT), font=Font(name='Calibri', bold=True)))
-    for i, t in enumerate(('Seeker', 'From', 'Target', 'ETA')):
-        put(PR['SHEAD'], i, t, font=hfont, fill=GREEN)
-    for k in range(3):
-        r = PR['SEEK'] + 2 * k
-        put(r, 0, '', fmt='@', border=under); put(r, 1, '', fmt='@', border=under)
-        put(r, 2, '', font=infont, fill=INPUT, border=thin('C9B458'))
-        put(r, 3, '', fmt='@', align='right', border=under)
-    put(PR['MSG'], 0, 'Double-click START (or the track) to race.', 4,
-        Font(name='Calibri', size=10, italic=True), NOTE, fmt='@')
-    put(PR['BTN'], 0, 'START  (double-click)', 2, Font(name='Calibri', size=11, bold=True, color='FFFFFF'),
-        GREEN, align='center')
-    put(PR['BTN'], 2, 'ITEM', 1, Font(name='Calibri', size=10, bold=True, color='FFFFFF'), 'E08A00', align='center')
-    put(PR['BTN'], 3, 'UNDO', 1, Font(name='Calibri', size=10, bold=True, color='FFFFFF'), '3A6FD8', align='center')
-    put(PR['CHEAT'], 0, 'Cheats', font=lfont, fill=HDR); put(PR['CHEAT'], 1, 0, align='right', border=under)
-    put(PR['CHEAT'], 2, 'Best', font=lfont, fill=HDR); put(PR['CHEAT'], 3, '(none yet)', fmt='@', border=under)
-    helpf = Font(name='Calibri', size=9, color=MUTE)
-    put(PR['HELP'], 0, '← → steer · ↑ gas · ↓ brake · Space item', 4, helpf)
-    put(PR['HELP'] + 2, 0, 'Ctrl+Z undo · Esc stops the macro · Mac: ITEM / UNDO cells', 4, helpf)
-    put(PR['HELP'] + 4, 0, 'Cheats: 999 in SPEED · View › Freeze Panes · edit a Target', 4, helpf)
+    # the race table
+    def merge_t(r, c0, w):
+        ws.merge_cells('%s%d:%s%d' % (L(c0), r, L(c0 + w - 1), r))
+    hfont = Font(name='Calibri', size=12, bold=True, color='FFFFFF')
+    for name, w, align in TCOLS:
+        c0 = TC[name]
+        merge_t(TROW, c0, w - 3)
+        merge_t(TROW, c0 + w - 3, 3)
+        cell = ws.cell(TROW, c0, name)
+        cell.font = hfont
+        cell.alignment = Alignment(horizontal='left', vertical='center', indent=1)
+        btn = ws.cell(TROW, c0 + w - 3, '▾')
+        btn.font = Font(name='Calibri', size=9, color='404040')
+        btn.alignment = Alignment(horizontal='center', vertical='center')
+        for cc in range(c0, c0 + w):
+            ws.cell(TROW, cc).fill = solid(HEAD)
+        for cc in range(c0 + w - 3, c0 + w):
+            ws.cell(TROW, cc).fill = solid('F2F2F2')
+            ws.cell(TROW, cc).border = Border(top=side('7F7F7F'), bottom=side('7F7F7F'),
+                                              left=side('7F7F7F') if cc == c0 + w - 3 else None,
+                                              right=side('7F7F7F') if cc == c0 + w - 1 else None)
+    start = ['Pivot', 'Macro', 'Vlook', 'Sumi', 'Hex', 'You']
+    bfont = Font(name='Calibri', size=12)
+    for k in range(10):
+        r = TROW + 1 + k
+        seeker = 6 <= k < 9
+        total = k == 9
+        for name, w, align in TCOLS:
+            c0 = TC[name]
+            merge_t(r, c0, w)
+            cell = ws.cell(r, c0)
+            cell.font = Font(name='Calibri', size=12, bold=True, color='FFFFFF') if seeker else \
+                Font(name='Calibri', size=12, bold=True) if total else bfont
+            cell.alignment = Alignment(horizontal=align, vertical='center', indent=1 if align != 'center' else 0)
+            fill = 'C00000' if seeker else (BAND if k % 2 == 0 and not total else 'FFFFFF')
+            for cc in range(c0, c0 + w):
+                ws.cell(r, cc).fill = solid(fill)
+                b = Border(bottom=side(LINE))
+                if total:
+                    b = Border(top=side(HEAD, 'double'), bottom=side(HEAD))
+                ws.cell(r, cc).border = b
+            if name in ('racer', 'lap', 'item'):
+                cell.number_format = '@'
+        if k < 6:
+            ws.cell(r, TC['pos'], k + 1)
+            ws.cell(r, TC['racer'], start[k])
+            ws.cell(r, TC['lap'], '1/3')
+            ws.cell(r, TC['speed'], 0)
+            ws.cell(r, TC['item'], '-')
+        elif seeker:
+            ws.cell(r, TC['item']).number_format = '"target: "@'
+    tr = TROW + 10
+    sp0, sp1 = '%s%d' % (L(TC['speed']), TROW + 1), '%s%d' % (L(TC['speed']), TROW + 6)
+    rc0, rc1 = '%s%d' % (L(TC['racer']), TROW + 1), '%s%d' % (L(TC['racer']), TROW + 6)
+    ws.cell(tr, TC['pos'], 'total')
+    ws.cell(tr, TC['racer'], '=COUNTA(%s:%s)&" racers"' % (rc0, rc1))
+    ws.cell(tr, TC['speed'], '=ROUND(AVERAGE(%s:%s),0)' % (sp0, sp1)).number_format = '0" avg speed"'
+    ws.cell(tr, TC['racer']).number_format = 'General'
+
+    # live formatting: your row, frozen racers, seeker targets, racer colours
+    body = '%s%d:%s%d' % (L(COL0), TROW + 1, L(COL0 + GW - 1), TROW + 6)
+    rc = '$%s%d' % (L(TC['racer']), TROW + 1)
+    tg = ['$%s$%d' % (L(TC['item']), TROW + 7 + k) for k in range(3)]
+    ws.conditional_formatting.add(body, FormulaRule(
+        formula=['AND(%s<>"",OR(%s=%s,%s=%s,%s=%s))' % (rc, rc, tg[0], rc, tg[1], rc, tg[2])],
+        fill=solid('F4B084'), font=Font(name='Calibri', bold=True, color='833C0B'), stopIfTrue=True))
+    ws.conditional_formatting.add(body, FormulaRule(
+        formula=['AND(FROZEN=1,%s<>"You",%s<>"")' % (rc, rc)],
+        fill=solid('EDEDED'), font=Font(name='Calibri', italic=True, color='A6A6A6'), stopIfTrue=True))
+    ws.conditional_formatting.add(body, FormulaRule(formula=['%s="You"' % rc], fill=solid(GREEN_SOFT),
+                                                    font=Font(name='Calibri', bold=True, color='375623')))
+    rcol = '%s%d:%s%d' % (L(TC['racer']), TROW + 1, L(TC['racer'] + dict((n, w) for n, w, _ in TCOLS)['racer'] - 1), TROW + 6)
+    for n, h in zip(NAMES[1:], KART_HEX[1:]):
+        ws.conditional_formatting.add(rcol, FormulaRule(formula=['%s="%s"' % (rc, n)],
+                                                        font=Font(name='Calibri', bold=True, color=h)))
+    ws.cell(FLAGROW, FLAGCOL, 0)
+    wb.defined_names['FROZEN'] = DefinedName('FROZEN', attr_text="'%s'!$%s$%d" % (RACE_SHEET, L(FLAGCOL), FLAGROW))
 
     targets = DataValidation(type='list', formula1='"%s"' % ','.join(NAMES), allow_blank=True,
                              showErrorMessage=True, errorTitle='Cell Kart',
                              error='Pick a racer: ' + ', '.join(NAMES) + '.')
-    targets.add('%s%d:%s%d' % (L(2), PR['SEEK'], L(2), PR['SEEK'] + 5))
+    targets.add('%s%d:%s%d' % (L(TC['item']), TROW + 7, L(TC['item']), TROW + 9))
     ws.add_data_validation(targets)
+    speeds = DataValidation(type='decimal', operator='between', formula1='0', formula2='999', allow_blank=True,
+                            showErrorMessage=True, errorTitle='Cell Kart',
+                            error='Speed is a number from 0 to 999. (999 is allowed. Obviously.)')
+    speeds.add('%s:%s' % (sp0, sp1))
+    ws.add_data_validation(speeds)
     laps = DataValidation(type='whole', operator='between', formula1='1', formula2='9', showErrorMessage=True,
                           errorTitle='Cell Kart', error='LAPS is a whole number from 1 to 9.')
-    laps.add('%s%d' % (L(3), PR['SPEED']))
+    laps.add('%s%d' % (L(COL0 + BC['LAPSIN']), BTNROW))
     ws.add_data_validation(laps)
-    for name, ref in (('SPEED', (1, PR['SPEED'])), ('LAPS', (3, PR['SPEED'])), ('START', (0, PR['BTN']))):
+    for name, ref in (('LAPS', (COL0 + BC['LAPSIN'], BTNROW)), ('START', (COL0 + BC['START'], BTNROW)),
+                      ('YOUR_SPEED', (TC['speed'], TROW + 6))):
         wb.defined_names[name] = DefinedName(name, attr_text="'%s'!$%s$%d" % (RACE_SHEET, L(ref[0]), ref[1]))
 
-    note = ws.cell(ROW0 + GH + 2, 2, 'Nothing moving after you double-click START? Macros are off: see the '
-                                     '"How to play" sheet (right-click the file, Properties, Unblock; then '
-                                     'reopen and click Enable Content).')
-    note.font = Font(name='Calibri', size=10, color='A1121D')
-    ws.print_area = 'A1:%s%d' % (L(4), ROW0 + GH + 2)
-    ws.page_setup.orientation = 'landscape'
+    # help under the table
+    helpf = Font(name='Calibri', size=10, color=MUTE)
+    lines = ['← → steer  ·  ↑ gas  ·  ↓ brake  ·  Space item  ·  Ctrl+Z undo  '
+             '·  Esc stops the race  ·  Mac: gas is automatic, ITEM and UNDO are double-clicks',
+             'Cheats: type 999 in your speed cell  ·  type 0 in a rival\'s  ·  View › Freeze Panes  '
+             '·  change a seeker row\'s target  ·  Ctrl+Z when you fall off',
+             'Nothing moving after you double-click START? Macros are off: see the "How to play" sheet.']
+    for i, s in enumerate(lines):
+        c = ws.cell(TROW + 12 + i, COL0, s)
+        c.font = helpf if i < 2 else Font(name='Calibri', size=10, color='A1121D')
+    ws.print_area = 'A1:%s%d' % (L(COL0 + GW), TROW + 14)
+    ws.page_setup.orientation = 'portrait'
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.sheet_view.selection[0].activeCell = '%s%d' % (L(0), PR['BTN'])
-    ws.sheet_view.selection[0].sqref = '%s%d' % (L(0), PR['BTN'])
+    ws.sheet_view.selection[0].activeCell = '%s%d' % (L(COL0), BTNROW)
+    ws.sheet_view.selection[0].sqref = '%s%d' % (L(COL0), BTNROW)
 
     build_results(wb.create_sheet(RESULTS_SHEET))
     build_how(wb.create_sheet(HOW_SHEET))
-    build_data(wb.create_sheet(DATA_SHEET), palette, segs, boxes, stars)
+    build_data(wb.create_sheet(DATA_SHEET), palette, segs, boxes, coins, sprites, ids)
     wb.active = 0
     tmp = out_path + '.tmp.xlsx'
     wb.save(tmp)
-    package(tmp, out_path, build_vba())
+    package(tmp, out_path, build_vba(ids))
     os.remove(tmp)
-    return marks
+    return dict(segs=len(segs), boxes=len(boxes), coins=len(coins), sprites=len(sprites),
+                pixels=sum(s['img'].width * s['img'].height for s in sprites), palette=len(palette))
+
 
 def build_results(ws):
     ws.sheet_properties.codeName = 'Sheet2'
@@ -512,14 +689,16 @@ def build_results(ws):
     ws['A1'].font = Font(name='Calibri', size=14, bold=True, color=GREEN)
     hfont = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
     for i, t in enumerate(('Place', 'Racer', 'Time', 'Note')):
-        c = ws.cell(RES['HEAD'], i + 1, t); c.font = hfont; c.fill = solid(GREEN)
+        c = ws.cell(RES['HEAD'], i + 1, t); c.font = hfont; c.fill = solid(HEAD)
     for r in range(RES['TABLE'], RES['TABLE'] + 6):
         for c in range(1, 5):
             ws.cell(r, c).number_format = '@'
-            ws.cell(r, c).border = Border(bottom=Side(style='thin', color=LINE))
+            ws.cell(r, c).border = Border(bottom=side())
+            if (r - RES['TABLE']) % 2 == 0:
+                ws.cell(r, c).fill = solid(BAND)
     for i, t in enumerate(('Cheat log', '', 'Count', '')):
-        c = ws.cell(RES['CHEAD'], i + 1, t or None); c.font = hfont; c.fill = solid(GREEN)
-    for i, t in enumerate(('SPEED edits', 'Freeze Panes', 'Seeker redirects', 'Undos', 'Inserted rows')):
+        c = ws.cell(RES['CHEAD'], i + 1, t or None); c.font = hfont; c.fill = solid(HEAD)
+    for i, t in enumerate(('Your speed edits', 'Freeze Panes', 'Seeker redirects', 'Undos', "Rivals' speed edits")):
         ws.cell(RES['CHEATS'] + i, 1, t)
         ws.cell(RES['CHEATS'] + i, 3, 0)
     ws.cell(RES['TOTAL'], 1, 'Total').font = Font(name='Calibri', bold=True)
@@ -532,17 +711,19 @@ def build_results(ws):
     a = ws.cell(RES['BTN'], 1, 'Race again (double-click)')
     a.font = Font(name='Calibri', bold=True, color='FFFFFF'); a.fill = solid(GREEN); ws.cell(RES['BTN'], 2).fill = solid(GREEN)
     ws.merge_cells('A%d:B%d' % (RES['BTN'], RES['BTN']))
-    b = ws.cell(RES['BTN'], 3, 'Clean race: SPEED back to 100 (double-click)')
+    b = ws.cell(RES['BTN'], 3, 'Clean race: clear typed speeds (double-click)')
     b.font = Font(name='Calibri', bold=True, color=GREEN); b.fill = solid(GREEN_SOFT); ws.cell(RES['BTN'], 4).fill = solid(GREEN_SOFT)
     ws.merge_cells('C%d:D%d' % (RES['BTN'], RES['BTN']))
     ws.row_dimensions[RES['BTN']].height = 24
     for c in (a, b):
         c.alignment = Alignment(horizontal='center', vertical='center')
 
+
 HOW = [
     ('t', 'How to play Cell Kart'),
-    ('p', 'Six racers, three laps (change LAPS to taste). The track is drawn in cells; the race data lives in the '
-          'cells beside it. Every pixel is a cell holding a palette number, and conditional formatting paints it.'),
+    ('p', 'Six racers, three laps (change LAPS to taste) on the Causeway, a road of glowing cells in deep space. '
+          'Every pixel of the track view is a cell holding a palette number, and conditional formatting paints it. '
+          'The race table under it is live.'),
     ('h', 'Turn the macros on first', '', ''),
     ('r', '1. Unblock the file', 'Windows: right-click CellKart.xlsm, Properties, tick Unblock, OK.',
      'Files downloaded from the internet have their macros blocked until you do this.'),
@@ -551,28 +732,28 @@ HOW = [
     ('r', '3. Race', 'On the Race sheet, double-click START (or the track).',
      'Needs desktop Excel for Windows or Mac. Excel on the web, iPhone and iPad cannot run macros.'),
     ('h', 'Do this', 'Keys', 'What happens'),
-    ('r', 'Drive', 'Left and Right arrows', 'Steer. Grass slows you down.'),
+    ('r', 'Drive', 'Left and Right arrows', 'Steer. Rails keep you on most of the Causeway. Not all of it.'),
     ('r', 'Gas and brake', 'Up and Down arrows', 'On a Mac the gas is automatic; Down brakes.'),
-    ('r', 'Item cells', 'Drive through a + cell', 'You get a Seeker or a Fill Down boost.'),
-    ('r', 'Use your item', 'Space, or double-click ITEM', 'A Seeker flies at the racer named in its Target cell.'),
+    ('r', 'Item cells', 'Drive through a glowing Σ cell', 'You get a seeker or a boost. Coins add a little top speed.'),
+    ('r', 'Use your item', 'Space, or double-click ITEM', 'A seeker becomes a red row in the race table.'),
     ('r', 'Stop the race', 'Esc', 'Stops the macro. Double-click START to race again.'),
     ('h', 'Cheat codes', "It's a spreadsheet, so...", ''),
-    ('r', 'Speed is a cell', 'Select SPEED, type 999, press Enter',
-     'Formulas work too: =500+499 or =MAX(999,1). The race pauses while you type.'),
+    ('r', 'Speed is a cell', 'Click your speed cell in the table, type 999, press Enter',
+     'Formulas work too: =500+499. Delete the cell to go back to normal. The race pauses while you type.'),
+    ('r', 'So is theirs', "Type 0 in a rival's speed cell", 'Parked. Or give them 999 and watch them fly off a corner.'),
     ('r', 'Freeze Panes', 'View > Freeze Panes > Freeze Panes',
-     'Every other racer stops dead until you Unfreeze Panes.'),
-    ('r', 'Seekers are rows', "Change a seeker's Target cell",
+     'Every other racer freezes solid until you Unfreeze Panes.'),
+    ('r', 'Seekers are rows', "Change a seeker row's target",
      'Pick a name from the list. It turns around and hits whoever you picked, even if it was fired at you.'),
-    ('r', 'Insert a row', 'Type a name in an empty Target cell', 'A free seeker, no item cell needed.'),
     ('r', 'Undo', 'Ctrl+Z, or double-click UNDO', 'Rewinds you 2 seconds. Use it when you fall off the Causeway.'),
     ('h', 'Also', '', ''),
-    ('r', 'The Causeway', 'Half-way round the lap',
-     'A colour-scale bridge in the night sky with no edges. Drive off it and you fall.'),
     ('r', 'Any pixel', 'Click a cell on the track', 'Its value is a palette number. Conditional formatting does the rest.'),
+    ('r', 'The total row', 'Under the table', 'A real =AVERAGE of the speed column. Type 999 and watch it jump.'),
     ('r', 'Too big or too small?', 'View > Zoom', 'The game fits itself to the window when the file opens.'),
     ('r', 'Results', 'The Results sheet', 'Standings, a cheat log with a real =SUM, and your best times.'),
     ('r', 'Your best times', 'Save the workbook', 'Best times are kept in the file when you save it.'),
 ]
+
 
 def build_how(ws):
     ws.sheet_properties.codeName = 'Sheet3'
@@ -592,9 +773,9 @@ def build_how(ws):
         elif kind == 'p':
             ws.cell(r, 1, row[1]).alignment = Alignment(wrap_text=True, vertical='top')
             ws.merge_cells('A%d:C%d' % (r, r))
-            ws.row_dimensions[r].height = 32
+            ws.row_dimensions[r].height = 46
         elif kind == 'h':
-            r += kind == 'h' and r > 3
+            r += r > 3
             for i, t in enumerate(row[1:]):
                 c = ws.cell(r, i + 1, t or None)
                 c.font = hfont
@@ -604,42 +785,58 @@ def build_how(ws):
             for i, t in enumerate(row[1:]):
                 c = ws.cell(r, i + 1, t)
                 c.alignment = Alignment(wrap_text=True, vertical='top')
-                c.border = Border(bottom=Side(style='thin', color=LINE))
+                c.border = Border(bottom=side())
                 lines = max(lines, math.ceil(len(t) / ((26, 44, 70)[i] * 1.05)))
             ws.row_dimensions[r].height = 15 * lines + 2
             ws.cell(r, 1).font = Font(name='Calibri', bold=True)
-            if row[2].startswith(('Select SPEED', 'Windows:')):
-                ws.cell(r, 2).fill = solid(INPUT)
+            if row[2].startswith(('Click your speed', 'Windows:')):
+                ws.cell(r, 2).fill = solid('FFF3C4')
         r += 1
 
-def build_data(ws, palette, segs, boxes, stars):
+
+def build_data(ws, palette, segs, boxes, coins, sprites, ids):
     ws.sheet_properties.codeName = 'Sheet4'
     ws.sheet_state = 'veryHidden'
     ws.cell(1, 1, len(palette))
     for i, c in enumerate(palette):
         ws.cell(2, i + 1, bgr(c))
-    maxp = max(S['w'] * S['h'] for S in SPRITES)
-    for i, v in enumerate((len(segs), len(boxes), len(SPRITES), maxp)):
+    for i, v in enumerate((len(segs), len(boxes), len(sprites), len(coins))):
         ws.cell(3, i + 1, v)
     ws.cell(4, 1, 0); ws.cell(4, 2, 0)          # best clean, best any (seconds)
     for i, (pos, x) in enumerate(boxes):
         ws.cell(5, i + 1, pos); ws.cell(6, i + 1, x)
-    for i, (sx, sy, b) in enumerate(stars):
-        ws.cell(7, i + 1, round(sx, 4)); ws.cell(8, i + 1, sy); ws.cell(9, i + 1, round(b, 4))
+    for i, (pos, x) in enumerate(coins):
+        ws.cell(7, i + 1, pos); ws.cell(8, i + 1, x)
     for s in segs:
         r = 11 + s['i']
-        spr = s['spr'] + [(-1, 0, 0)] * (2 - len(s['spr']))
-        vals = [round(s['curve'], 6), round(s['y1'], 4), round(s['y2'], 4), int(s['vd']), round(s['night'], 4),
-                int(s['fin'])]
-        for S, off, k in spr:
-            vals += [S, round(off, 4), round(k, 4)]
+        vals = [round(s['curve'], 6), round(s['y1'], 3), round(s['y2'], 3), s['rl'], s['rr'], s['flag']]
+        vals += [bgr(c) for c in s['cols']]
+        vals += list(s['map'])
+        spr = s['spr'] + [None] * (2 - len(s['spr']))
+        for sp in spr:
+            if sp:
+                name, off, k, yo = sp
+                vals += [ids[name], round(off, 3), round(k, 3), round(yo, 1)]
+            else:
+                vals += [-1, 0, 0, 0]
+        if s['over']:
+            vals += [ids[s['over'][0]], s['over'][1]]
+        else:
+            vals += [-1, 0]
         for j, v in enumerate(vals):
             ws.cell(r, j + 1, v)
-    for i, S in enumerate(SPRITES):
+    for i, S in enumerate(sprites):
         r = 11 + i
-        ws.cell(r, 14, S['w']); ws.cell(r, 15, S['h'])
-        for j, c in enumerate(S['px']):
-            ws.cell(r, 16 + j, -1 if c is None else bgr(c))
+        (e1x, e1y), (e2x, e2y) = S['ex']
+        vals = [S['img'].width, S['img'].height, S['ax'], S['ay'], S['mode'], e1x, e1y, e2x, e2y,
+                enc_px(S['img'], S['mode'] == 1)]
+        for j, v in enumerate(vals):
+            ws.cell(r, 27 + j, v)
+    sky = Image.open(os.path.join(ART, 'sky.png')).convert('RGBA')
+    assert sky.height == GH
+    for y in range(GH):
+        ws.cell(11 + y, 37, enc_px(sky.crop((0, y, sky.width, y + 1))))
+
 
 # ---------------------------------------------------------------- packaging
 def package(xlsx_path, out_path, vba_bin):
@@ -663,15 +860,18 @@ def package(xlsx_path, out_path, vba_bin):
     zout.writestr('xl/vbaProject.bin', vba_bin)
     zout.close()
 
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'CellKart.xlsm')
-    palette = load_palette()
     tf = os.path.join(HERE, 'title_frame.json')
     title = json.load(open(tf)) if os.path.exists(tf) else None
-    if title and max(title) > len(palette):
+    if title and len(title) != GW * GH:
         title = None
-    marks = build_workbook(palette, title, out)
-    print('wrote', os.path.abspath(out), 'palette', len(palette), 'sprites', len(SPRITES), marks)
+    if title and max(title) > NPAL:
+        title = None
+    info = build_workbook(None, title, out)
+    print('wrote', os.path.abspath(out), info)
+
 
 if __name__ == '__main__':
     main()

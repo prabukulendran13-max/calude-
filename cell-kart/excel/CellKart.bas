@@ -1,17 +1,18 @@
 Attribute VB_Name = "CellKart"
 '
 ' Cell Kart for Excel
-' An original kart racer drawn in spreadsheet cells. Every pixel of the track
-' is a cell holding a palette number, and conditional formatting paints it.
+' An original kart racer drawn in spreadsheet cells. Every pixel of the 160 x 90
+' track view is a cell holding a palette number, and conditional formatting
+' paints it. The race table under the track is live: speed is a cell.
 '
 ' Double-click START on the Race sheet (or run CK_Start) to race.
 ' Windows: Left/Right steer, Up gas, Down brake, Space item, Ctrl+Z undo, Esc stop.
 ' Mac: gas is automatic; Left/Right steer, Down brake, or double-click ITEM / UNDO.
 '
-' Cheats are spreadsheet moves: type 999 in SPEED, use View > Freeze Panes,
-' change a seeker's Target cell, or type a racer's name in an empty Target cell.
+' Cheats are spreadsheet moves: type 999 in your speed cell (or 0 in a rival's),
+' use View > Freeze Panes, change a seeker row's target, or Ctrl+Z after a fall.
 '
-' Track, sprite and palette data live on the hidden Data sheet. build_xlsm.py
+' Track, sprite, sky and palette data live on the hidden Data sheet. build_xlsm.py
 ' generates them and fills in the constants block below.
 '
 Option Explicit
@@ -21,59 +22,66 @@ Option Explicit
 ' ---------- engine constants ----------
 Private Const SEGL As Double = 200
 Private Const ROADW As Double = 1000
-Private Const CAMH As Double = 1100
-Private Const CAMD As Double = 0.83909963117728
-Private Const PZ As Double = 923.009594295008
-Private Const DRAWN As Long = 120
+Private Const CAMH As Double = 929
+Private Const PZ As Double = 1429
+Private Const FOC As Double = 80
+Private Const GROUNDY As Long = 86
+Private Const DRAWN As Long = 130
 Private Const BASESPD As Double = 9500
-Private Const SEEKSPD As Double = 7500
+Private Const SEEKSPD As Double = 7600
+Private Const KMH As Double = 150
 Private Const HISTN As Long = 90
+Private Const RAILH As Double = 300
+Private Const RAILT As Double = 62
+Private Const LANEMAX As Double = 0.6
+Private Const FALLX As Double = 0.95
 
 ' ---------- loaded data ----------
 Private gLoaded As Boolean
-Private NSEG As Long, TL As Double, NBOX As Long
-Private sCurve() As Double, sY1() As Double, sY2() As Double, sNight() As Double
-Private sVD() As Boolean, sFin() As Boolean
-Private sSpr1() As Long, sOff1() As Double, sK1() As Double
-Private sSpr2() As Long, sOff2() As Double, sK2() As Double
+Private NSEG As Long, TL As Double, NBOX As Long, NCOIN As Long, NSPR As Long
+Private sCurve() As Double, sY1() As Double, sY2() As Double, sRailL() As Boolean, sRailR() As Boolean
+Private sFlag() As Long, sCol() As Long, sMapX() As Long, sMapY() As Long
+Private sSpr1() As Long, sOff1() As Double, sK1() As Double, sYo1() As Double
+Private sSpr2() As Long, sOff2() As Double, sK2() As Double, sYo2() As Double
+Private sOver() As Long, sOverK() As Double
 Private bPos() As Double, bX() As Double, bOn() As Boolean, bT() As Double
-Private starX(0 To 69) As Double, starY(0 To 69) As Long, starB(0 To 69) As Double
-Private hillA(0 To 255) As Double, hillB(0 To 255) As Double
-Private spW() As Long, spH() As Long, spO() As Long, spPx() As Long
+Private cPos() As Double, cX() As Double, cOn() As Boolean, cT() As Double
+Private spW() As Long, spH() As Long, spAX() As Double, spAY() As Double, spMode() As Long, spO() As Long, spPx() As Long
+Private spEX1() As Double, spEY1() As Double, spEX2() As Double, spEY2() As Double
+Private skyPx() As Long
 Private NPAL As Long, palR() As Long, palG() As Long, palB() As Long, lut() As Integer
-Private pow2(0 To 15) As Long, glyph(0 To 127) As Long
+Private b64(0 To 127) As Long
 
 ' ---------- frame ----------
-Private buf() As Long, curIdx() As Integer
+Private buf() As Long, curIdx() As Integer, rowDirty() As Boolean
 Private nI() As Long, nZ() As Double, nClip() As Long
 Private p1s() As Double, p1x() As Double, p1y() As Double, p1w() As Double
 Private p2s() As Double, p2x() As Double, p2y() As Double, p2w() As Double
-Private entN(0 To 31) As Long, entK(0 To 31) As Long, entI(0 To 31) As Long
-Private entZ(0 To 31) As Double, entX(0 To 31) As Double, nEnt As Long
-Private gHor As Long
+Private entN(0 To 63) As Long, entK(0 To 63) As Long, entI(0 To 63) As Long
+Private entZ(0 To 63) As Double, entX(0 To 63) As Double, nEnt As Long
+Private cc(0 To 5) As Long
 
 ' ---------- racers (0 is you) ----------
-Private rNm(0 To 5) As String
+Private rNm(0 To 5) As String, rCol(0 To 5) As Long
 Private rDist(0 To 5) As Double, rX(0 To 5) As Double, rSpd(0 To 5) As Double
-Private rLane(0 To 5) As Double, rSkill(0 To 5) As Double
+Private rLane(0 To 5) As Double, rSkill(0 To 5) As Double, rOver(0 To 5) As Long
 Private rItem(0 To 5) As Long, rItemT(0 To 5) As Double, rSpin(0 To 5) As Double
-Private rHitL(0 To 5) As Double, rBoost(0 To 5) As Double
+Private rHitL(0 To 5) As Double, rBoost(0 To 5) As Double, rFall(0 To 5) As Double
 Private rFin(0 To 5) As Boolean, rFt(0 To 5) As Double, rPrev(0 To 5) As Double, rSteer(0 To 5) As Long
-Private pFall As Double, pFall0 As Double
+Private pFall As Double, pFall0 As Double, pFallX As Double, pSteerV As Double, pScrape As Double, rCoins As Long
 Private gRank(0 To 5) As Long, gPlace(0 To 5) As Long
 
-' ---------- seekers: the three rows of the Seekers table ----------
-Private skOn(0 To 2) As Boolean, skId(0 To 2) As Long, skFrom(0 To 2) As String, skTgt(0 To 2) As Long
+' ---------- seekers: the seeker rows of the race table ----------
+Private skOn(0 To 2) As Boolean, skFrom(0 To 2) As String, skTgt(0 To 2) As Long
 Private skDist(0 To 2) As Double, skX(0 To 2) As Double, skHit(0 To 2) As Double
-Private skRes(0 To 2) As String, skEta(0 To 2) As Double, skShown(0 To 2) As String
-Private gSid As Long
+Private skRes(0 To 2) As String, skShown(0 To 2) As String, skRowOn(0 To 2) As Integer
 
 ' ---------- race state ----------
 Private gState As Long   ' 0 title, 1 countdown, 2 racing, 3 finished
 Private raceT As Double, cdT As Double, doneT As Double, gTime As Double, bgOff As Double, histT As Double
-Private gFrozen As Boolean, gLaps As Long, speedVal As Long
-Private gCheat(0 To 4) As Long   ' SPEED edits, Freeze Panes, redirects, undos, inserted rows
-Private msgBig As String, msgBigT As Double, msgSmall As String, msgSmallT As Double
+Private gFrozen As Boolean, gLaps As Long, gFlagShown As Integer
+Private gCheat(0 To 4) As Long   ' your speed edits, Freeze Panes, seeker redirects, undos, rivals' speed edits
+Private msgBig As Long, msgBigT As Double, msgSmall As Long, msgSmallT As Double
 Private gMsg As String, gMsgT As Double
 Private hT(0 To 89) As Double, hD(0 To 89) As Double, hX(0 To 89) As Double
 Private hS(0 To 89) As Double, hB(0 To 89) As Double, hN As Long
@@ -85,8 +93,8 @@ Private gIsMac As Boolean, gKeysOff As Boolean, gAuto As Boolean, gAutoGas As Bo
 Private kLeft As Boolean, kRight As Boolean, kUp As Boolean, kDown As Boolean
 Private gItemReq As Boolean, gUndoReq As Boolean, gSpPrev As Boolean, gZPrev As Boolean
 Private gMacL As Double, gMacR As Double, gMacD As Double
-Private gBadSpeed As Boolean, gLapsSeen As Long
-Private shadow(0 To 255) As String
+Private gLapsSeen As Long
+Private tSh(0 To 79) As String, rowRacer(0 To 5) As Long, msgShown As String
 Private autoFall As Boolean, autoFell As Long
 Private gNoQpc As Boolean, gTestFrames As Long
 
@@ -94,17 +102,16 @@ Private gNoQpc As Boolean, gTestFrames As Long
 '  Public entry points
 ' =====================================================================
 
-' Runs when the workbook opens: draws the title frame and fills the panel.
+' Runs when the workbook opens: draws the title frame and fills the table.
 Public Sub CK_Open()
     On Error Resume Next
     LoadData
     Set wsRace = ThisWorkbook.Worksheets(RACE_SHEET)
-    ReadSpeedCell
     NewRace False
+    ClearShadow
     ForceFullFrame
     Render
     WriteFrame
-    ClearShadow
     Msg "Double-click START (or the track) to race."
     WritePanel
     FitWindow
@@ -131,7 +138,6 @@ Public Sub CK_Start()
     KeysHook True
     CancelKey 2
     UnfreezeWindow
-    ReadSpeedCell
     NewRace True
     ClearShadow
     ForceFullFrame
@@ -144,7 +150,6 @@ Public Sub CK_Start()
         If gRestart Then
             gRestart = False
             UnfreezeWindow
-            ReadSpeedCell
             NewRace True
             ClearShadow
             ForceFullFrame
@@ -192,7 +197,7 @@ Public Sub CK_Start()
                     WritePanel
                     panelT = 0.15
                 End If
-                If gState = 3 And doneT > 2.6 Then
+                If gState = 3 And doneT > 3 Then
                     WritePanel
                     ShowResults
                     Exit Do
@@ -231,22 +236,25 @@ End Sub
 Public Function CK_DoubleClick(ByVal Target As Object) As Boolean
     Dim r As Long, c As Long
     On Error Resume Next
-    r = Target.Row: c = Target.Column
-    If r >= PR_BTN And r <= PR_BTN + 1 And c >= PC0 And c <= PC0 + 3 Then
-        CK_DoubleClick = True
-        If c <= PC0 + 1 Then
+    r = Target.Row: c = Target.Column - COL0
+    If r = BTNROW Then
+        If c >= BC_START And c < BC_ITEM Then
+            CK_DoubleClick = True
             QueueStart
-        ElseIf Not gRunning Then
-            Msg "Start the race first: double-click START."
-            WritePanel
-        ElseIf c = PC0 + 2 Then
-            gItemReq = True
-        Else
-            gUndoReq = True
+        ElseIf c >= BC_ITEM And c < BC_LAPS Then
+            CK_DoubleClick = True
+            If Not gRunning Then
+                Msg "Start the race first: double-click START."
+                WritePanel
+            ElseIf c < BC_UNDO Then
+                gItemReq = True
+            Else
+                gUndoReq = True
+            End If
         End If
         Exit Function
     End If
-    If r >= ROW0 And r < ROW0 + GH And c >= COL0 And c < COL0 + GW Then
+    If r >= ROW0 And r < ROW0 + GH And c >= 0 And c < GW Then
         CK_DoubleClick = True
         If Not gRunning Then QueueStart
     End If
@@ -254,12 +262,15 @@ End Function
 
 ' Double-click handler for the Results sheet.
 Public Function CK_ResultsDoubleClick(ByVal Target As Object) As Boolean
+    Dim i As Long
     On Error Resume Next
     If Target.Row <> RES_BTN Then Exit Function
     If Target.Column > 4 Then Exit Function
     CK_ResultsDoubleClick = True
     If Target.Column >= 3 Then
-        ThisWorkbook.Worksheets(RACE_SHEET).Cells(PR_SPEED, PC0 + 1).Value = 100
+        For i = 0 To 5
+            rOver(i) = -1
+        Next
     End If
     ThisWorkbook.Worksheets(RACE_SHEET).Activate
     QueueStart
@@ -302,11 +313,30 @@ Private Sub QueueStart()
     End If
 End Sub
 
+' Unpacks a sprite or sky row: two base-64 characters per pixel, 12-bit RGB, 0 is clear.
+Private Sub DecodePx(ByVal s As String, ByVal n As Long, ByVal o As Long, arr() As Long)
+    Dim p As Long, k As Long, v As Long, r As Long, g As Long, b As Long
+    p = 1
+    For k = 0 To n - 1
+        v = b64(AscW(Mid$(s, p, 1)) And 127) * 64 + b64(AscW(Mid$(s, p + 1, 1)) And 127)
+        p = p + 2
+        If v = 0 Then
+            arr(o + k) = -1
+        Else
+            r = (v \ 256) * 17: g = ((v \ 16) And 15) * 17: b = (v And 15) * 17
+            arr(o + k) = r + g * 256& + b * 65536
+        End If
+    Next
+End Sub
+
 Private Sub LoadData()
-    Dim ds As Object, v As Variant, i As Long, j As Long, n As Long, nspr As Long, maxp As Long, o As Long
-    Dim a As Double, f As String, parts() As String, g As Long
+    Dim ds As Object, v As Variant, i As Long, j As Long, n As Long, o As Long, a As String
     If gLoaded Then Exit Sub
     Set ds = ThisWorkbook.Worksheets(DATA_SHEET)
+    a = B64CHARS
+    For i = 1 To 64
+        b64(AscW(Mid$(a, i, 1))) = i - 1
+    Next
     ' palette
     NPAL = CLng(ds.Cells(1, 1).Value)
     ReDim palR(1 To NPAL): ReDim palG(1 To NPAL): ReDim palB(1 To NPAL)
@@ -321,79 +351,76 @@ Private Sub LoadData()
     ' header
     NSEG = CLng(ds.Cells(3, 1).Value)
     NBOX = CLng(ds.Cells(3, 2).Value)
-    nspr = CLng(ds.Cells(3, 3).Value)
-    maxp = CLng(ds.Cells(3, 4).Value)
+    NSPR = CLng(ds.Cells(3, 3).Value)
+    NCOIN = CLng(ds.Cells(3, 4).Value)
     TL = NSEG * SEGL
-    ' item cells: row 5 position, row 6 lane
+    ' item cells (rows 5, 6) and coins (rows 7, 8)
     ReDim bPos(0 To NBOX - 1): ReDim bX(0 To NBOX - 1): ReDim bOn(0 To NBOX - 1): ReDim bT(0 To NBOX - 1)
     v = ds.Range(ds.Cells(5, 1), ds.Cells(6, NBOX)).Value
     For i = 0 To NBOX - 1
-        bPos(i) = v(1, i + 1)
-        bX(i) = v(2, i + 1)
-        bOn(i) = True
+        bPos(i) = v(1, i + 1): bX(i) = v(2, i + 1): bOn(i) = True
     Next
-    ' stars: rows 7 to 9
-    v = ds.Range(ds.Cells(7, 1), ds.Cells(9, 70)).Value
-    For i = 0 To 69
-        starX(i) = v(1, i + 1)
-        starY(i) = v(2, i + 1)
-        starB(i) = v(3, i + 1)
+    ReDim cPos(0 To NCOIN - 1): ReDim cX(0 To NCOIN - 1): ReDim cOn(0 To NCOIN - 1): ReDim cT(0 To NCOIN - 1)
+    v = ds.Range(ds.Cells(7, 1), ds.Cells(8, NCOIN)).Value
+    For i = 0 To NCOIN - 1
+        cPos(i) = v(1, i + 1): cX(i) = v(2, i + 1): cOn(i) = True
     Next
-    ' track: one row per segment from row 11
-    ReDim sCurve(0 To NSEG - 1): ReDim sY1(0 To NSEG - 1): ReDim sY2(0 To NSEG - 1): ReDim sNight(0 To NSEG - 1)
-    ReDim sVD(0 To NSEG - 1): ReDim sFin(0 To NSEG - 1)
-    ReDim sSpr1(0 To NSEG - 1): ReDim sOff1(0 To NSEG - 1): ReDim sK1(0 To NSEG - 1)
-    ReDim sSpr2(0 To NSEG - 1): ReDim sOff2(0 To NSEG - 1): ReDim sK2(0 To NSEG - 1)
-    v = ds.Range(ds.Cells(11, 1), ds.Cells(10 + NSEG, 12)).Value
+    ' track: one row per segment from row 11, columns A to W
+    ReDim sCurve(0 To NSEG - 1): ReDim sY1(0 To NSEG - 1): ReDim sY2(0 To NSEG - 1)
+    ReDim sRailL(0 To NSEG - 1): ReDim sRailR(0 To NSEG - 1): ReDim sFlag(0 To NSEG - 1)
+    ReDim sCol(0 To NSEG * 6 - 1): ReDim sMapX(0 To NSEG - 1): ReDim sMapY(0 To NSEG - 1)
+    ReDim sSpr1(0 To NSEG - 1): ReDim sOff1(0 To NSEG - 1): ReDim sK1(0 To NSEG - 1): ReDim sYo1(0 To NSEG - 1)
+    ReDim sSpr2(0 To NSEG - 1): ReDim sOff2(0 To NSEG - 1): ReDim sK2(0 To NSEG - 1): ReDim sYo2(0 To NSEG - 1)
+    ReDim sOver(0 To NSEG - 1): ReDim sOverK(0 To NSEG - 1)
+    v = ds.Range(ds.Cells(11, 1), ds.Cells(10 + NSEG, 23)).Value
     For i = 0 To NSEG - 1
         sCurve(i) = v(i + 1, 1): sY1(i) = v(i + 1, 2): sY2(i) = v(i + 1, 3)
-        sVD(i) = (v(i + 1, 4) <> 0): sNight(i) = v(i + 1, 5): sFin(i) = (v(i + 1, 6) <> 0)
-        sSpr1(i) = v(i + 1, 7): sOff1(i) = v(i + 1, 8): sK1(i) = v(i + 1, 9)
-        sSpr2(i) = v(i + 1, 10): sOff2(i) = v(i + 1, 11): sK2(i) = v(i + 1, 12)
+        sRailL(i) = (v(i + 1, 4) <> 0): sRailR(i) = (v(i + 1, 5) <> 0): sFlag(i) = v(i + 1, 6)
+        For j = 0 To 5
+            sCol(i * 6 + j) = v(i + 1, 7 + j)
+        Next
+        sMapX(i) = v(i + 1, 13): sMapY(i) = v(i + 1, 14)
+        sSpr1(i) = v(i + 1, 15): sOff1(i) = v(i + 1, 16): sK1(i) = v(i + 1, 17): sYo1(i) = v(i + 1, 18)
+        sSpr2(i) = v(i + 1, 19): sOff2(i) = v(i + 1, 20): sK2(i) = v(i + 1, 21): sYo2(i) = v(i + 1, 22)
+        sOver(i) = v(i + 1, 23)
     Next
-    ' sprites: one row each from row 11, column 14: width, height, pixels (-1 is clear)
-    ReDim spW(0 To nspr - 1): ReDim spH(0 To nspr - 1): ReDim spO(0 To nspr - 1)
-    v = ds.Range(ds.Cells(11, 14), ds.Cells(10 + nspr, 15 + maxp)).Value
+    v = ds.Range(ds.Cells(11, 24), ds.Cells(10 + NSEG, 24)).Value
+    For i = 0 To NSEG - 1
+        sOverK(i) = v(i + 1, 1)
+    Next
+    ' sprites: one row each from row 11, columns AA to AI
+    ReDim spW(0 To NSPR - 1): ReDim spH(0 To NSPR - 1): ReDim spAX(0 To NSPR - 1): ReDim spAY(0 To NSPR - 1)
+    ReDim spMode(0 To NSPR - 1): ReDim spO(0 To NSPR - 1)
+    ReDim spEX1(0 To NSPR - 1): ReDim spEY1(0 To NSPR - 1): ReDim spEX2(0 To NSPR - 1): ReDim spEY2(0 To NSPR - 1)
+    v = ds.Range(ds.Cells(11, 27), ds.Cells(10 + NSPR, 36)).Value
     n = 0
-    For i = 0 To nspr - 1
-        n = n + v(i + 1, 1) * v(i + 1, 2)
+    For i = 0 To NSPR - 1
+        spW(i) = v(i + 1, 1): spH(i) = v(i + 1, 2): spAX(i) = v(i + 1, 3): spAY(i) = v(i + 1, 4)
+        spMode(i) = v(i + 1, 5)
+        spEX1(i) = v(i + 1, 6): spEY1(i) = v(i + 1, 7): spEX2(i) = v(i + 1, 8): spEY2(i) = v(i + 1, 9)
+        spO(i) = n
+        n = n + spW(i) * spH(i)
     Next
     ReDim spPx(0 To n - 1)
-    o = 0
-    For i = 0 To nspr - 1
-        spW(i) = v(i + 1, 1): spH(i) = v(i + 1, 2): spO(i) = o
-        For j = 0 To spW(i) * spH(i) - 1
-            spPx(o + j) = v(i + 1, 3 + j)
-        Next
-        o = o + spW(i) * spH(i)
+    For i = 0 To NSPR - 1
+        DecodePx CStr(v(i + 1, 10)), spW(i) * spH(i), spO(i), spPx
     Next
-    ' hills
-    For i = 0 To 255
-        a = i / 256 * 6.28318530717959
-        hillA(i) = (5 + 2.5 * Sin(a * 3) + 1.8 * Sin(a * 7 + 1) + 1.2 * Sin(a * 13)) * HILLK
-        hillB(i) = (3 + 2 * Sin(a * 5 + 2) + 1.5 * Sin(a * 11) + 0.8 * Sin(a * 23)) * HILLK
-    Next
-    ' 3x5 pixel font
-    For i = 0 To 15
-        pow2(i) = 2 ^ i
-    Next
-    f = FONTA & FONTB
-    parts = Split(f, " ")
-    For i = 0 To UBound(parts)
-        If Len(parts(i)) = 17 Then
-            g = 0
-            For j = 1 To 15
-                If Mid$(parts(i), 2 + j, 1) = "1" Then g = g + pow2(j - 1)
-            Next
-            glyph(AscW(Left$(parts(i), 1))) = g
-        End If
+    ' sky: one row of the panorama per cell from row 11, column AK
+    ReDim skyPx(0 To SKYW * GH - 1)
+    v = ds.Range(ds.Cells(11, 37), ds.Cells(10 + GH, 37)).Value
+    For i = 0 To GH - 1
+        DecodePx CStr(v(i + 1, 1)), SKYW, i * SKYW, skyPx
     Next
     ' buffers
-    ReDim buf(0 To NPIX - 1): ReDim curIdx(0 To NPIX - 1)
+    ReDim buf(0 To NPIX - 1): ReDim curIdx(0 To NPIX - 1): ReDim rowDirty(0 To GH - 1)
     ReDim nI(0 To DRAWN - 1): ReDim nZ(0 To DRAWN - 1): ReDim nClip(0 To DRAWN - 1)
     ReDim p1s(0 To DRAWN - 1): ReDim p1x(0 To DRAWN - 1): ReDim p1y(0 To DRAWN - 1): ReDim p1w(0 To DRAWN - 1)
     ReDim p2s(0 To DRAWN - 1): ReDim p2x(0 To DRAWN - 1): ReDim p2y(0 To DRAWN - 1): ReDim p2w(0 To DRAWN - 1)
     rNm(0) = "You": rNm(1) = "Pivot": rNm(2) = "Macro": rNm(3) = "Vlook": rNm(4) = "Sumi": rNm(5) = "Hex"
+    rCol(0) = C_K0: rCol(1) = C_K1: rCol(2) = C_K2: rCol(3) = C_K3: rCol(4) = C_K4: rCol(5) = C_K5
+    For i = 0 To 5
+        rOver(i) = -1
+    Next
     Randomize
     gLoaded = True
 End Sub
@@ -480,19 +507,19 @@ End Function
 
 Private Sub Msg(ByVal s As String)
     gMsg = s
-    gMsgT = 4.5
+    gMsgT = 5
     If gAuto Then Exit Sub
     On Error Resume Next
     Application.StatusBar = "Cell Kart: " & s
 End Sub
 
-Private Sub BigMsg(ByVal s As String, ByVal t As Double)
-    msgBig = s
+Private Sub BigMsg(ByVal id As Long, ByVal t As Double)
+    msgBig = id
     msgBigT = t
 End Sub
 
-Private Sub SmallMsg(ByVal s As String, ByVal t As Double)
-    msgSmall = s
+Private Sub SmallMsg(ByVal id As Long, ByVal t As Double)
+    msgSmall = id
     msgSmallT = t
 End Sub
 
@@ -564,13 +591,13 @@ Private Sub FitWindow()
     Dim z As Long
     If Not (ActiveWorkbook Is ThisWorkbook) Then Exit Sub
     If ActiveSheet.Name <> RACE_SHEET Then Exit Sub
-    wsRace.Range(wsRace.Cells(1, 1), wsRace.Cells(ROW0 + GH, PC0 + 3)).Select
+    wsRace.Range(wsRace.Cells(1, 1), wsRace.Cells(TROW + 10, COL0 + GW)).Select
     ActiveWindow.Zoom = True
     z = ActiveWindow.Zoom
     If z > 100 Then ActiveWindow.Zoom = 100
     ActiveWindow.ScrollRow = 1
     ActiveWindow.ScrollColumn = 1
-    wsRace.Cells(PR_BTN, PC0).Select
+    wsRace.Cells(BTNROW, COL0 + BC_START).Select
 End Sub
 
 ' =====================================================================
@@ -579,37 +606,44 @@ End Sub
 
 Private Sub NewRace(ByVal go As Boolean)
     Dim sk(0 To 4) As Double, i As Long, j As Long, t As Double, slots As Variant, k As Long, r As Long
-    sk(0) = 0.965: sk(1) = 0.95: sk(2) = 0.935: sk(3) = 0.92: sk(4) = 0.9
+    sk(0) = 0.975: sk(1) = 0.96: sk(2) = 0.945: sk(3) = 0.93: sk(4) = 0.91
     For i = 4 To 1 Step -1
         j = Int(Rnd * (i + 1))
         t = sk(i): sk(i) = sk(j): sk(j) = t
     Next
     For i = 0 To 5
-        rDist(i) = 0: rX(i) = 0: rSpd(i) = 0: rLane(i) = (Rnd - 0.5) * 0.4
+        rDist(i) = 0: rX(i) = 0: rSpd(i) = 0: rLane(i) = (Rnd - 0.5) * 0.5
         If i = 0 Then rSkill(i) = 1 Else rSkill(i) = sk(i - 1)
-        rItem(i) = 0: rItemT(i) = 0: rSpin(i) = 0: rHitL(i) = 0: rBoost(i) = 0
+        rItem(i) = 0: rItemT(i) = 0: rSpin(i) = 0: rHitL(i) = 0: rBoost(i) = 0: rFall(i) = 0
         rFin(i) = False: rFt(i) = 0: rSteer(i) = 0
     Next
     slots = Array(1, 2, 3, 4, 5, 0)
     For k = 0 To 5
         r = slots(k)
-        rDist(r) = -((k \ 2) + 1) * 380 - 60
-        If (k And 1) = 1 Then rX(r) = 0.42 Else rX(r) = -0.42
+        rDist(r) = -((k \ 2) + 1) * 520 - 80
+        If (k And 1) = 1 Then rX(r) = 0.36 Else rX(r) = -0.36
         rPrev(r) = rDist(r)
     Next
-    pFall = 0: pFall0 = 0
+    pFall = 0: pFall0 = 0: pSteerV = 0: pScrape = 0: rCoins = 0
     For k = 0 To 2
         skOn(k) = False: skRes(k) = "": skHit(k) = 0
-        WriteTarget k
     Next
     hN = 0: raceT = 0: doneT = 0: histT = 0: bgOff = 0
     gLaps = ReadLaps()
-    gCheat(0) = 0: gCheat(1) = 0: gCheat(2) = 0: gCheat(3) = 0: gCheat(4) = 0
-    If speedVal > 100 Then gCheat(0) = 1
+    For i = 0 To 4
+        gCheat(i) = 0
+    Next
+    If rOver(0) > KMH Then gCheat(0) = 1
+    For i = 1 To 5
+        If rOver(i) >= 0 Then gCheat(4) = gCheat(4) + 1
+    Next
     For i = 0 To NBOX - 1
         bOn(i) = True: bT(i) = 0
     Next
-    msgBig = "": msgBigT = 0: msgSmall = "": msgSmallT = 0
+    For i = 0 To NCOIN - 1
+        cOn(i) = True: cT(i) = 0
+    Next
+    msgBig = -1: msgBigT = 0: msgSmall = -1: msgSmallT = 0
     gItemReq = False: gUndoReq = False
     Standings
     If go Then
@@ -668,21 +702,33 @@ Private Sub Pickup(ByVal r As Long)
     Dim b As Long
     For b = 0 To NBOX - 1
         If bOn(b) Then
-            If Abs(rX(r) - bX(b)) <= 0.24 Then
+            If Abs(rX(r) - bX(b)) <= 0.3 Then
                 If Crossed(r, bPos(b)) Then
                     bOn(b) = False
                     bT(b) = 2.2
                     If rItem(r) = 0 Then
-                        If Rnd < 0.65 Then rItem(r) = 1 Else rItem(r) = 2
+                        If Rnd < 0.6 Then rItem(r) = 1 Else rItem(r) = 2
                         rItemT(r) = 1 + Rnd * 3.5
                         If r = 0 Then
                             If rItem(r) = 1 Then
-                                Msg "Got a Seeker. Press Space to fire it at the racer ahead."
+                                Msg "Got a seeker. Press Space: it becomes a row in the table."
                             Else
-                                Msg "Got a Fill Down boost. Press Space."
+                                Msg "Got a boost. Press Space."
                             End If
                         End If
                     End If
+                End If
+            End If
+        End If
+    Next
+    If r <> 0 Then Exit Sub
+    For b = 0 To NCOIN - 1
+        If cOn(b) Then
+            If Abs(rX(0) - cX(b)) <= 0.3 Then
+                If Crossed(0, cPos(b)) Then
+                    cOn(b) = False
+                    cT(b) = 9
+                    If rCoins < 10 Then rCoins = rCoins + 1
                 End If
             End If
         End If
@@ -699,9 +745,9 @@ Private Sub UseItem(ByVal r As Long)
     Dim t As Long, i As Long
     If rItem(r) = 0 Then Exit Sub
     If rItem(r) = 2 Then
-        rBoost(r) = 1.4
+        rBoost(r) = 1.5
         rItem(r) = 0
-        If r = 0 Then SmallMsg "BOOST", 1.4
+        If r = 0 Then SmallMsg SP_W_BOOST, 1.3
         Exit Sub
     End If
     If r = 0 Then
@@ -729,48 +775,54 @@ Private Sub UseItem(ByVal r As Long)
             Exit Sub
         End If
     End If
-    If FireSeeker(r, t, "", -1) Then rItem(r) = 0 Else rItemT(r) = 1.5
+    If FireSeeker(r, t) Then rItem(r) = 0 Else rItemT(r) = 1.5
 End Sub
 
-' Puts a seeker in a row of the Seekers table. src is the racer firing it, or -1.
-Private Function FireSeeker(ByVal src As Long, ByVal t As Long, ByVal label As String, ByVal slot As Long) As Boolean
-    Dim k As Long, fromR As Long
+' Adds a seeker row to the race table. src is the racer firing it.
+Private Function FireSeeker(ByVal src As Long, ByVal t As Long) As Boolean
+    Dim k As Long, slot As Long
+    slot = -1
+    For k = 0 To 2
+        If Not skOn(k) Then
+            slot = k
+            Exit For
+        End If
+    Next
     If slot < 0 Then
-        For k = 0 To 2
-            If Not skOn(k) Then
-                slot = k
-                Exit For
-            End If
-        Next
-    End If
-    If slot < 0 Then
-        If src <= 0 Then Msg "The Seekers table only has 3 rows. Wait for one to land."
+        If src = 0 Then Msg "The table only has room for 3 seeker rows. Wait for one to land."
         Exit Function
     End If
-    gSid = gSid + 1
-    skOn(slot) = True: skId(slot) = gSid: skTgt(slot) = t: skHit(slot) = 0: skRes(slot) = "": skEta(slot) = 0
-    If label <> "" Then skFrom(slot) = label Else skFrom(slot) = rNm(src)
-    If src >= 0 Then fromR = src Else fromR = 0
-    If src >= 0 Then skDist(slot) = rDist(fromR) + 180 Else skDist(slot) = rDist(fromR) + 420
-    skX(slot) = rX(fromR)
+    skOn(slot) = True: skTgt(slot) = t: skHit(slot) = 0: skRes(slot) = ""
+    skFrom(slot) = rNm(src)
+    skDist(slot) = rDist(src) + 260
+    skX(slot) = rX(src)
     WriteTarget slot
-    If t = 0 And src > 0 Then Msg skFrom(slot) & " fired a seeker at you. Change its Target cell!"
+    If t = 0 And src > 0 Then
+        Msg skFrom(slot) & " fired a seeker at you. It's a row in the table: change its target!"
+    ElseIf src = 0 Then
+        Msg "Seeker fired at " & rNm(t) & ". It's a row in the table now; change its target if you like."
+    End If
     FireSeeker = True
 End Function
 
 Private Function HitRacer(ByVal t As Long) As Boolean
     If rFin(t) Then Exit Function
     If t = 0 And pFall > 0 Then Exit Function
+    If rFall(t) > 0 Then Exit Function
     rSpin(t) = 1.4
     rHitL(t) = 1.8
     rSpd(t) = rSpd(t) * 0.25
-    If t = 0 Then BigMsg "#REF!", 1.2
+    If t = 0 Then
+        BigMsg SP_W__REF_, 1.2
+        rCoins = MaxD(0, rCoins - 3)
+    End If
     HitRacer = True
 End Function
 
 Private Sub StartFall()
     pFall = 0.0001
     pFall0 = raceT
+    pFallX = rX(0)
     rSpd(0) = rSpd(0) * 0.5
     Msg "You fell off the Causeway. Press Ctrl+Z to undo."
 End Sub
@@ -793,7 +845,7 @@ Private Sub DoUndo()
     rSpin(0) = 0: pFall = 0: rPrev(0) = rDist(0)
     hN = k
     gCheat(3) = gCheat(3) + 1
-    SmallMsg "UNDO", 1.4
+    SmallMsg SP_W_UNDO, 1.4
     Msg "Undo: Drive. Rewound you 2 seconds."
 End Sub
 
@@ -804,15 +856,51 @@ Private Sub FireItem()
     End If
     If pFall > 0 Or rFin(0) Then Exit Sub
     If rItem(0) = 0 Then
-        Msg "No item. Drive through a + cell, or type a racer's name in an empty seeker Target cell."
+        Msg "No item. Drive through a glowing item cell first."
         Exit Sub
     End If
     UseItem 0
 End Sub
 
+' Top speed: a typed speed cell wins; otherwise the racer's own pace.
+Private Function TopSpeed(ByVal r As Long, ByVal pace As Double) As Double
+    Dim t As Double
+    If rOver(r) >= 0 Then
+        t = BASESPD * (rOver(r) / KMH) ^ 0.6
+    Else
+        t = pace
+    End If
+    If rBoost(r) > 0 Then t = t * 1.35
+    TopSpeed = t
+End Function
+
+' Keeps a racer between the rails, or starts a fall where there is no rail.
+Private Function Edges(ByVal r As Long, ByVal i As Long) As Boolean
+    If rX(r) < -LANEMAX Then
+        If sRailL(i) Then
+            rX(r) = -LANEMAX
+            Edges = True
+        ElseIf rX(r) < -FALLX Then
+            Edges = True
+        End If
+    ElseIf rX(r) > LANEMAX Then
+        If sRailR(i) Then
+            rX(r) = LANEMAX
+            Edges = True
+        ElseIf rX(r) > FALLX Then
+            Edges = True
+        End If
+    End If
+End Function
+
+Private Function OffEdge(ByVal r As Long, ByVal i As Long) As Boolean
+    OffEdge = (rX(r) < -FALLX And Not sRailL(i)) Or (rX(r) > FALLX And Not sRailR(i))
+End Function
+
 Private Sub UpdatePlayer(ByVal dt As Double)
-    Dim i As Long, mult As Double, maxS As Double, sp As Double, steer As Double, gas As Boolean, r As Long, d As Double
+    Dim i As Long, maxS As Double, sp As Double, steer As Double, gas As Boolean, r As Long, d As Double
     i = SegIdx(rDist(0))
+    pScrape = MaxD(0, pScrape - dt)
     If pFall > 0 Then
         pFall = pFall + dt
         If pFall > 2.6 Then
@@ -821,18 +909,17 @@ Private Sub UpdatePlayer(ByVal dt As Double)
         End If
         Exit Sub
     End If
-    mult = Sqr(MaxD(speedVal, 0) / 100)
-    maxS = BASESPD * mult
-    If rBoost(0) > 0 Then maxS = maxS * 1.35
+    maxS = TopSpeed(0, BASESPD * (1 + rCoins * 0.012))
     sp = rSpd(0) / BASESPD
     If rFin(0) Then
         rX(0) = rX(0) + Clamp(-rX(0), -dt, dt)
         rSpd(0) = rSpd(0) + Clamp(BASESPD * 0.6 - rSpd(0), -BASESPD * dt, BASESPD * 0.3 * dt)
+        rSteer(0) = 0
     ElseIf rSpin(0) > 0 Then
         rSpin(0) = rSpin(0) - dt
         rSpd(0) = MaxD(0, rSpd(0) - BASESPD * 1.4 * dt)
     Else
-        steer = dt * 2.1 * MinD(sp, 2.4)
+        steer = dt * 1.35 * Clamp(sp, 0.35, 2.6)
         If kLeft And Not kRight Then
             rSteer(0) = -1
         ElseIf kRight And Not kLeft Then
@@ -843,36 +930,65 @@ Private Sub UpdatePlayer(ByVal dt As Double)
         rX(0) = rX(0) + rSteer(0) * steer
         gas = kUp Or (gAutoGas And Not kDown)
         If gas Then
-            If rSpd(0) < maxS Then rSpd(0) = MinD(maxS, rSpd(0) + BASESPD * 0.42 * MaxD(1, mult) * dt)
+            If rSpd(0) < maxS Then rSpd(0) = MinD(maxS, rSpd(0) + BASESPD * 0.45 * MaxD(1, maxS / BASESPD) * dt)
         ElseIf kDown Then
             rSpd(0) = rSpd(0) - BASESPD * 1.5 * dt
         Else
             rSpd(0) = rSpd(0) - BASESPD * 0.22 * dt
         End If
     End If
-    rX(0) = rX(0) - dt * 2 * sp * sCurve(i) * 0.19
-    If Not sVD(i) And Abs(rX(0)) > 1 And rSpd(0) > BASESPD * 0.38 Then rSpd(0) = rSpd(0) - BASESPD * 1.15 * dt
+    pSteerV = pSteerV + Clamp(rSteer(0) * 2 - pSteerV, -8 * dt, 8 * dt)
+    rX(0) = rX(0) - dt * sp * sCurve(i) * 0.24
     If rSpd(0) > maxS Then rSpd(0) = MaxD(maxS, rSpd(0) - BASESPD * 1.4 * dt)
     rSpd(0) = MaxD(0, rSpd(0))
-    rX(0) = Clamp(rX(0), -2.4, 2.4)
     rBoost(0) = MaxD(0, rBoost(0) - dt)
-    If sVD(i) And Abs(rX(0)) > 1.12 And Not rFin(0) Then
-        StartFall
-        Exit Sub
+    If Edges(0, i) Then
+        If OffEdge(0, i) And Not rFin(0) Then
+            StartFall
+            Exit Sub
+        End If
+        If Abs(rX(0)) >= LANEMAX - 0.001 And rSpd(0) > BASESPD * 0.3 Then
+            pScrape = 0.15
+            rSpd(0) = rSpd(0) - BASESPD * 0.35 * dt
+        End If
     End If
     rPrev(0) = rDist(0)
     rDist(0) = rDist(0) + rSpd(0) * dt
     For r = 1 To 5
-        d = PMod(rDist(r) - rDist(0) + TL / 2, TL) - TL / 2
-        If d > 0 And d < 260 And Abs(rX(r) - rX(0)) < 0.42 And rSpd(0) > rSpd(r) Then
-            rSpd(0) = rSpd(r) * 0.9
-            If rX(0) >= rX(r) Then rX(0) = rX(0) + 0.07 Else rX(0) = rX(0) - 0.07
+        If rFall(r) <= 0 Then
+            d = PMod(rDist(r) - rDist(0) + TL / 2, TL) - TL / 2
+            If d > 0 And d < 300 And Abs(rX(r) - rX(0)) < 0.7 And rSpd(0) > rSpd(r) Then
+                If rSpd(0) > rSpd(r) * 1.6 And rSpd(0) > BASESPD * 1.4 Then
+                    ' far too fast to be stopped: knock them aside and keep going
+                    If rSpin(r) <= 0 Then rSpin(r) = 0.7
+                    If rX(r) >= rX(0) Then
+                        rX(r) = MinD(LANEMAX, rX(r) + 0.35)
+                    Else
+                        rX(r) = MaxD(-LANEMAX, rX(r) - 0.35)
+                    End If
+                    rSpd(0) = rSpd(0) * 0.97
+                    pScrape = 0.15
+                Else
+                    rSpd(0) = rSpd(r) * 0.92
+                    If rX(0) >= rX(r) Then rX(0) = rX(0) + 0.06 Else rX(0) = rX(0) - 0.06
+                End If
+            End If
         End If
     Next
 End Sub
 
 Private Sub UpdateAI(ByVal r As Long, ByVal dt As Double)
     Dim ah As Long, gap As Double, rub As Double, tgt As Double, tx As Double, o As Long, d As Double
+    Dim i As Long, push As Double, auth As Double, mv As Double, sp As Double
+    If rFall(r) > 0 Then
+        rFall(r) = rFall(r) - dt
+        If rFall(r) <= 0 Then
+            rX(r) = 0
+            rSpd(r) = BASESPD * 0.3
+        End If
+        rPrev(r) = rDist(r)
+        Exit Sub
+    End If
     If gFrozen And Not rFin(r) Then
         rSpd(r) = 0
         rPrev(r) = rDist(r)
@@ -885,26 +1001,37 @@ Private Sub UpdateAI(ByVal r As Long, ByVal dt As Double)
         rDist(r) = rDist(r) + rSpd(r) * dt
         Exit Sub
     End If
+    i = SegIdx(rDist(r))
     ah = SegIdx(rDist(r) + SEGL * 14)
     gap = rDist(r) - rDist(0)
     If rFin(0) Then rub = 1 Else rub = Clamp(1 - gap / 45000, 0.9, 1.03)
     tgt = BASESPD * rSkill(r) * rub * (1 - Abs(sCurve(ah)) * 0.012)
-    If rBoost(r) > 0 Then tgt = tgt * 1.3
-    If rFin(r) Then tgt = tgt * 0.6
-    rSpd(r) = rSpd(r) + Clamp(tgt - rSpd(r), -BASESPD * 1.2 * dt, BASESPD * 0.38 * dt)
-    tx = Clamp(-sCurve(ah) * 0.09, -0.55, 0.55) + rLane(r)
+    If rFin(r) Then tgt = BASESPD * 0.6
+    tgt = TopSpeed(r, tgt)
+    rSpd(r) = rSpd(r) + Clamp(tgt - rSpd(r), -BASESPD * 1.2 * dt, BASESPD * 0.4 * MaxD(1, tgt / BASESPD) * dt)
+    tx = Clamp(-sCurve(ah) * 0.07, -0.42, 0.42) + rLane(r)
     For o = 0 To 5
         If o <> r Then
             d = PMod(rDist(o) - rDist(r) + TL / 2, TL) - TL / 2
-            If d > 0 And d < 900 And Abs(rX(o) - rX(r)) < 0.4 Then
-                If rX(o) > rX(r) Then tx = rX(o) - 0.55 Else tx = rX(o) + 0.55
-                If d < 300 And rSpd(o) < rSpd(r) Then rSpd(r) = MaxD(rSpd(o), rSpd(r) - BASESPD * 0.6 * dt)
+            If d > 0 And d < 1000 And Abs(rX(o) - rX(r)) < 0.6 Then
+                If rX(o) > rX(r) Then tx = rX(o) - 0.75 Else tx = rX(o) + 0.75
+                If d < 320 And rSpd(o) < rSpd(r) Then rSpd(r) = MaxD(rSpd(o), rSpd(r) - BASESPD * 0.6 * dt)
             End If
         End If
     Next
-    tx = Clamp(tx, -0.8, 0.8)
+    tx = Clamp(tx, -0.55, 0.55)
+    sp = rSpd(r) / BASESPD
+    push = dt * sp * sCurve(i) * 0.24
+    auth = dt * 1.35 * Clamp(sp, 0.35, 2.6)
+    mv = Clamp(tx - rX(r) + push, -auth, auth)
     If Abs(tx - rX(r)) > 0.05 Then rSteer(r) = Sgn(tx - rX(r)) Else rSteer(r) = 0
-    rX(r) = rX(r) + Clamp(tx - rX(r), -1.1 * dt, 1.1 * dt)
+    rX(r) = rX(r) + mv - push
+    If Edges(r, i) Then
+        If OffEdge(r, i) And Not rFin(r) Then
+            rFall(r) = 1.6
+            rSpd(r) = 0
+        End If
+    End If
     rPrev(r) = rDist(r)
     rDist(r) = rDist(r) + rSpd(r) * dt
     rBoost(r) = MaxD(0, rBoost(r) - dt)
@@ -927,7 +1054,7 @@ Private Sub UpdateGame(ByVal dt As Double)
         cdT = cdT - dt
         If cdT <= 0 Then
             gState = 2
-            BigMsg "GO!", 0.9
+            BigMsg SP_W_GO_, 0.9
         End If
     End If
     If gState <> 2 And gState <> 3 Then Exit Sub
@@ -938,7 +1065,7 @@ Private Sub UpdateGame(ByVal dt As Double)
         UpdateAI r, dt
     Next
     For r = 0 To 5
-        If Not (r = 0 And pFall > 0) And Not (gFrozen And r > 0) Then Pickup r
+        If Not (r = 0 And pFall > 0) And Not (gFrozen And r > 0) And rFall(r) <= 0 Then Pickup r
         rHitL(r) = MaxD(0, rHitL(r) - dt)
         If Not rFin(r) And rDist(r) >= gLaps * TL Then
             rFin(r) = True
@@ -947,7 +1074,11 @@ Private Sub UpdateGame(ByVal dt As Double)
             If r = 0 Then
                 gState = 3
                 doneT = 0
-                BigMsg "FINISH", 3
+                If gPlace(0) = 0 Or gRank(0) = 0 Then
+                    BigMsg SP_W_YOU_WIN_, 3.2
+                Else
+                    BigMsg SP_W_FINISH_, 3.2
+                End If
                 Msg "Finished! Results in a moment."
             End If
         End If
@@ -955,15 +1086,21 @@ Private Sub UpdateGame(ByVal dt As Double)
     lapNow = Int(rDist(0) / TL)
     If lapNow > lapBefore And Not rFin(0) And lapNow > 0 Then
         If lapNow = gLaps - 1 Then
-            BigMsg "FINAL LAP", 2
+            BigMsg SP_W_FINAL_LAP, 2
         Else
-            BigMsg "LAP " & CStr(lapNow + 1), 1.4
+            BigMsg SP_W_LAP, 1.6
         End If
     End If
     For b = 0 To NBOX - 1
         If Not bOn(b) Then
             bT(b) = bT(b) - dt
             If bT(b) <= 0 Then bOn(b) = True
+        End If
+    Next
+    For b = 0 To NCOIN - 1
+        If Not cOn(b) Then
+            cT(b) = cT(b) - dt
+            If cT(b) <= 0 Then cOn(b) = True
         End If
     Next
     For k = 0 To 2
@@ -978,17 +1115,16 @@ Private Sub UpdateGame(ByVal dt As Double)
                 t = skTgt(k)
                 If rFin(t) Then
                     skHit(k) = 1.2
-                    skRes(k) = "Fizzled"
+                    skRes(k) = "fizzled"
                 Else
                     gap = rDist(t) - skDist(k)
-                    skEta(k) = Abs(gap) / SEEKSPD
-                    If Abs(gap) <= SEEKSPD * dt + 140 Then
+                    If Abs(gap) <= SEEKSPD * dt + 160 Then
                         skHit(k) = 1.4
                         If HitRacer(t) Then
-                            skRes(k) = "Hit!"
-                            If t = 0 Then Msg skFrom(k) & " hit you with a seeker. Should have changed its Target."
+                            skRes(k) = "hit " & rNm(t) & "!"
+                            If t = 0 Then Msg skFrom(k) & "'s seeker hit you. Should have changed its target."
                         Else
-                            skRes(k) = "Missed"
+                            skRes(k) = "missed"
                         End If
                     Else
                         skDist(k) = skDist(k) + (rSpd(t) + Sgn(gap) * SEEKSPD) * dt
@@ -1011,7 +1147,7 @@ Private Sub UpdateGame(ByVal dt As Double)
         hN = hN + 1
     End If
     If gState = 3 Then doneT = doneT + dt
-    bgOff = bgOff + sCurve(SegIdx(rDist(0))) * (rSpd(0) / BASESPD) * dt * 5
+    bgOff = bgOff + sCurve(SegIdx(rDist(0))) * (rSpd(0) / BASESPD) * dt * 9
     Standings
 End Sub
 
@@ -1043,73 +1179,144 @@ Private Sub SpanRow(ByVal y As Long, ByVal a As Double, ByVal b As Double, ByVal
     Next
 End Sub
 
-Private Function TW(ByVal s As String, ByVal sc As Long) As Long
-    TW = Len(s) * 4 * sc - sc
-End Function
+' Adds colour c to one pixel (for glows).
+Private Sub AddC(ByVal o As Long, ByVal c As Long)
+    Dim a As Long, r As Long, g As Long, b As Long
+    a = buf(o)
+    r = (a And 255) + (c And 255): If r > 255 Then r = 255
+    g = ((a \ 256) And 255) + ((c \ 256) And 255): If g > 255 Then g = 255
+    b = ((a \ 65536) And 255) + ((c \ 65536) And 255): If b > 255 Then b = 255
+    buf(o) = r + g * 256& + b * 65536
+End Sub
 
-Private Sub Txt(ByVal s As String, ByVal x As Double, ByVal y As Double, ByVal c As Long, ByVal sc As Long, ByVal sh As Long)
-    Dim xi As Long, yi As Long, i As Long, k As Long, g As Long, ch As Long
-    xi = RoundH(x): yi = RoundH(y)
-    If sh >= 0 Then Txt s, xi + sc, yi + sc, sh, sc, -1
-    For i = 1 To Len(s)
-        ch = AscW(Mid$(s, i, 1))
-        g = 0
-        If ch >= 0 And ch < 128 Then g = glyph(ch)
-        If g <> 0 Then
-            For k = 0 To 14
-                If (g And pow2(k)) <> 0 Then FillRect xi + (k Mod 3) * sc, yi + (k \ 3) * sc, sc, sc, c
+' Darkens a soft ellipse (a shadow).
+Private Sub Shade(ByVal cx As Double, ByVal cy As Double, ByVal rx As Double, ByVal ry As Double, ByVal k As Double, ByVal clip As Long)
+    Dim x As Long, y As Long, dx As Double, dy As Double, q As Double, o As Long
+    If rx < 0.5 Or ry < 0.5 Then Exit Sub
+    For y = Int(cy - ry) To Int(cy + ry)
+        If y >= 0 And y < GH And y < clip Then
+            o = y * GW
+            For x = Int(cx - rx) To Int(cx + rx)
+                If x >= 0 And x < GW Then
+                    dx = (x + 0.5 - cx) / rx: dy = (y + 0.5 - cy) / ry
+                    q = dx * dx + dy * dy
+                    If q < 1 Then buf(o + x) = Mix(buf(o + x), C_BLACK, k * (1 - q * 0.6))
+                End If
             Next
         End If
-        xi = xi + 4 * sc
     Next
 End Sub
 
-Private Sub Blit(ByVal id As Long, ByVal x As Double, ByVal y As Double, ByVal w As Double, ByVal h As Double, _
-                 ByVal clip As Long, ByVal tint As Long, ByVal tk As Double)
-    Dim sw As Long, sh As Long, so As Long, x0 As Long, x1 As Long, y0 As Long, y1 As Long
-    Dim kx As Double, ky As Double, py As Long, px As Long, rowO As Long, sx As Long, sy As Long, c As Long, o As Long
+' Draws sprite id with its anchor at (px, py), scaled by sc. flip mirrors it.
+' Opaque sprites replace pixels (optionally tinted); glow sprites add to them.
+Private Sub BlitS(ByVal id As Long, ByVal px As Double, ByVal py As Double, ByVal sc As Double, ByVal clip As Long, _
+                  ByVal tint As Long, ByVal tk As Double, ByVal flip As Boolean)
+    Dim sw As Long, sh As Long, x As Double, y As Double, w As Double, h As Double
+    Dim x0 As Long, x1 As Long, y0 As Long, y1 As Long, kx As Double, yy As Long, xx As Long
+    Dim rowO As Long, sx As Long, sy As Long, c As Long, o As Long, md As Long
+    If sc <= 0 Then Exit Sub
+    sw = spW(id): sh = spH(id)
+    w = sw * sc: h = sh * sc
     If w < 0.6 Or h < 0.6 Then Exit Sub
-    sw = spW(id): sh = spH(id): so = spO(id)
+    If flip Then x = px - (sw - spAX(id)) * sc Else x = px - spAX(id) * sc
+    y = py - spAY(id) * sc
     x0 = -Int(-(x - 0.5)): If x0 < 0 Then x0 = 0
     x1 = -Int(-(x + w - 0.5)): If x1 > GW Then x1 = GW
     y0 = -Int(-(y - 0.5)): If y0 < 0 Then y0 = 0
     y1 = -Int(-(y + h - 0.5))
     If y1 > clip Then y1 = clip
     If y1 > GH Then y1 = GH
-    kx = sw / w: ky = sh / h
-    For py = y0 To y1 - 1
-        sy = Int((py + 0.5 - y) * ky)
+    kx = 1 / sc
+    md = spMode(id)
+    For yy = y0 To y1 - 1
+        sy = Int((yy + 0.5 - y) * kx)
         If sy > sh - 1 Then sy = sh - 1
-        rowO = so + sy * sw
-        o = py * GW
-        For px = x0 To x1 - 1
-            sx = Int((px + 0.5 - x) * kx)
+        If sy < 0 Then sy = 0
+        rowO = spO(id) + sy * sw
+        o = yy * GW
+        For xx = x0 To x1 - 1
+            sx = Int((xx + 0.5 - x) * kx)
             If sx > sw - 1 Then sx = sw - 1
+            If sx < 0 Then sx = 0
+            If flip Then sx = sw - 1 - sx
             c = spPx(rowO + sx)
             If c >= 0 Then
-                If tint >= 0 Then buf(o + px) = Mix(c, tint, tk) Else buf(o + px) = c
+                If md = 1 Then
+                    AddC o + xx, c
+                ElseIf tint >= 0 Then
+                    buf(o + xx) = Mix(c, tint, tk)
+                Else
+                    buf(o + xx) = c
+                End If
             End If
         Next
     Next
 End Sub
 
-Private Function CsColor(ByVal t As Double) As Long
-    If t < 0.5 Then CsColor = Mix(C_CS0, C_CS1, t * 2) Else CsColor = Mix(C_CS1, C_CS2, (t - 0.5) * 2)
+' HUD sprites: unscaled, top-left at (x, y).
+Private Sub Spr(ByVal id As Long, ByVal x As Double, ByVal y As Double)
+    BlitS id, RoundH(x) + spAX(id), RoundH(y) + spAY(id), 1, GH, -1, 0, False
+End Sub
+
+Private Function GlyphId(ByVal ch As String, ByVal gbase As Long) As Long
+    GlyphId = -1
+    If ch >= "0" And ch <= "9" Then
+        GlyphId = gbase + Asc(ch) - 48
+    ElseIf ch = "/" Then
+        GlyphId = gbase + 10
+    ElseIf gbase = SP_D Then
+        If ch = ":" Then
+            GlyphId = gbase + 11
+        ElseIf ch = "." Then
+            GlyphId = gbase + 12
+        ElseIf ch = "x" Then
+            GlyphId = gbase + 13
+        End If
+    End If
 End Function
 
-Private Function Grass2(ByVal i As Long) As Long
-    If sVD(i) Then Grass2 = C_NLOW Else Grass2 = Mix(C_G2, C_GN, sNight(i))
+Private Function TextW(ByVal s As String, ByVal gbase As Long) As Long
+    Dim i As Long, id As Long, w As Long
+    For i = 1 To Len(s)
+        id = GlyphId(Mid$(s, i, 1), gbase)
+        If id >= 0 Then w = w + spW(id) - 1
+    Next
+    TextW = w + 1
 End Function
+
+Private Sub DrawText(ByVal s As String, ByVal x As Double, ByVal y As Double, ByVal gbase As Long)
+    Dim i As Long, id As Long, xi As Long
+    xi = RoundH(x)
+    For i = 1 To Len(s)
+        id = GlyphId(Mid$(s, i, 1), gbase)
+        If id >= 0 Then
+            Spr id, xi, y
+            xi = xi + spW(id) - 1
+        End If
+    Next
+End Sub
+
+Private Sub DrawSky()
+    Dim x As Long, y As Long, o As Long, so As Long, sx As Long, ofs As Long
+    ofs = Int(PMod(bgOff, SKYW))
+    For y = 0 To GH - 1
+        o = y * GW
+        so = y * SKYW
+        sx = ofs
+        For x = 0 To GW - 1
+            buf(o + x) = skyPx(so + sx)
+            sx = sx + 1
+            If sx >= SKYW Then sx = 0
+        Next
+    Next
+End Sub
 
 Private Sub Render()
     Dim camPos As Double, bi As Long, bpct As Double, psI As Long, ppct As Double, pY As Double
-    Dim night As Double, cTop As Long, cHor As Long, cLow As Long, x As Long, y As Long, c As Long, o As Long, k As Long
-    Dim H2 As Double, yTop As Long, fa As Long, fb As Long, ha As Double, hb As Double
     Dim clip As Long, xx As Double, dx As Double, camX As Double, camY As Double, n As Long, i As Long, cz As Double
-    Dim z1 As Double, s1 As Double, s2 As Double, fog As Double, alt As Boolean, sn As Double
-    Dim grass As Long, roadC As Long, rb As Long, laneC As Long, t As Double, v As Double
-    Dim y0 As Long, y1 As Long, cx As Double, w As Double, rr As Double, l As Double, lx As Double, px As Long
-    H2 = GH / 2
+    Dim z1 As Double, s1 As Double, s2 As Double, fog As Double, k As Long, y As Long, x As Long, o As Long
+    Dim y0 As Long, y1 As Long, t As Double, cx As Double, w As Double, rr As Double, cw As Double, lw As Double
+    Dim lineC As Long, edgeC As Long, hseg As Double, a As Double, px As Long, fl As Long
     camPos = PMod(rDist(0) - PZ, TL)
     bi = Int(camPos / SEGL)
     If bi >= NSEG Then bi = NSEG - 1
@@ -1117,48 +1324,8 @@ Private Sub Render()
     psI = SegIdx(rDist(0))
     ppct = (PMod(rDist(0), TL) - psI * SEGL) / SEGL
     pY = sY1(psI) + (sY2(psI) - sY1(psI)) * ppct
-    night = sNight(bi) + (sNight((bi + 1) Mod NSEG) - sNight(bi)) * bpct
-    cTop = Mix(C_DTOP, C_NTOP, night)
-    cHor = Mix(C_DHOR, C_NHOR, night)
-    cLow = Mix(Mix(C_G2, C_DHOR, 0.5), C_NLOW, night)
-    gHor = cHor
-    ' sky
-    For y = 0 To GH - 1
-        If y < H2 Then c = Mix(cTop, cHor, y / H2) Else c = Mix(cHor, cLow, (y - H2) / H2)
-        o = y * GW
-        For x = 0 To GW - 1
-            buf(o + x) = c
-        Next
-    Next
-    ' stars
-    If night > 0.05 Then
-        For k = 0 To 69
-            If Not ((Int(starX(k)) Mod 3) = 0 And (Int(gTime * 2 + starX(k)) Mod 7) = 0) Then
-                x = Int(PMod(starX(k) - bgOff * 0.5, 256)) Mod GW
-                o = starY(k) * GW + x
-                buf(o) = Mix(buf(o), C_WHITE, night * starB(k))
-            End If
-        Next
-    End If
-    ' hills
-    If night < 0.95 Then
-        fa = Mix(C_HFAR, cHor, night)
-        fb = Mix(C_HNEAR, cHor, MinD(1, night * 1.2))
-        yTop = -Int(-H2) - 1
-        For x = 0 To GW - 1
-            ha = hillA(Int(PMod(x + bgOff * 1.2, 256)))
-            hb = hillB(Int(PMod(x + bgOff * 2.4, 256)))
-            For y = Int(H2 - ha) To yTop
-                o = y * GW + x
-                If night < 0.01 Then buf(o) = fa Else buf(o) = Mix(buf(o), fa, 1 - night)
-            Next
-            For y = Int(H2 - hb) To yTop
-                o = y * GW + x
-                If night < 0.01 Then buf(o) = fb Else buf(o) = Mix(buf(o), fb, 1 - night)
-            Next
-        Next
-    End If
-    ' road, back to front clipping
+    DrawSky
+    ' road, front to back with clipping
     clip = GH: xx = 0: dx = -(sCurve(bi) * bpct)
     camX = rX(0) * ROADW: camY = pY + CAMH
     For n = 0 To DRAWN - 1
@@ -1168,74 +1335,69 @@ Private Sub Render()
         nClip(n) = clip
         z1 = i * SEGL - cz
         nZ(n) = z1
-        If z1 > CAMD Then
-            s1 = CAMD / z1: s2 = CAMD / (z1 + SEGL)
+        If z1 > 20 Then
+            s1 = FOC / z1: s2 = FOC / (z1 + SEGL)
             p1s(n) = s1
-            p1x(n) = GW / 2 - s1 * (camX - xx) * GW / 2
-            p1y(n) = GH / 2 - s1 * (sY1(i) - camY) * GH / 2
-            p1w(n) = s1 * ROADW * GW / 2
+            p1x(n) = GW / 2 - s1 * (camX - xx)
+            p1y(n) = HORY - s1 * (sY1(i) - camY)
+            p1w(n) = s1 * ROADW
             p2s(n) = s2
-            p2x(n) = GW / 2 - s2 * (camX - xx - dx) * GW / 2
-            p2y(n) = GH / 2 - s2 * (sY2(i) - camY) * GH / 2
-            p2w(n) = s2 * ROADW * GW / 2
+            p2x(n) = GW / 2 - s2 * (camX - xx - dx)
+            p2y(n) = HORY - s2 * (sY2(i) - camY)
+            p2w(n) = s2 * ROADW
         End If
         xx = xx + dx
         dx = dx + sCurve(i)
-        If z1 > CAMD Then
+        If z1 > 20 Then
             If p2y(n) < p1y(n) And p2y(n) < clip Then
-                fog = (n / DRAWN) ^ 1.6
-                If fog > 0.85 Then fog = 0.85
-                alt = ((i \ 3) Mod 2) = 1
-                sn = sNight(i)
-                If alt Then grass = C_G1 Else grass = C_G2
-                grass = Mix(Mix(grass, C_GN, sn), cHor, fog)
-                If sVD(i) Then
-                    t = (i Mod 40) / 40
-                    v = 1 - Abs(2 * t - 1)
-                    roadC = CsColor(v)
-                    If alt Then roadC = Mix(roadC, C_BLACK, 0.12)
-                    roadC = Mix(roadC, cHor, fog * 0.7)
-                    If alt Then rb = C_WHITE Else rb = C_CSRB
-                    rb = Mix(rb, cHor, fog * 0.7)
-                Else
-                    If alt Then roadC = C_R1 Else roadC = C_R2
-                    roadC = Mix(Mix(roadC, C_RNIGHT, sn * 0.6), cHor, fog)
-                    If alt Then rb = C_RB1 Else rb = C_RB2
-                    rb = Mix(rb, cHor, fog)
+                fog = (n / DRAWN) ^ 1.7
+                If fog > 0.8 Then fog = 0.8
+                fl = sFlag(i)
+                For k = 0 To 5
+                    cc(k) = Mix(sCol(i * 6 + k), C_HAZE, fog)
+                Next
+                If fl = 2 Then
+                    If ((i + Int(gTime * 14)) Mod 3) = 0 Then
+                        cc(2) = Mix(C_PADA, C_HAZE, fog)
+                    Else
+                        cc(2) = Mix(C_PADB, C_HAZE, fog)
+                    End If
+                    cc(3) = cc(2)
                 End If
-                laneC = Mix(C_LN, cHor, fog)
+                lineC = Mix(C_GRID, C_HAZE, fog)
+                edgeC = Mix(C_EDGE, C_HAZE, fog * 0.8)
                 y0 = -Int(-(p2y(n) - 0.5)): If y0 < 0 Then y0 = 0
                 y1 = -Int(-(p1y(n) - 0.5)): If y1 > clip Then y1 = clip
+                hseg = p1y(n) - p2y(n)
                 For y = y0 To y1 - 1
-                    t = (y + 0.5 - p2y(n)) / (p1y(n) - p2y(n))
+                    t = (y + 0.5 - p2y(n)) / hseg
                     cx = p2x(n) + (p1x(n) - p2x(n)) * t
                     w = p2w(n) + (p1w(n) - p2w(n)) * t
-                    rr = w * 0.11: If rr < 0.5 Then rr = 0.5
-                    If Not sVD(i) Then
-                        o = y * GW
-                        For x = 0 To GW - 1
-                            buf(o + x) = grass
-                        Next
-                    End If
-                    SpanRow y, cx - w - rr, cx - w, rb
-                    SpanRow y, cx + w, cx + w + rr, rb
-                    If sFin(i) Then
+                    rr = w * 0.045: If rr < 0.6 Then rr = 0.6
+                    SpanRow y, cx - w - rr, cx - w, edgeC
+                    SpanRow y, cx + w, cx + w + rr, edgeC
+                    If fl = 1 Then
                         x = -Int(-(cx - w - 0.5)): If x < 0 Then x = 0
                         px = -Int(-(cx + w - 0.5)): If px > GW Then px = GW
                         o = y * GW
                         Do While x < px
-                            If ((Int((x + 0.5 - (cx - w)) / (2 * w) * 8) + i) And 1) = 1 Then buf(o + x) = C_WHITE Else buf(o + x) = C_CHK
+                            If ((Int((x + 0.5 - (cx - w)) / (2 * w) * 10) + Int(t * 2) + i) And 1) = 1 Then
+                                buf(o + x) = Mix(C_WHITE, C_HAZE, fog)
+                            Else
+                                buf(o + x) = Mix(C_CHK, C_HAZE, fog)
+                            End If
                             x = x + 1
                         Loop
+                    ElseIf t > 0.93 And hseg > 4 Then
+                        SpanRow y, cx - w, cx + w, lineC
                     Else
-                        SpanRow y, cx - w, cx + w, roadC
-                        If alt Then
-                            l = w * 0.022: If l < 0.35 Then l = 0.35
-                            lx = cx - w + 2 * w / 3
-                            SpanRow y, lx - l, lx + l, laneC
-                            lx = cx - w + 4 * w / 3
-                            SpanRow y, lx - l, lx + l, laneC
-                        End If
+                        cw = w / 3
+                        lw = cw * 0.06: If lw < 0.3 Then lw = 0.3
+                        SpanRow y, cx - w, cx + w, lineC
+                        For k = 0 To 5
+                            a = cx - w + k * cw
+                            SpanRow y, a + lw, a + cw - lw, cc(k)
+                        Next
                     End If
                 Next
                 If y0 < clip Then clip = y0
@@ -1243,12 +1405,65 @@ Private Sub Render()
         End If
     Next
     DrawEntities bi
-    DrawPlayer psI, cHor
+    DrawPlayer psI
     Hud
+End Sub
+
+' A guard rail along one edge of segment n: a bright bar with a glow under it.
+Private Sub DrawRail(ByVal n As Long, ByVal side As Long)
+    Dim xa As Double, xb As Double, ya As Double, yb As Double, sa As Double, sb As Double, clip As Long
+    Dim x As Long, x0 As Long, x1 As Long, t As Double, s As Double, yg As Double, top As Double, th As Double
+    Dim y As Long, o As Long, fog As Double, rc As Long, gc As Long, pc As Long, pw As Double
+    Dim y0 As Long, y1 As Long, xs As Long
+    xa = p1x(n) + side * p1w(n) * 1.06: ya = p1y(n): sa = p1s(n)
+    xb = p2x(n) + side * p2w(n) * 1.06: yb = p2y(n): sb = p2s(n)
+    clip = nClip(n)
+    fog = (n / DRAWN) ^ 1.7: If fog > 0.8 Then fog = 0.8
+    rc = Mix(C_RAIL, C_HAZE, fog)
+    gc = Mix(C_RAILGLOW, C_BLACK, fog)
+    pc = Mix(C_POST, C_HAZE, fog)
+    x0 = Int(MinD(xa, xb)): x1 = Int(MaxD(xa, xb))
+    If x0 < 0 Then x0 = 0
+    If x1 > GW - 1 Then x1 = GW - 1
+    For x = x0 To x1
+        If Abs(xb - xa) < 0.001 Then t = 0 Else t = Clamp((x + 0.5 - xa) / (xb - xa), 0, 1)
+        s = sa + (sb - sa) * t
+        yg = ya + (yb - ya) * t
+        top = yg - RAILH * s
+        th = RAILT * s: If th < 1 Then th = 1
+        y0 = Int(top): If y0 < 0 Then y0 = 0
+        y1 = Int(top + th): If y1 > clip Then y1 = clip
+        If y1 > GH Then y1 = GH
+        For y = y0 To y1 - 1
+            buf(y * GW + x) = rc
+        Next
+        y0 = Int(top + th): If y0 < 0 Then y0 = 0
+        y1 = Int(yg): If y1 > clip Then y1 = clip
+        If y1 > GH Then y1 = GH
+        For y = y0 To y1 - 1
+            AddC y * GW + x, gc
+        Next
+    Next
+    If (nI(n) Mod 2) = 0 Then
+        pw = 46 * sa: If pw < 1 Then pw = 1
+        top = ya - RAILH * sa
+        xs = Int(xa - pw / 2)
+        For x = xs To Int(xs + pw - 0.01)
+            If x >= 0 And x < GW Then
+                y0 = Int(top): If y0 < 0 Then y0 = 0
+                y1 = Int(ya): If y1 > clip Then y1 = clip
+                If y1 > GH Then y1 = GH
+                For y = y0 To y1 - 1
+                    buf(y * GW + x) = pc
+                Next
+            End If
+        Next
+    End If
 End Sub
 
 Private Sub AddEnt(ByVal kind As Long, ByVal idx As Long, ByVal z As Double, ByVal x As Double, ByVal bi As Long)
     Dim si As Long, n As Long
+    If nEnt > 63 Then Exit Sub
     si = Int(z / SEGL)
     If si >= NSEG Then si = NSEG - 1
     n = (si - bi + NSEG) Mod NSEG
@@ -1257,10 +1472,47 @@ Private Sub AddEnt(ByVal kind As Long, ByVal idx As Long, ByVal z As Double, ByV
     nEnt = nEnt + 1
 End Sub
 
+' Picks the kart pose and mip level for racer r at screen scale sc.
+Private Sub KartPose(ByVal r As Long, ByVal ex As Double, ByVal sc As Double, id As Long, flip As Boolean, msc As Double)
+    Dim v As Long, mip As Long, ph As Long
+    flip = False
+    If rSpin(r) > 0 Or rFall(r) > 0 Then
+        ph = Int(gTime * 12) Mod 4
+        If ph = 0 Then
+            v = 0
+        ElseIf ph = 1 Then
+            v = 2
+        ElseIf ph = 2 Then
+            v = 3
+        Else
+            v = 2
+            flip = True
+        End If
+    ElseIf rSteer(r) < 0 Or ex < GW * 0.22 Then
+        v = 1
+    ElseIf rSteer(r) > 0 Or ex > GW * 0.78 Then
+        v = 1
+        flip = True
+    Else
+        v = 0
+    End If
+    msc = sc * AIK
+    If msc >= 0.72 Then
+        mip = 0
+    ElseIf msc >= 0.36 Then
+        mip = 1
+        msc = msc * 2
+    Else
+        mip = 2
+        msc = msc * 4
+    End If
+    id = SP_KART + (r - 1) * 12 + v * 3 + mip
+End Sub
+
 Private Sub DrawEntities(ByVal bi As Long)
-    Dim r As Long, b As Long, k As Long, n As Long, e As Long, i As Long
-    Dim sc As Double, w As Double, h As Double, sx As Double, pct As Double, ex As Double, ey As Double, u As Double
-    Dim id As Long, fz As Boolean, xr As Long, yr As Long, wr As Long, hr As Long, bob As Double
+    Dim r As Long, b As Long, k As Long, n As Long, e As Long, i As Long, id As Long, flip As Boolean
+    Dim sc As Double, pct As Double, ex As Double, ey As Double, msc As Double, bob As Double, mip As Long
+    Dim fz As Boolean, clip As Long, sx As Double, fall As Double
     nEnt = 0
     For r = 1 To 5
         AddEnt 0, r, PMod(rDist(r), TL), rX(r), bi
@@ -1268,63 +1520,65 @@ Private Sub DrawEntities(ByVal bi As Long)
     For b = 0 To NBOX - 1
         If bOn(b) Then AddEnt 1, b, bPos(b), bX(b), bi
     Next
+    For b = 0 To NCOIN - 1
+        If cOn(b) Then AddEnt 3, b, cPos(b), cX(b), bi
+    Next
     For k = 0 To 2
         If skOn(k) And skRes(k) = "" Then AddEnt 2, k, PMod(skDist(k), TL), skX(k), bi
     Next
     For n = DRAWN - 1 To 0 Step -1
-        If nZ(n) > CAMD Then
+        If nZ(n) > 20 Then
             i = nI(n)
+            clip = nClip(n)
+            If sRailL(i) Then DrawRail n, -1
+            If sRailR(i) Then DrawRail n, 1
             sc = p1s(n)
             If sSpr1(i) >= 0 Then
-                id = sSpr1(i)
-                w = spW(id) * sK1(i) * SPX * sc * GW / 2: h = w * spH(id) / spW(id)
-                sx = p1x(n) + sc * sOff1(i) * ROADW * GW / 2
-                If sOff1(i) < 0 Then sx = sx - w
-                Blit id, sx, p1y(n) - h, w, h, nClip(n), -1, 0
+                BlitS sSpr1(i), p1x(n) + sc * sOff1(i) * ROADW, p1y(n) - sc * sYo1(i), sc * sK1(i), clip, -1, 0, False
             End If
             If sSpr2(i) >= 0 Then
-                id = sSpr2(i)
-                w = spW(id) * sK2(i) * SPX * sc * GW / 2: h = w * spH(id) / spW(id)
-                sx = p1x(n) + sc * sOff2(i) * ROADW * GW / 2
-                If sOff2(i) < 0 Then sx = sx - w
-                Blit id, sx, p1y(n) - h, w, h, nClip(n), -1, 0
+                BlitS sSpr2(i), p1x(n) + sc * sOff2(i) * ROADW, p1y(n) - sc * sYo2(i), sc * sK2(i), clip, -1, 0, False
             End If
+            If sOver(i) >= 0 Then BlitS sOver(i), p1x(n), p1y(n), sc * sOverK(i), clip, -1, 0, False
             For e = 0 To nEnt - 1
                 If entN(e) = n Then
                     pct = (entZ(e) - i * SEGL) / SEGL
                     sc = p1s(n) + (p2s(n) - p1s(n)) * pct
-                    ex = p1x(n) + (p2x(n) - p1x(n)) * pct + sc * entX(e) * ROADW * GW / 2
+                    ex = p1x(n) + (p2x(n) - p1x(n)) * pct + sc * entX(e) * ROADW
                     ey = p1y(n) + (p2y(n) - p1y(n)) * pct
-                    u = SPX * sc * GW / 2
                     If entK(e) = 0 Then
                         r = entI(e)
-                        id = KartSprite(r)
-                        w = spW(id) * u: h = spH(id) * u
+                        fall = 0
+                        If rFall(r) > 0 Then fall = (1.6 - rFall(r)) ^ 2 * 2600
+                        KartPose r, ex, sc, id, flip, msc
+                        If fall = 0 Then Shade ex, ey - 0.4 * sc * 100, 330 * sc, 70 * sc, 0.45, clip
                         fz = gFrozen And Not rFin(r)
                         If fz Then
-                            Blit id, ex - w / 2, ey - h, w, h, nClip(n), C_ICE, 0.55
-                            If w > 5 Then
-                                xr = RoundH(ex - w / 2) - 1: yr = RoundH(ey - h) - 1: wr = RoundH(w) + 2: hr = RoundH(h) + 1
-                                If yr < nClip(n) Then
-                                    FillRect xr, yr, wr, 1, C_ICE
-                                    FillRect xr, yr, 1, hr, C_ICE
-                                    FillRect xr + wr - 1, yr, 1, hr, C_ICE
-                                End If
-                            End If
+                            BlitS id, ex, ey + fall * sc, msc, clip, C_ICE, 0.55, flip
+                            BlitS SP_FROST, ex, ey, sc * 26, clip, -1, 0, False
                         Else
-                            Blit id, ex - w / 2, ey - h, w, h, nClip(n), -1, 0
+                            BlitS id, ex, ey + fall * sc, msc, clip, -1, 0, flip
                         End If
-                        If rHitL(r) > 0 And w > 7 Then Txt "#REF!", ex - 9, ey - h - 7, C_RED, 1, C_WHITE
+                        If rHitL(r) > 0 And sc * AIK > 0.3 Then
+                            BlitS SP_SPARK, ex - 60 * sc, ey - 500 * sc, sc * 40, clip, -1, 0, False
+                            BlitS SP_SPARK, ex + 70 * sc, ey - 420 * sc, sc * 30, clip, -1, 0, False
+                        End If
                     ElseIf entK(e) = 1 Then
-                        id = SP_BOX + (Int(gTime * 3 + entX(e) * 3) And 1)
-                        w = spW(id) * u * 1.1: h = w
-                        bob = 0
-                        If w > 4 Then bob = RoundH(Sin(gTime * 4 + entX(e) * 5) * w * 0.08)
-                        Blit id, ex - w / 2, ey - h - w * 0.4 + bob, w, h, nClip(n), -1, 0
+                        bob = Sin(gTime * 3 + entX(e) * 5) * 40
+                        BlitS SP_ITEMGLOW, ex, ey - (60 + bob) * sc, sc * 34, clip, -1, 0, False
+                        If sc * ITK >= 0.6 Then
+                            mip = 0
+                            msc = sc * ITK
+                        Else
+                            mip = 1
+                            msc = sc * ITK * 2
+                        End If
+                        BlitS SP_ITEM + (Int(gTime * 2.5 + entX(e) * 2) And 1) * 2 + mip, ex, ey - (90 + bob) * sc, msc, clip, -1, 0, False
+                    ElseIf entK(e) = 3 Then
+                        BlitS SP_COIN + (Int(gTime * 5 + entZ(e) / 300) And 1), ex, ey - 110 * sc, sc * COINK, clip, -1, 0, False
                     Else
-                        id = SP_ORB + (Int(gTime * 12) And 1)
-                        w = spW(id) * u * 1.3
-                        Blit id, ex - w / 2, ey - w * 1.3, w, w, nClip(n), -1, 0
+                        BlitS SP_SEEKGLOW, ex, ey - 260 * sc, sc * 26, clip, -1, 0, False
+                        BlitS SP_SEEKER, ex, ey - 280 * sc, sc * SEEKK, clip, -1, 0, False
                     End If
                 End If
             Next
@@ -1332,101 +1586,145 @@ Private Sub DrawEntities(ByVal bi As Long)
     Next
 End Sub
 
-Private Function KartSprite(ByVal r As Long) As Long
-    Dim v As Long
-    If rSpin(r) > 0 Then
-        v = 1 + (Int(gTime * 14) And 1)
-    ElseIf rSteer(r) < 0 Then
-        v = 1
-    ElseIf rSteer(r) > 0 Then
-        v = 2
+Private Sub DrawPlayer(ByVal psI As Long)
+    Dim id As Long, flip As Boolean, bump As Long, fy As Double, kx As Double, ky As Double, sv As Long, ph As Long
+    Dim fl As Long, i As Long, sx As Long, sy As Long, sc As Double
+    flip = False
+    If pFall > 0 Or rSpin(0) > 0 Then
+        ph = Int(gTime * 12) Mod 4
+        If ph = 0 Then
+            id = SP_PLAYER + 2
+        ElseIf ph = 1 Then
+            id = SP_PLAYER + 5
+        ElseIf ph = 2 Then
+            id = SP_PLAYER + 6
+        Else
+            id = SP_PLAYER + 5
+            flip = True
+        End If
     Else
-        v = 0
+        sv = RoundH(pSteerV)
+        id = SP_PLAYER + 2 + sv
     End If
-    KartSprite = r * 3 + v
-End Function
-
-Private Sub DrawPlayer(ByVal psI As Long, ByVal cHor As Long)
-    Dim id As Long, bump As Long, fy As Long, kx As Long, ky As Long, i As Long, sx As Long, sy As Long
-    id = KartSprite(0)
     bump = 0
-    If Not sVD(psI) And Abs(rX(0)) > 1 And rSpd(0) > 500 Then bump = Int(gTime * 16) And 1
-    fy = 0
-    If pFall > 0 Then fy = RoundH(pFall * pFall * 21)
-    kx = RoundH(GW / 2 - spW(id) / 2)
-    ky = GH - spH(id) - 1 + bump + fy
-    If Not sVD(psI) And pFall <= 0 Then FillRect kx + 1, ky + spH(id) - 1, spW(id) - 2, 2, Mix(Grass2(psI), C_BLACK, 0.45)
-    Blit id, kx, ky, spW(id), spH(id), GH, -1, 0
-    If rBoost(0) > 0 Or (speedVal > 250 And rSpd(0) > BASESPD * 1.3) Then
-        For i = 1 To 5
-            If Rnd < 0.5 Then sx = Int(Rnd * 12) Else sx = GW - 1 - Int(Rnd * 12)
-            sy = 24 + Int(Rnd * 19)
-            FillRect sx, sy, 1, 2 + Int(Rnd * 3), Mix(C_WHITE, cHor, 0.3)
+    If pScrape > 0 Then bump = Int(gTime * 20) And 1
+    kx = GW / 2: ky = GROUNDY + bump
+    sc = 1
+    If pFall > 0 Then
+        fy = pFall * pFall * 26
+        ky = ky + fy
+        kx = kx + Sgn(pFallX) * pFall * 22
+        sc = MaxD(0.25, 1 - pFall * 0.3)
+    Else
+        Shade kx, ky - 1, 26, 4, 0.55, GH
+    End If
+    If pFall <= 0 And rSpin(0) <= 0 And rSpd(0) > 200 Then
+        If rBoost(0) > 0 Or rOver(0) > KMH * 2 Then
+            fl = SP_BOOSTFX + (Int(gTime * 18) And 1)
+        Else
+            fl = SP_FLAME + (Int(gTime * 18) And 1)
+        End If
+        BlitS fl, kx + spEX1(id), ky + spEY1(id), 1, GH, -1, 0, False
+        BlitS fl, kx + spEX2(id), ky + spEY2(id), 1, GH, -1, 0, False
+    End If
+    BlitS id, kx, ky, sc, GH, -1, 0, flip
+    If pScrape > 0 Then
+        If rX(0) < 0 Then sx = kx - 24 Else sx = kx + 24
+        For i = 1 To 3
+            BlitS SP_SPARK, sx + Int(Rnd * 7) - 3, ky - 4 - Int(Rnd * 8), 1, GH, -1, 0, False
+        Next
+    End If
+    If rBoost(0) > 0 Or (rOver(0) > KMH * 2 And rSpd(0) > BASESPD * 1.4) Then
+        For i = 1 To 6
+            If Rnd < 0.5 Then sx = Int(Rnd * 30) Else sx = GW - 1 - Int(Rnd * 30)
+            sy = 30 + Int(Rnd * 55)
+            For fl = 0 To 3 + Int(Rnd * 4)
+                If sy + fl < GH Then AddC (sy + fl) * GW + sx, C_SPEEDLINE
+            Next
         Next
     End If
 End Sub
 
 Private Sub Hud()
-    Dim pos As Long, ps As String, s As String, bx As Long, k As Long, sc As Long, n As Long, blink As Boolean
+    Dim pos As Long, s As String, k As Long, n As Long, id As Long, mx As Long, my As Long, r As Long, x As Long, y As Long
+    Dim blink As Boolean, w As Long
+    blink = (Int(gTime * 2) And 1) = 1
     If gState = 0 Then
-        Txt "CELL KART", GW / 2 - TW("CELL KART", 2) / 2, 6, C_YEL, 2, C_K1B
-        Txt "DOUBLE-CLICK START", GW / 2 - TW("DOUBLE-CLICK START", 1) / 2, 19, C_WHITE, 1, C_K1B
+        Spr SP_W_CELL_KART, (GW - spW(SP_W_CELL_KART)) / 2, 8
+        If blink Or gAuto Then Spr SP_W_DOUBLE_CLICK_START, (GW - spW(SP_W_DOUBLE_CLICK_START)) / 2, 34
         Exit Sub
     End If
-    pos = gPlace(0) + 1
-    ps = UCase$(OrdS(pos))
-    If pos = 1 Then
-        Txt ps, 2, 2, C_YEL, 2, C_K1B
-    Else
-        Txt ps, 2, 2, C_WHITE, 2, C_K1B
+    ' item box, top left
+    Spr SP_IFRAME, 3, 3
+    If rItem(0) = 1 Then
+        Spr SP_ISEEK, 3 + (spW(SP_IFRAME) - spW(SP_ISEEK)) / 2, 3 + (spH(SP_IFRAME) - spH(SP_ISEEK)) / 2
+    ElseIf rItem(0) = 2 Then
+        Spr SP_IBOOST, 3 + (spW(SP_IFRAME) - spW(SP_IBOOST)) / 2, 3 + (spH(SP_IFRAME) - spH(SP_IBOOST)) / 2
     End If
-    Txt "/6", 4 + TW(ps, 2), 7, C_WHITE, 1, C_K1B
-    s = "LAP " & LapOf(0) & "/" & gLaps
-    Txt s, GW - TW(s, 1) - 2, 2, C_WHITE, 1, C_K1B
-    If rFin(0) Then s = FmtT(rFt(0)) Else s = FmtT(raceT)
-    Txt s, GW - TW(s, 1) - 2, 9, C_WHITE, 1, C_K1B
-    bx = GW \ 2 - 5
-    If rItem(0) > 0 Then
-        FillRect bx, 2, 11, 11, C_WHITE
-        FillRect bx + 1, 3, 9, 9, C_SLOT
-        If rItem(0) = 1 Then
-            Blit SP_ORB, bx + 3, 5, 5, 5, GH, -1, 0
-        Else
-            FillRect bx + 5, 4, 1, 5, C_YEL
-            FillRect bx + 3, 8, 5, 1, C_YEL
-            FillRect bx + 4, 9, 3, 1, C_YEL
-            FillRect bx + 5, 10, 1, 1, C_YEL
+    ' track map, top right
+    mx = GW - spW(SP_MAP) - 3: my = 3
+    Spr SP_MAP, mx, my
+    For k = 5 To 0 Step -1
+        r = k
+        n = SegIdx(rDist(r))
+        x = mx + sMapX(n): y = my + sMapY(n)
+        If r = 0 Then
+            FillRect x - 2, y - 2, 5, 5, C_OUTLINE
+            FillRect x - 1, y - 1, 3, 3, rCol(0)
+        ElseIf rFall(r) <= 0 Then
+            FillRect x - 1, y - 1, 3, 3, C_OUTLINE
+            FillRect x, y, 1, 1, rCol(r)
+            If gFrozen And Not rFin(r) Then FillRect x, y, 1, 1, C_ICE
         End If
-    End If
+    Next
+    ' race clock under the map
+    If rFin(0) Then s = FmtT(rFt(0)) Else s = FmtT(raceT)
+    DrawText s, GW - 3 - TextW(s, SP_D), my + spH(SP_MAP) + 1, SP_D
+    ' coins and lap, bottom left
+    Spr SP_ICOIN, 3, 64
+    DrawText Format(rCoins, "00"), 16, 64, SP_D
+    Spr SP_IFLAG, 3, 76
+    DrawText LapOf(0) & "/" & gLaps, 16, 74, SP_M
+    ' place, bottom right
+    pos = gPlace(0) + 1
+    id = SP_PLACE + pos - 1
+    Spr id, GW - spW(id) - 3, GH - spH(id) - 2
+    ' warnings and messages
     For k = 0 To 2
         If skOn(k) And skRes(k) = "" And skTgt(k) = 0 Then
-            If (Int(gTime * 6) And 1) = 1 Then
-                If skEta(k) < 10 Then s = "! " & Format(skEta(k), "0.0") & " !" Else s = "! !"
-                If rItem(0) > 0 Then n = 15 Else n = 4
-                Txt s, GW / 2 - TW(s, 1) / 2, n, C_RED, 1, C_WHITE
-            End If
+            If blink Then Spr SP_W_SEEKER_INCOMING, (GW - spW(SP_W_SEEKER_INCOMING)) / 2, 31
             Exit For
         End If
     Next
     If gState = 1 Then
         n = -Int(-cdT)
-        If n > 0 And n <= 3 Then Txt CStr(n), GW / 2 - 4, 12, C_YEL, 3, C_K1B
+        If n >= 1 And n <= 3 Then
+            If n = 1 Then
+                id = SP_W_1
+            ElseIf n = 2 Then
+                id = SP_W_2
+            Else
+                id = SP_W_3
+            End If
+            Spr id, (GW - spW(id)) / 2, 12
+        End If
     End If
-    blink = (Int(gTime * 2) And 1) = 1
     If pFall > 0 Then
-        Txt "#FALL!", GW / 2 - TW("#FALL!", 2) / 2, 13, C_RED, 2, C_WHITE
-        If blink Then Txt "CTRL+Z TO UNDO", GW / 2 - TW("CTRL+Z TO UNDO", 1) / 2, 27, C_WHITE, 1, C_K1B
-    ElseIf msgBigT > 0 Then
-        If msgBig = "#REF!" Or msgBig = "GO!" Then sc = 3 Else sc = 2
-        If msgBig = "#REF!" Then
-            Txt msgBig, GW / 2 - TW(msgBig, sc) / 2, 13, C_RED, sc, C_K1B
+        Spr SP_W__FALL_, (GW - spW(SP_W__FALL_)) / 2, 12
+        If blink Then Spr SP_W_CTRL_Z_TO_UNDO, (GW - spW(SP_W_CTRL_Z_TO_UNDO)) / 2, 34
+    ElseIf msgBigT > 0 And msgBig >= 0 Then
+        If msgBig = SP_W_LAP Then
+            s = CStr(LapOf(0))
+            w = spW(SP_W_LAP) + 3 + TextW(s, SP_M)
+            Spr SP_W_LAP, (GW - w) / 2, 14
+            DrawText s, (GW - w) / 2 + spW(SP_W_LAP) + 3, 14, SP_M
         Else
-            Txt msgBig, GW / 2 - TW(msgBig, sc) / 2, 13, C_YEL, sc, C_K1B
+            Spr msgBig, (GW - spW(msgBig)) / 2, 12
         End If
     ElseIf gFrozen And (Int(gTime * 1.5) And 1) = 1 Then
-        Txt "PANES FROZEN", GW / 2 - TW("PANES FROZEN", 1) / 2, 14, C_ICE, 1, C_K1B
+        Spr SP_W_PANES_FROZEN, (GW - spW(SP_W_PANES_FROZEN)) / 2, 14
     End If
-    If msgSmallT > 0 Then Txt msgSmall, GW / 2 - TW(msgSmall, 1) / 2, 28, C_WHITE, 1, C_K1B
+    If msgSmallT > 0 And msgSmall >= 0 Then Spr msgSmall, (GW - spW(msgSmall)) / 2, 40
 End Sub
 
 ' =====================================================================
@@ -1457,9 +1755,14 @@ Private Sub ForceFullFrame()
     Next
 End Sub
 
+' Quantises the frame to the palette and writes the rows that changed,
+' in as few rectangular blocks as possible.
 Private Sub WriteFrame()
-    Dim i As Long, c As Long, q As Long, idx As Long, y As Long, x As Long, ymin As Long, ymax As Long, fv() As Variant
-    ymin = GH: ymax = -1
+    Dim i As Long, c As Long, q As Long, idx As Long, y As Long, x As Long, y0 As Long, y1 As Long, fv() As Variant
+    Dim o As Long
+    For y = 0 To GH - 1
+        rowDirty(y) = False
+    Next
     For i = 0 To NPIX - 1
         c = buf(i)
         q = ((c And &HF8&) \ 8) Or ((c And &HF800&) \ 64) Or ((c And &HF80000) \ 512)
@@ -1470,111 +1773,144 @@ Private Sub WriteFrame()
         End If
         If idx <> curIdx(i) Then
             curIdx(i) = idx
-            y = i \ GW
-            If y < ymin Then ymin = y
-            If y > ymax Then ymax = y
+            rowDirty(i \ GW) = True
         End If
     Next
-    If ymax < 0 Then Exit Sub
-    ReDim fv(1 To ymax - ymin + 1, 1 To GW)
-    For y = ymin To ymax
-        For x = 0 To GW - 1
-            fv(y - ymin + 1, x + 1) = curIdx(y * GW + x)
-        Next
-    Next
     On Error Resume Next
-    wsRace.Range(wsRace.Cells(ROW0 + ymin, COL0), wsRace.Cells(ROW0 + ymax, COL0 + GW - 1)).Value = fv
+    y = 0
+    Do While y < GH
+        If rowDirty(y) Then
+            y0 = y: y1 = y
+            Do While y1 + 1 < GH
+                If rowDirty(y1 + 1) Then
+                    y1 = y1 + 1
+                ElseIf y1 + 2 < GH Then
+                    If rowDirty(y1 + 2) Then
+                        y1 = y1 + 2
+                    Else
+                        Exit Do
+                    End If
+                Else
+                    Exit Do
+                End If
+            Loop
+            ReDim fv(1 To y1 - y0 + 1, 1 To GW)
+            For y = y0 To y1
+                o = y * GW
+                For x = 0 To GW - 1
+                    fv(y - y0 + 1, x + 1) = curIdx(o + x)
+                Next
+            Next
+            wsRace.Range(wsRace.Cells(ROW0 + y0, COL0), wsRace.Cells(ROW0 + y1, COL0 + GW - 1)).Value = fv
+            y = y1 + 1
+        Else
+            y = y + 1
+        End If
+    Loop
 End Sub
+
+' =====================================================================
+'  The race table (under the track) and the button bar
+' =====================================================================
 
 Private Sub ClearShadow()
     Dim i As Long
-    For i = 0 To 255
-        shadow(i) = Chr$(1)
+    For i = 0 To 79
+        tSh(i) = Chr$(1)
     Next
+    For i = 0 To 2
+        skRowOn(i) = -1
+    Next
+    gFlagShown = -1
+    msgShown = Chr$(1)
 End Sub
 
-Private Sub SetP(ByVal row As Long, ByVal col As Long, ByVal v As Variant)
-    Dim kk As Long, s As String
-    kk = (row - PR_RACE) * 4 + col
-    s = CStr(v)
-    If shadow(kk) = s Then Exit Sub
-    shadow(kk) = s
-    wsRace.Cells(row, PC0 + col).Value = v
-End Sub
-
-Private Function StatusOf(ByVal r As Long) As String
-    If r = 0 And pFall > 0 Then
-        StatusOf = "Fell off"
-    ElseIf rSpin(r) > 0 Then
-        StatusOf = "#REF!"
-    ElseIf gFrozen And r > 0 And Not rFin(r) Then
-        StatusOf = "Frozen"
-    ElseIf rFin(r) Then
-        StatusOf = FmtT(rFt(r))
-    ElseIf rBoost(r) > 0 Then
-        StatusOf = "Boost"
-    ElseIf r = 0 And speedVal <> 100 Then
-        StatusOf = "SPEED " & speedVal
+Private Function TCol(ByVal c As Long) As Long
+    If c = 0 Then
+        TCol = TC_POS
+    ElseIf c = 1 Then
+        TCol = TC_RACER
+    ElseIf c = 2 Then
+        TCol = TC_LAP
+    ElseIf c = 3 Then
+        TCol = TC_SPEED
     Else
-        StatusOf = ""
+        TCol = TC_ITEM
+    End If
+End Function
+
+' Writes table cell (row k of the body, column c) when its text changed.
+Private Sub SetT(ByVal k As Long, ByVal c As Long, ByVal v As Variant)
+    Dim s As String
+    s = CStr(v)
+    If tSh(k * 5 + c) = s Then Exit Sub
+    tSh(k * 5 + c) = s
+    wsRace.Cells(TROW + 1 + k, TCol(c)).Value = v
+End Sub
+
+Private Function ItemText(ByVal r As Long) As String
+    If rItem(r) = 1 Then
+        ItemText = "seeker"
+    ElseIf rItem(r) = 2 Then
+        ItemText = "boost"
+    Else
+        ItemText = "-"
+    End If
+End Function
+
+Private Function SpeedShown(ByVal r As Long) As Long
+    If r > 0 And gFrozen And Not rFin(r) Then
+        SpeedShown = 0
+    ElseIf rOver(r) >= 0 Then
+        SpeedShown = rOver(r)
+    Else
+        SpeedShown = CLng(rSpd(r) / BASESPD * KMH)
     End If
 End Function
 
 Private Sub WritePanel()
-    Dim i As Long, r As Long, row As Long, s As String, best As Double
+    Dim k As Long, r As Long, s As String, want As Integer, fl As Integer
     On Error Resume Next
-    SetP PR_LAP, 1, LapOf(0) & " / " & gLaps
-    SetP PR_LAP, 3, OrdS(gPlace(0) + 1) & " of 6"
-    If rFin(0) Then
-        SetP PR_TIME, 1, FmtT(rFt(0))
-    Else
-        SetP PR_TIME, 1, FmtT(raceT)
-    End If
-    SetP PR_TIME, 3, CLng(rSpd(0) / BASESPD * 120)
-    If rItem(0) = 1 Then
-        s = "Seeker. Space to fire"
-    ElseIf rItem(0) = 2 Then
-        s = "Fill Down boost. Space"
-    Else
-        s = "(none)"
-    End If
-    SetP PR_ITEM, 1, s
-    For i = 0 To 5
-        r = gRank(i)
-        row = PR_RACERS + 2 * i
-        SetP row, 0, i + 1
-        SetP row, 1, rNm(r)
+    Application.EnableEvents = False
+    ReadTable
+    For k = 0 To 5
+        r = gRank(k)
+        rowRacer(k) = r
+        SetT k, 0, k + 1
+        SetT k, 1, rNm(r)
         If rFin(r) Then
-            SetP row, 2, "Done"
+            SetT k, 2, gLaps & "/" & gLaps
         Else
-            SetP row, 2, LapOf(r)
+            SetT k, 2, LapOf(r) & "/" & gLaps
         End If
-        SetP row, 3, StatusOf(r)
+        SetT k, 3, SpeedShown(r)
+        SetT k, 4, ItemText(r)
     Next
-    For i = 0 To 2
-        row = PR_SEEK + 2 * i
-        If skOn(i) Then
-            SetP row, 0, "Seeker " & skId(i)
-            SetP row, 1, skFrom(i)
-            If skRes(i) <> "" Then
-                SetP row, 3, skRes(i)
-            Else
-                SetP row, 3, Format(skEta(i), "0.0") & " s"
-            End If
+    For k = 0 To 2
+        If skOn(k) Then
+            If skRes(k) <> "" Then s = "seeker: " & skRes(k) Else s = "seeker (from " & skFrom(k) & ")"
+            SetT 6 + k, 1, s
+            SetT 6 + k, 2, "-"
+            SetT 6 + k, 3, 999
+            want = 1
         Else
-            SetP row, 0, ""
-            SetP row, 1, ""
-            SetP row, 3, ""
+            want = 0
+        End If
+        If want <> skRowOn(k) Then
+            skRowOn(k) = want
+            wsRace.Rows(TROW + 7 + k).Hidden = (want = 0)
         End If
     Next
-    SetP PR_MSG, 0, gMsg
-    SetP PR_CHEAT, 1, gCheat(0) + gCheat(1) + gCheat(2) + gCheat(3) + gCheat(4)
-    best = BestTime(2)
-    If best > 0 Then
-        SetP PR_CHEAT, 3, FmtT(best)
-    Else
-        SetP PR_CHEAT, 3, "(none yet)"
+    If gFrozen Then fl = 1 Else fl = 0
+    If fl <> gFlagShown Then
+        gFlagShown = fl
+        wsRace.Cells(FLAGROW, FLAGCOL).Value = fl
     End If
+    If gMsg <> msgShown Then
+        msgShown = gMsg
+        wsRace.Cells(BTNROW, COL0 + BC_MSG).Value = gMsg
+    End If
+    Application.EnableEvents = True
 End Sub
 
 Private Sub WriteTarget(ByVal k As Long)
@@ -1582,8 +1918,113 @@ Private Sub WriteTarget(ByVal k As Long)
     If skOn(k) Then s = rNm(skTgt(k)) Else s = ""
     skShown(k) = s
     On Error Resume Next
-    wsRace.Cells(PR_SEEK + 2 * k, PC0 + 2).Value = s
+    Application.EnableEvents = False
+    wsRace.Cells(TROW + 7 + k, TC_ITEM).Value = s
+    Application.EnableEvents = True
 End Sub
+
+' Picks up anything you typed into the table: speed cells and seeker targets.
+Private Sub ReadTable()
+    Dim v As Variant, k As Long, s As String, r As Long
+    On Error Resume Next
+    v = wsRace.Range(wsRace.Cells(TROW + 1, TC_SPEED), wsRace.Cells(TROW + 6, TC_SPEED)).Value
+    If Not IsEmpty(v) And Not IsError(v) Then
+        For k = 0 To 5
+            If tSh(k * 5 + 3) <> Chr$(1) Then
+                s = ""
+                If Not IsError(v(k + 1, 1)) Then s = CStr(v(k + 1, 1))
+                If s <> tSh(k * 5 + 3) Then SpeedEdit k, v(k + 1, 1)
+            End If
+        Next
+    End If
+    v = wsRace.Range(wsRace.Cells(TROW + 7, TC_ITEM), wsRace.Cells(TROW + 9, TC_ITEM)).Value
+    If IsEmpty(v) Or IsError(v) Then Exit Sub
+    For k = 0 To 2
+        s = ""
+        If Not IsError(v(k + 1, 1)) Then s = Trim$(CStr(v(k + 1, 1)))
+        If LCase$(Left$(s, 7)) = "target:" Then s = Trim$(Mid$(s, 8))
+        If s <> skShown(k) Then
+            r = FindRacer(s)
+            If skOn(k) And skRes(k) = "" Then
+                If r < 0 Then
+                    Msg "#NAME? No racer called """ & Left$(s, 20) & """. Pick one from the list."
+                ElseIf r <> skTgt(k) Then
+                    skTgt(k) = r
+                    gCheat(2) = gCheat(2) + 1
+                    If r = 0 Then
+                        Msg "That seeker now targets you. Bold choice."
+                    Else
+                        Msg "Seeker redirected at " & rNm(r) & "."
+                    End If
+                End If
+            End If
+            WriteTarget k
+        End If
+    Next
+End Sub
+
+' You typed into the speed cell of table row k.
+Private Sub SpeedEdit(ByVal k As Long, ByVal v As Variant)
+    Dim r As Long, n As Long
+    r = rowRacer(k)
+    If IsEmpty(v) Then
+        rOver(r) = -1
+        If r = 0 Then
+            Msg "Speed cleared: back to normal."
+        Else
+            Msg rNm(r) & "'s speed is back to normal."
+        End If
+        tSh(k * 5 + 3) = Chr$(1)
+        Exit Sub
+    End If
+    If Not IsNumeric(v) Then
+        Msg "#VALUE! Speed needs a number, like 999."
+        tSh(k * 5 + 3) = Chr$(1)
+        Exit Sub
+    End If
+    n = Clamp(Int(CDbl(v) + 0.5), 0, 999)
+    rOver(r) = n
+    tSh(k * 5 + 3) = Chr$(1)
+    If r = 0 Then
+        If n > KMH Then gCheat(0) = gCheat(0) + 1
+        If n >= 999 Then
+            Msg "Speed is a cell. You typed 999."
+            SmallMsg SP_W_SPEED_999, 1.6
+        ElseIf n = 0 Then
+            Msg "Your speed is 0. You will not be going anywhere."
+        Else
+            Msg "Your speed is now " & n & "."
+        End If
+    Else
+        gCheat(4) = gCheat(4) + 1
+        If n = 0 Then
+            Msg rNm(r) & "'s speed is 0. Parked."
+        Else
+            Msg rNm(r) & "'s speed is now " & n & "."
+        End If
+    End If
+End Sub
+
+Private Function FindRacer(ByVal s As String) As Long
+    Dim i As Long, q As String
+    FindRacer = -1
+    q = LCase$(Trim$(s))
+    If Left$(q, 8) = "target: " Then q = Mid$(q, 9)
+    If Left$(q, 1) = "=" Then q = Mid$(q, 2)
+    If q = "" Then Exit Function
+    For i = 0 To 5
+        If LCase$(rNm(i)) = q Then
+            FindRacer = i
+            Exit Function
+        End If
+    Next
+    For i = 0 To 5
+        If Left$(LCase$(rNm(i)), Len(q)) = q Then
+            FindRacer = i
+            Exit Function
+        End If
+    Next
+End Function
 
 Private Function BestTime(ByVal col As Long) As Double
     On Error Resume Next
@@ -1628,7 +2069,7 @@ Private Function ReadLaps() As Long
     Dim v As Variant, n As Long
     On Error Resume Next
     n = 3
-    v = wsRace.Cells(PR_SPEED, PC0 + 3).Value
+    v = wsRace.Cells(BTNROW, COL0 + BC_LAPSIN).Value
     If Not IsError(v) Then
         If IsNumeric(v) And Not IsEmpty(v) Then n = Clamp(Int(CDbl(v) + 0.5), 1, 9)
     End If
@@ -1636,71 +2077,11 @@ Private Function ReadLaps() As Long
     gLapsSeen = n
 End Function
 
-Private Sub ReadSpeedCell()
-    Dim v As Variant
-    On Error Resume Next
-    speedVal = 100
-    v = wsRace.Cells(PR_SPEED, PC0 + 1).Value
-    If IsError(v) Then Exit Sub
-    If IsEmpty(v) Then Exit Sub
-    If Not IsNumeric(v) Then Exit Sub
-    speedVal = Clamp(Int(CDbl(v) + 0.5), 0, 999)
-    gBadSpeed = False
-End Sub
-
-Private Function FindRacer(ByVal s As String) As Long
-    Dim i As Long, q As String
-    FindRacer = -1
-    q = LCase$(Trim$(s))
-    If Left$(q, 1) = "=" Then q = Mid$(q, 2)
-    If q = "" Then Exit Function
-    For i = 0 To 5
-        If LCase$(rNm(i)) = q Then
-            FindRacer = i
-            Exit Function
-        End If
-    Next
-    For i = 0 To 5
-        If Left$(LCase$(rNm(i)), Len(q)) = q Then
-            FindRacer = i
-            Exit Function
-        End If
-    Next
-End Function
-
 Private Sub ReadCells()
-    Dim v As Variant, nv As Long, k As Long, s As String, r As Long, fp As Boolean, cellC As Object, d As Double
+    Dim v As Variant, nv As Long, fp As Boolean
     On Error Resume Next
-    ' SPEED is a cell
-    Set cellC = wsRace.Cells(PR_SPEED, PC0 + 1)
-    v = cellC.Value
-    If IsError(v) Or IsEmpty(v) Or Not IsNumeric(v) Then
-        If Not gBadSpeed Then
-            gBadSpeed = True
-            Msg "#VALUE! SPEED needs a number, or a formula like =500+499."
-        End If
-    Else
-        gBadSpeed = False
-        d = CDbl(v)
-        nv = Clamp(Int(d + 0.5), 0, 999)
-        If nv <> speedVal Then
-            If nv > 100 And nv > speedVal Then gCheat(0) = gCheat(0) + 1
-            speedVal = nv
-            If nv > 100 Then
-                Msg "SPEED set to " & nv & ". That is a cheat, and it is noted."
-            ElseIf nv = 0 Then
-                Msg "SPEED is 0. You will not be going anywhere."
-            Else
-                Msg "SPEED set to " & nv & "."
-            End If
-        End If
-        If d > 999 And Not cellC.HasFormula Then
-            cellC.Value = 999
-            Msg "SPEED tops out at 999. Still a cheat."
-        End If
-    End If
     ' LAPS applies from the next race
-    v = wsRace.Cells(PR_SPEED, PC0 + 3).Value
+    v = wsRace.Cells(BTNROW, COL0 + BC_LAPSIN).Value
     If Not IsError(v) Then
         If IsNumeric(v) And Not IsEmpty(v) Then
             nv = Clamp(Int(CDbl(v) + 0.5), 1, 9)
@@ -1710,43 +2091,6 @@ Private Sub ReadCells()
             End If
         End If
     End If
-    ' the Seekers table
-    For k = 0 To 2
-        s = ""
-        v = wsRace.Cells(PR_SEEK + 2 * k, PC0 + 2).Value
-        If Not IsError(v) Then s = Trim$(CStr(v))
-        If s <> skShown(k) Then
-            r = FindRacer(s)
-            If skOn(k) And skRes(k) = "" Then
-                If r < 0 Then
-                    Msg "#NAME? No racer called """ & Left$(s, 20) & """. Pick one from the list."
-                ElseIf r <> skTgt(k) Then
-                    skTgt(k) = r
-                    gCheat(2) = gCheat(2) + 1
-                    If r = 0 Then
-                        Msg "Seeker " & skId(k) & " now targets you. Bold choice."
-                    Else
-                        Msg "Seeker " & skId(k) & " now targets " & rNm(r) & "."
-                    End If
-                End If
-                WriteTarget k
-            ElseIf skOn(k) Then
-                Msg "That seeker already landed."
-                WriteTarget k
-            ElseIf s = "" Then
-                skShown(k) = ""
-            ElseIf r < 0 Then
-                Msg "#NAME? No racer called """ & Left$(s, 20) & """."
-                WriteTarget k
-            ElseIf gState <> 2 Then
-                Msg "Insert a seeker row once the race is on."
-                WriteTarget k
-            ElseIf FireSeeker(-1, r, "Insert", k) Then
-                gCheat(4) = gCheat(4) + 1
-                Msg "Inserted a seeker row aimed at " & rNm(r) & ". Change its Target cell if you like."
-            End If
-        End If
-    Next
     ' Freeze Panes freezes the other racers
     If gAuto Then Exit Sub
     fp = gFrozen
@@ -1755,7 +2099,7 @@ Private Sub ReadCells()
         gFrozen = fp
         If gFrozen Then
             gCheat(1) = gCheat(1) + 1
-            Msg "Freeze Panes: every other racer is stuck. Unfreeze Panes to let them go."
+            Msg "Freeze Panes: every other racer is frozen. Unfreeze Panes to let them go."
         Else
             Msg "Panes unfrozen."
         End If
@@ -1845,22 +2189,32 @@ End Sub
 ' =====================================================================
 
 Private Sub AutoPilot()
-    Dim ah As Long, tx As Double
-    ah = SegIdx(rDist(0) + SEGL * 10)
-    tx = Clamp(-sCurve(ah) * 0.1, -0.5, 0.5)
-    If autoFall And sVD(SegIdx(rDist(0))) Then tx = 2
+    Dim ah As Long, tx As Double, i As Long
+    ah = SegIdx(rDist(0) + SEGL * 9)
+    i = SegIdx(rDist(0))
+    tx = Clamp(-sCurve(ah) * 0.08, -0.42, 0.42) + sCurve(i) * 0.05
+    If autoFall And Not sRailL(i) Then tx = -2
     kLeft = rX(0) > tx + 0.04
     kRight = rX(0) < tx - 0.04
     kUp = True
     kDown = False
 End Sub
 
-' mode 0: clean race on autopilot. mode 1: also tries every cheat.
-' Returns a one-line summary; renders a frame every few seconds into the
-' grid and copies it to the Data sheet (rows 2001 on: RGB, rows 6001 on: palette).
+Private Function RowOf(ByVal r As Long) As Long
+    Dim k As Long
+    RowOf = 0
+    For k = 0 To 5
+        If rowRacer(k) = r Then RowOf = k
+    Next
+End Function
+
+' mode 0: clean race on autopilot. mode 1: also tries every cheat through the cells.
+' Returns a one-line summary; renders a frame every few seconds into the grid and
+' copies it to the Data sheet (rows 2001 on: RGB, rows 6001 on: palette numbers).
 Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal shots As Long) As String
     Dim dt As Double, total As Long, every As Long, s As Long, shot As Long, stage As String, t As Double
-    Dim ds As Object, fv() As Variant, iv() As Variant, i As Long, didIns As Boolean, didSpd As Boolean, didFz As Boolean
+    Dim ds As Object, fv() As Variant, iv() As Variant, i As Long, didA As Boolean, didB As Boolean, didC As Boolean
+    Dim didD As Boolean, didE As Boolean, k As Long
     On Error GoTo Fail
     stage = "load"
     LoadData
@@ -1870,10 +2224,13 @@ Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal s
     Rnd -1
     Randomize 7
     stage = "newrace"
-    ReadSpeedCell
+    For i = 0 To 5
+        rOver(i) = -1
+    Next
     NewRace True
     ClearShadow
     ForceFullFrame
+    WritePanel
     dt = 1 / 30
     total = CLng(seconds / dt)
     If shots > 0 Then every = total \ shots Else every = 0
@@ -1883,23 +2240,44 @@ Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal s
         stage = "step " & s
         AutoPilot
         If mode = 1 Then
-            If Not didSpd And t > 6 Then
-                didSpd = True
-                wsRace.Cells(PR_SPEED, PC0 + 1).Value = 999
-                ReadCells
+            If Not didA And t > 6 Then
+                didA = True
+                wsRace.Cells(TROW + 1 + RowOf(0), TC_SPEED).Value = 999
+                WritePanel
             End If
-            If Not didIns And t > 9 Then
-                didIns = True
-                wsRace.Cells(PR_SEEK, PC0 + 2).Value = "Piv"
-                ReadCells
+            If Not didB And t > 8 Then
+                didB = True
+                k = 0
+                If RowOf(0) = 0 Then k = 1
+                wsRace.Cells(TROW + 1 + k, TC_SPEED).Value = 0
+                WritePanel
             End If
-            If Not didFz And t > 12 Then
-                didFz = True
+            If Not didC And t > 9 Then
+                didC = True
+                rItem(0) = 1
+                FireItem
+                WritePanel
+            End If
+            If didC And Not didD And t > 9.1 Then
+                didD = True
+                For k = 0 To 2
+                    If skOn(k) And skRes(k) = "" Then
+                        If skTgt(k) = 5 Then
+                            wsRace.Cells(TROW + 7 + k, TC_ITEM).Value = "Macro"
+                        Else
+                            wsRace.Cells(TROW + 7 + k, TC_ITEM).Value = "Hex"
+                        End If
+                    End If
+                Next
+                WritePanel
+            End If
+            If Not didE And t > 12 Then
+                didE = True
                 gFrozen = True
                 gCheat(1) = gCheat(1) + 1
             End If
             If gFrozen And t > 15 Then gFrozen = False
-            If sVD(SegIdx(rDist(0))) And autoFell = 0 Then autoFall = True
+            If Not sRailL(SegIdx(rDist(0))) And autoFell = 0 And t > 16 Then autoFall = True
             If autoFall And pFall > 0.5 Then
                 autoFall = False
                 autoFell = 1
@@ -1908,6 +2286,7 @@ Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal s
             If rItem(0) > 0 Then FireItem
         End If
         UpdateGame dt
+        If s Mod 5 = 0 Then WritePanel
         If every > 0 Then
             If s Mod every = 0 And shot < shots Then
                 stage = "render " & shot
@@ -1923,7 +2302,7 @@ Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal s
                 shot = shot + 1
             End If
         End If
-        If gState = 3 And doneT > 2.6 Then Exit For
+        If gState = 3 And doneT > 3 Then Exit For
     Next
     stage = "panel"
     WritePanel
@@ -1931,8 +2310,8 @@ Public Function CK_SelfTest(ByVal mode As Long, ByVal seconds As Double, ByVal s
     CK_SelfTest = "ok state=" & gState & " t=" & Format(raceT, "0.0") & " place=" & (gPlace(0) + 1) & _
         " lap=" & LapOf(0) & " dist=" & Format(rDist(0), "0") & " cheats=" & gCheat(0) & "," & gCheat(1) & "," & _
         gCheat(2) & "," & gCheat(3) & "," & gCheat(4) & " shots=" & shot & " fin=" & rFin(0) & _
-        " ft=" & Format(rFt(0), "0.0") & " order=" & rNm(gRank(0)) & ">" & rNm(gRank(1)) & ">" & rNm(gRank(2)) & _
-        ">" & rNm(gRank(3)) & ">" & rNm(gRank(4)) & ">" & rNm(gRank(5)) & " msg=" & gMsg
+        " ft=" & Format(rFt(0), "0.0") & " coins=" & rCoins & " order=" & rNm(gRank(0)) & ">" & rNm(gRank(1)) & ">" & _
+        rNm(gRank(2)) & ">" & rNm(gRank(3)) & ">" & rNm(gRank(4)) & ">" & rNm(gRank(5)) & " msg=" & gMsg
     gAuto = False
     Exit Function
 Fail:
@@ -1954,7 +2333,6 @@ Public Function CK_TitleFrame() As String
     LoadData
     Set wsRace = ThisWorkbook.Worksheets(RACE_SHEET)
     gAuto = True
-    speedVal = 100
     NewRace False
     gTime = 0
     ForceFullFrame

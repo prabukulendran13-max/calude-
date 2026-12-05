@@ -5,7 +5,7 @@
         prints its summary and writes each rendered frame to OUTDIR as PNG
         (raw colours and the palette colours the cells really show).
     python3 lo_check.py palette BOOK.xlsm [n]
-        Runs a race, then fits an n-colour palette (default 128) to the frames it
+        Runs a race, then fits an n-colour palette (default 200) to the frames it
         drew and writes palette.json next to this script.
     python3 lo_check.py title BOOK.xlsm
         Renders the title frame and writes title_frame.json next to this script.
@@ -124,11 +124,7 @@ def cmd_test(book, outdir, mode=0, seconds=60, shots=6):
         for k, (rgb, idx) in enumerate(frames(doc, n)):
             save_png(rgb, os.path.join(outdir, 'm%s_%02d_raw.png' % (mode, k)))
             save_png([pal[i - 1] for i in idx], os.path.join(outdir, 'm%s_%02d_cells.png' % (mode, k)))
-        panel = block(doc, 'Race', B.PR['RACE'] - 1, 46, B.PC0 - 1, 4)
-        print('panel:')
-        for row in panel[::2]:
-            if any(str(v).strip() for v in row):
-                print('   ', ' | '.join(str(v) for v in row))
+        print_table(doc)
         res = block(doc, 'Results', 0, 22, 0, 4)
         print('results:')
         for row in res:
@@ -139,66 +135,19 @@ def cmd_test(book, outdir, mode=0, seconds=60, shots=6):
         o.close()
 
 
-def lab(rgb):
-    import numpy as np
-    c = np.asarray(rgb, dtype=float) / 255
-    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
-    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
-    xyz = c @ M.T / np.array([0.9505, 1.0, 1.089])
-    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
-    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
+def print_table(doc):
+    sh = doc.Sheets.getByName('Race')
+    msg = sh.getCellByPosition(B.COL0 + B.BC['MSG'] - 1, B.BTNROW - 1).getString()
+    print('message:', msg, '| FROZEN =', sh.getCellByPosition(B.FLAGCOL - 1, B.FLAGROW - 1).getValue())
+    print('table:')
+    for r in range(B.TROW, B.TROW + 11):
+        row = sh.getRows().getByIndex(r - 1)
+        cells = [sh.getCellByPosition(B.TC[n] - 1, r - 1).getString() for n, _, _ in B.TCOLS]
+        if any(cells):
+            print('    %s%s' % ('(hidden) ' if not row.IsVisible else '', ' | '.join(cells)))
 
 
-def fit_palette(samples, forced, n):
-    """Weighted k-means in Lab space; forced colours are kept as they are."""
-    import numpy as np
-    from collections import Counter
-    cnt = Counter(samples)
-    fset = set(forced)
-    cols = [c for c in cnt if c not in fset]
-    w = np.array([cnt[c] for c in cols], float) ** 0.75
-    X = lab(cols)
-    F = lab(forced)
-    k = n - len(forced)
-    rng = np.random.default_rng(1)
-    idx = [int(np.argmax(w))]
-    d = ((X - X[idx[0]]) ** 2).sum(1)
-    d = np.minimum(d, ((X[:, None, :] - F[None]) ** 2).sum(2).min(1))
-    while len(idx) < k:
-        p = d * w
-        i = int(rng.choice(len(cols), p=p / p.sum()))
-        idx.append(i)
-        d = np.minimum(d, ((X - X[i]) ** 2).sum(1))
-    Cn = X[idx].copy()
-    for _ in range(40):
-        A = np.concatenate([Cn, F])
-        lbl = ((X[:, None, :] - A[None]) ** 2).sum(2).argmin(1)
-        for j in range(k):
-            m = lbl == j
-            if m.any():
-                Cn[j] = (X[m] * w[m, None]).sum(0) / w[m].sum()
-    # map each free centre to the most-used real colour in its cluster (keeps colours exact)
-    A = np.concatenate([Cn, F])
-    lbl = ((X[:, None, :] - A[None]) ** 2).sum(2).argmin(1)
-    out = []
-    for j in range(k):
-        m = np.where(lbl == j)[0]
-        if len(m):
-            best = m[np.argmin(((X[m] - Cn[j]) ** 2).sum(1) - 1e-3 * w[m])]
-            out.append(cols[best])
-    out += list(forced)
-    # order by how often each colour is used, so the busiest rules come first
-    allc = list(cnt)
-    A = lab(out)
-    lbl = ((lab(allc)[:, None, :] - A[None]) ** 2).sum(2).argmin(1)
-    use = Counter()
-    for c, j in zip(allc, lbl):
-        use[j] += cnt[c]
-    order = sorted(range(len(out)), key=lambda j: -use[j])
-    return [out[j] for j in order]
-
-
-def cmd_palette(book, n=128):
+def cmd_palette(book, n=B.NPAL):
     o = Office()
     samples = []
     try:
@@ -212,12 +161,18 @@ def cmd_palette(book, n=128):
             doc.close(True)
     finally:
         o.close()
-    forced = B.sprite_colours()
-    for k in range(6):                       # frozen karts are tinted towards ice
-        for S in B.SPRITES[k * 3:k * 3 + 1]:
-            for c in set(p for p in S['px'] if p):
-                samples += [B.mix(c, B.C['ICE'], .55)] * 3
-    pal = fit_palette(samples, forced, int(n))
+    samples = [B.q12(c) for c in samples]
+    forced = B.forced_colours()
+    import numpy as np
+    from PIL import Image
+    meta = json.load(open(os.path.join(B.ART, 'atlas.json')))
+    atlas = Image.open(os.path.join(B.ART, 'atlas.png')).convert('RGBA')
+    for name, m in meta.items():               # frozen karts are tinted towards ice
+        if name.startswith('kart_') and name.endswith('_0'):
+            a = np.array(atlas.crop((m['x'], m['y'], m['x'] + m['w'], m['y'] + m['h'])))
+            for p in a[a[..., 3] > 0][:, :3][::3]:
+                samples.append(B.q12(B.mix(tuple(int(v) for v in p), B.C['ICE'], .55)))
+    pal = B.fit_palette(samples, forced, int(n))
     json.dump([list(c) for c in pal], open(os.path.join(HERE, 'palette.json'), 'w'))
     print('palette.json:', len(pal), 'colours from', len(samples), 'pixels')
 

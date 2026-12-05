@@ -21,11 +21,13 @@ It's one self-contained HTML file with no dependencies, so you can open it offli
 
 ### Excel version (`cell-kart/CellKart.xlsm`)
 
-![The Race sheet and four frames from the macro](cell-kart/excel/preview.png)
+![The Race sheet and frames drawn by the macro](cell-kart/excel/preview.png)
 
-Every pixel of the 80 x 45 track is a cell holding a palette number; 112 conditional-formatting rules paint them. A VBA loop renders each frame and writes it to the sheet in one go.
+The track view is 160 x 90 cells, about 5 px each. Every cell holds a palette number, and 200 conditional-formatting rules paint them. A VBA loop renders each frame and writes the changed rows to the sheet. It draws a pseudo-3D road of glowing heat-map cells across deep space, with rails (and gaps in them), neon arches, floating rocks, and pre-rendered 3D karts. The HUD sits in the corners: item box, minimap and clock, coins and lap, and a big place badge.
 
-**To play:** download the file. On Windows, right-click it, choose Properties, tick **Unblock** and click OK; Excel blocks macros in files from the internet until you do. Open it, click **Enable Content**, then double-click **START** on the Race sheet.
+Under the view sits the race table: **pos | racer | lap | speed | item**, plus a total row with a real `=AVERAGE` of the speed column. It is live. The macro writes it about seven times a second and reads back anything you type.
+
+**To play:** download the file. On Windows, right-click it, choose Properties, tick **Unblock** and click OK; Excel blocks macros in files from the internet until you do. Open it, click **Enable Content**, then double-click **START** (or the track).
 
 | Do this | Keys |
 | --- | --- |
@@ -36,11 +38,17 @@ Every pixel of the 80 x 45 track is a cell holding a palette number; 112 conditi
 
 Cheat codes, all real spreadsheet moves:
 
-- Type `999` (or `=500+499`) into the **SPEED** cell.
-- **View > Freeze Panes** freezes every other racer until you unfreeze.
-- Pick a new name in a seeker's **Target** cell to redirect it, or type a name into an empty Target cell to insert a free seeker.
-- **Ctrl+Z** when you fall off the Causeway.
+- **Speed is a cell.** Type `999` (or `=500+499`) into your speed cell in the table. Type `0` into a rival's to park them. Delete it to go back to normal.
+- **View > Freeze Panes** freezes every other racer (their rows go grey) until you unfreeze.
+- **Seekers are rows.** Fire one and a red row appears: `seeker | 999 | target: X`. Pick another name from its dropdown and it turns around; the target's row turns orange.
+- **Ctrl+Z** when you fall off a stretch without rails.
 
 Results, a cheat log with a real `=SUM`, and your best times land on the Results sheet. Excel on the web, iPhone and iPad can't run macros; use the web version there.
 
-**Rebuilding.** `cell-kart/excel/build_xlsm.py` writes the workbook with openpyxl, and `vba_project.py` writes the VBA project (`vbaProject.bin`) from the source in `CellKart.bas` and `CKWin.bas`. `lo_check.py` runs the same VBA in headless LibreOffice to self-test it, fit `palette.json` and render `title_frame.json`.
+**Rebuilding.** Everything is in `cell-kart/excel/`:
+
+- `render_karts.js` renders the karts, item cells and rocks with three.js in headless Chromium.
+- `make_art.py` turns those renders into pixel sprites, draws the HUD lettering and scenery, and paints the space panorama. Its output, `art/`, is committed.
+- `build_xlsm.py` builds the track and the workbook with openpyxl.
+- `vba_project.py` writes the VBA project from `CellKart.bas` and `CKWin.bas`.
+- `lo_check.py` runs the same VBA in headless LibreOffice to self-test it, fit `palette.json` to frames it really drew, and render `title_frame.json`.
