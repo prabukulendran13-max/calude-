@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Which dessert are you?</title>
+<meta name="description" content="14 questions. Scientifically accurate. Takes about 2 minutes.">
+<meta property="og:title" content="Which dessert are you? 🍰">
+<meta property="og:description" content="14 questions. Scientifically accurate. Takes about 2 minutes.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://prabukulendran13-max.github.io/calude-/dessert/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffc9d6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍰</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffc9d6;--card:#fffaf3;--ink:#3b1d16;--soft:#8a5a4e;--accent:#e0203f;--deep:#a5122b;--line:#f3c3cf;--blush:#ffe1e8;--choc:#3b1d16}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
+background:var(--bg) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><g opacity='.6'><rect x='18' y='20' width='16' height='5' rx='2.5' fill='%23fff' transform='rotate(30 26 22)'/><rect x='90' y='14' width='16' height='5' rx='2.5' fill='%23e0203f' transform='rotate(-40 98 16)'/><rect x='140' y='60' width='16' height='5' rx='2.5' fill='%2380d0c0' transform='rotate(70 148 62)'/><rect x='60' y='80' width='16' height='5' rx='2.5' fill='%23ffd166' transform='rotate(-10 68 82)'/><rect x='12' y='130' width='16' height='5' rx='2.5' fill='%2380d0c0' transform='rotate(55 20 132)'/><rect x='104' y='120' width='16' height='5' rx='2.5' fill='%23fff' transform='rotate(-65 112 122)'/><rect x='150' y='158' width='16' height='5' rx='2.5' fill='%23ffd166' transform='rotate(20 158 160)'/><rect x='58' y='160' width='16' height='5' rx='2.5' fill='%23e0203f' transform='rotate(80 66 162)'/></g></svg>")}
+body.end{background:var(--choc)}
+main{min-height:100%;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.scr{display:none;width:100%;max-width:520px}
+.scr.on{display:block;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.card{background:var(--card);border-radius:30px;padding:clamp(20px,5.5vw,34px);box-shadow:0 22px 44px -20px rgba(130,30,55,.45)}
+.center{text-align:center}
+h1{font:400 clamp(38px,10.5vw,52px)/1.05 Shrikhand,Georgia,serif;margin:18px 0 8px}
+h2{font-weight:800;font-size:clamp(23px,6vw,28px);line-height:1.2;margin:18px 0 6px}
+p{margin:0}
+.hero{background:var(--blush);border-radius:22px;padding:8px 6px 0}
+.hero svg{display:block;width:100%;height:auto}
+.sub{color:var(--soft);font-size:18px;margin-bottom:22px}
+.fine{color:var(--soft);font-size:14px;margin-top:12px;text-align:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;padding:14px 22px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:800 18px/1.3 Nunito,system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 6px 0 var(--deep);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}
+.btn:disabled{opacity:.35;cursor:default;transform:none;box-shadow:0 6px 0 var(--deep)}
+.btn:focus-visible,.chip:focus-visible,.link:focus-visible{outline:3px solid var(--choc);outline-offset:3px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-size:14px;color:var(--soft);font-weight:600}
+.top span{white-space:nowrap}
+.mark{font:400 14px Shrikhand,Georgia,serif;color:var(--accent)}
+.track{height:10px;background:var(--blush);border-radius:99px;margin-top:10px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.track.big{height:14px;margin-top:20px}
+#cbar{transition:width 4.2s cubic-bezier(.2,.7,.3,1)}
+.hint{color:var(--soft);font-size:16px}
+#qb{margin:18px 0}
+textarea{display:block;width:100%;font:17px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;resize:none;margin-top:12px}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--blush)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chip{min-height:54px;padding:10px 12px;background:#fff;border:2px solid var(--line);border-radius:18px;font:800 16px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.chip.sel{background:var(--blush);border-color:var(--accent);color:var(--deep)}
+.row{display:flex;justify-content:space-between;margin-top:12px}
+.link{background:none;border:0;padding:10px 4px;min-height:44px;font:600 15px Nunito,system-ui,sans-serif;color:var(--soft);cursor:pointer}
+.swap{animation:rise .35s ease both}
+#stamp{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .15s}
+#stamp.show{opacity:1}
+#stamp div{display:grid;justify-items:center;gap:12px;transform:rotate(-7deg) scale(1.6);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#stamp.show div{transform:rotate(-7deg) scale(1)}
+#stamp b{font:400 44px/1 Shrikhand,Georgia,serif;color:var(--accent);border:4px solid var(--accent);border-radius:16px;padding:10px 20px 6px;background:rgba(255,250,243,.95)}
+#stamp span{font-weight:800;font-size:17px;background:var(--choc);color:#fff;border-radius:99px;padding:6px 16px;max-width:80vw;text-align:center}
+.bob svg{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px) rotate(-2deg)}}
+.hero.sm{max-width:300px;margin:6px auto 0}
+.step{opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+.step.in{opacity:1;transform:none}
+.pre{font-size:20px;font-weight:800;color:var(--soft)}
+.nm{margin-top:14px}
+#tname{position:relative;display:inline-block}
+#tname::after{content:"";position:absolute;left:-5%;top:50%;height:6px;width:0;background:var(--accent);border-radius:4px;transform:rotate(-5deg);transition:width .5s ease}
+#tname.x::after{width:110%}
+.desc{color:var(--soft);max-width:34ch;margin:0 auto}
+.kid{font:400 30px/1.1 Shrikhand,Georgia,serif;color:var(--accent);margin-top:22px}
+.big{font-size:clamp(22px,5.8vw,26px);font-weight:800;line-height:1.3;margin-top:14px}
+.big b{color:var(--accent)}
+.inbox{color:var(--soft);font-weight:600;margin:8px 0 22px}
+.end{color:#ffe3ea;padding:24px 4px}
+.cherry{width:120px;margin:0 auto 18px}
+.l1{font:400 clamp(36px,9.5vw,52px)/1.1 Shrikhand,Georgia,serif;color:#fff3f6}
+.l2,.l3{font-weight:800;font-size:clamp(21px,5.6vw,25px);margin-top:18px}
+.l3{margin-top:4px}
+#s-end.on .ln{animation:fade .9s ease both}
+#s-end.on .ln:nth-child(2){animation-delay:.6s}
+#s-end.on .ln:nth-child(3){animation-delay:2.2s}
+#s-end.on .ln:nth-child(4){animation-delay:3.4s}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="s-start" class="scr on">
+    <div class="card">
+      <div class="hero" id="h1"></div>
+      <h1>Which dessert are you?</h1>
+      <p class="sub">14 questions. Scientifically accurate. Probably.</p>
+      <button class="btn" id="go" type="button">Find out <span aria-hidden="true">→</span></button>
+      <p class="fine">Takes about 2 minutes</p>
+    </div>
+  </section>
+
+  <section id="s-q" class="scr">
+    <div class="card" id="qcard">
+      <div class="top"><span id="qn">Question 1 of 14</span><span class="mark">Which dessert are you?</span></div>
+      <div class="track"><i id="bar"></i></div>
+      <h2 id="qq"></h2>
+      <p id="qh" class="hint"></p>
+      <div id="qb"></div>
+      <button class="btn" id="next" type="button">Next <span aria-hidden="true">→</span></button>
+      <div class="row"><button type="button" id="back" class="link">← Back</button><button type="button" id="skip" class="link">Skip this one</button></div>
+    </div>
+  </section>
+
+  <section id="s-calc" class="scr">
+    <div class="card center">
+      <div class="hero bob" id="h2"></div>
+      <h2>Calculating your dessert…</h2>
+      <p id="cmsg" class="hint">Analyzing flavor profile…</p>
+      <div class="track big"><i id="cbar"></i></div>
+    </div>
+  </section>
+
+  <section id="s-res" class="scr">
+    <div class="card center">
+      <p class="step pre">You are…</p>
+      <div class="step">
+        <div class="hero sm" id="h3"></div>
+        <h1 class="nm"><span id="tname">Tiramisu</span></h1>
+        <p class="desc">Elegant, a little extra, and literally Italian for “pick me up.” Rich layers. Best enjoyed slowly.</p>
+      </div>
+      <p class="step kid">…just kidding.</p>
+      <p class="step big">You are someone who just told me <b id="cnt">14</b> of your favorite things. 😌</p>
+      <p class="step inbox">They’re already in my inbox.</p>
+      <div class="step"><button class="btn" id="more" type="button">Okay… but I might be able to give you one thing about me →</button></div>
+    </div>
+  </section>
+
+  <section id="s-end" class="scr">
+    <div class="center end">
+      <div class="ln cherry"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M44 66C48 40 56 22 70 8M80 70C78 46 74 26 70 8" fill="none" stroke="#8aa63a" stroke-width="4" stroke-linecap="round"/><path d="M70 8c14-6 28-2 34 8-14 4-26 2-34-8z" fill="#8aa63a"/><circle cx="40" cy="80" r="22" fill="#e0203f"/><circle cx="82" cy="84" r="22" fill="#c8173a"/><circle cx="32" cy="72" r="6" fill="#fff" opacity=".55"/><circle cx="74" cy="76" r="6" fill="#fff" opacity=".45"/></svg></div>
+      <p class="ln l1">I actually like talking to you.</p>
+      <p class="ln l2">Also, you’re sweeter than tiramisu.</p>
+      <p class="ln l3">And I really like tiramisu.</p>
+    </div>
+  </section>
+</main>
+
+<div id="stamp" aria-live="polite"><div><b>Noted 📝</b><span id="quip"></span></div></div>
+
+<script>
+{
+// ─── Paste your Web3Forms access key between the quotes (free at web3forms.com) ───
+const KEY = "";
+
+const Q = [
+  {k:"Coffee or tea order", q:"What’s your exact coffee or tea order?", h:"Exactly how you’d say it at the counter.", p:"e.g. iced oat latte, extra shot", n:"Very specific. Love that."},
+  {k:"Dessert she’d never say no to", q:"A dessert you’d never say no to?", o:["Cheesecake","Brownies","Ice cream","Tiramisu","Crème brûlée","Chocolate cake"], n:"Strong start."},
+  {k:"Favorite chocolate or candy", q:"Favorite chocolate or candy?", h:"The specific one. Brand counts.", p:"e.g. Kinder Bueno"},
+  {k:"Cuisine she could eat every day", q:"A cuisine you could eat every day?", o:["Italian","Japanese","Mexican","Indian","Thai","Korean"], n:"Respectable."},
+  {k:"Favorite flower", q:"Favorite flower?", o:["Roses","Tulips","Peonies","Sunflowers","Lilies","Daisies"], n:"For scientific purposes."},
+  {k:"Comfort movie or show", q:"Your comfort movie or show?", h:"The one you’ve seen way too many times.", p:"e.g. Gilmore Girls"},
+  {k:"Song on repeat", q:"What song is on repeat right now?", p:"Song – artist", n:"Adding it to the analysis."},
+  {k:"Could talk about for an hour", q:"Something you could talk about for an hour?", h:"No wrong answers. Except boring ones.", p:"Go on…"},
+  {k:"Perfect Sunday", q:"Pick your perfect Sunday.", o:["Slow brunch","Outdoors","Couch & movies","Out exploring"], n:"Respectable."},
+  {k:"Place she’s dying to go", q:"A place you’ve been dying to go?", h:"Around the corner or across the world.", p:"e.g. Kyoto"},
+  {k:"Her red flags (her words)", q:"What do you think your red flags are?", h:"Be honest 👀", p:"Confess…", n:"Concerning. Continuing anyway."},
+  {k:"Instantly fixes a bad day", q:"Something that instantly fixes a bad day?", p:"e.g. a hot shower and fries"},
+  {k:"Biggest green flag in a person", q:"Biggest green flag in a person?", p:"e.g. they remember the little things", n:"Interesting…"},
+  {k:"Ideal date night", q:"Describe your ideal date night.", h:"Purely for dessert-calculating purposes.", p:"Paint the picture…", n:"Very noted."}
+];
+
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SK = "dessert-quiz-v1";
+const SKIP = "(skipped)";
+
+let st = {i:0, a:Array(Q.length).fill(null), done:false, sent:false};
+try {
+  if (location.hash === "#reset") { localStorage.removeItem(SK); history.replaceState(null, "", location.pathname + location.search); }
+  const s = JSON.parse(localStorage.getItem(SK) || "null");
+  if (s && Array.isArray(s.a) && s.a.length === Q.length) st = s;
+} catch (e) {}
+const save = () => { try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) {} };
+
+// ─── Illustrations ───
+function slice(L, top, deco) {
+  const a = 70, b = 200, dx = 34, dy = 18;
+  let y = 100, f = "", s = "";
+  for (const [c, h] of L) {
+    f += `<rect x="${a}" y="${y}" width="${b - a}" height="${h + .5}" fill="${c}"/>`;
+    s += `<polygon points="${b},${y} ${b + dx},${y - dy} ${b + dx},${y - dy + h + .5} ${b},${y + h + .5}" fill="${c}"/>`;
+    y += h;
+  }
+  return `<svg viewBox="0 0 300 226" aria-hidden="true">
+<ellipse cx="152" cy="${y + 2}" rx="132" ry="27" fill="#e7c3c3"/>
+<ellipse cx="152" cy="${y - 4}" rx="132" ry="27" fill="#fff"/>
+<ellipse cx="152" cy="${y - 4}" rx="104" ry="19" fill="#fbefee"/>
+<ellipse cx="172" cy="${y - 1}" rx="96" ry="9" fill="#3b1d16" opacity=".16"/>
+${f}${s}
+<polygon points="${b},100 ${b + dx},${100 - dy} ${b + dx},${y - dy} ${b},${y}" fill="#3b1d16" opacity=".2"/>
+<polygon points="${a},100 ${a + dx},${100 - dy} ${b + dx},${100 - dy} ${b},100" fill="${top}"/>
+<path d="M${a} 100H${b}" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+${deco}</svg>`;
+}
+const cream = "#fff4ea", sponge = "#f6b2c1", frost = "#ff8fab";
+const drips = [[80, 14], [104, 8], [128, 18], [156, 10], [182, 15]].map(([x, h]) => `<path d="M${x} 104v${h}a5 5 0 0 0 10 0v-${h}z" fill="${frost}"/>`).join("");
+const sprinkles = [[96, 92, "#fff", 20], [120, 86, "#ffd166", -30], [196, 91, "#80d0c0", 40], [214, 86, "#fff", -10], [176, 96, "#ffd166", 70], [108, 97, "#80d0c0", 10]]
+  .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="9" height="3" rx="1.5" fill="${c}" transform="rotate(${r} ${x + 4} ${y + 1})"/>`).join("");
+const cake = slice([[frost, 7], [cream, 9], [sponge, 20], [cream, 9], [sponge, 20], [cream, 9], [sponge, 16]], "#ffb3c6",
+  drips + sprinkles +
+  `<ellipse cx="152" cy="89" rx="22" ry="9" fill="#fff"/><ellipse cx="152" cy="84" rx="14" ry="7" fill="#fff"/>
+<path d="M153 64C155 53 162 47 173 45" fill="none" stroke="#6f8f2a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="152" cy="74" r="12" fill="#e0203f"/><circle cx="148" cy="70" r="3.5" fill="#fff" opacity=".6"/>`);
+
+const masc = "#f6e7d2", lady = "#a86c3c";
+let dust = "";
+for (let k = 0; k < 46; k++) {
+  const u = (k * 37 % 100) / 100, v = (k * 53 % 100) / 100;
+  dust += `<circle cx="${(70 + u * 130 + v * 34).toFixed(1)}" cy="${(100 - v * 18).toFixed(1)}" r="1.5" fill="#94593a"/>`;
+}
+const tira = slice([[masc, 18], [lady, 14], [masc, 18], [lady, 14], [masc, 12], [lady, 14]], "#6e3f27",
+  dust +
+  `<g transform="rotate(-20 132 90)"><ellipse cx="132" cy="90" rx="8" ry="5" fill="#2a130d"/><path d="M125 90h14" stroke="#6e3f27" stroke-width="1.4"/></g>
+<g transform="rotate(15 168 87)"><ellipse cx="168" cy="87" rx="8" ry="5" fill="#2a130d"/><path d="M161 87h14" stroke="#6e3f27" stroke-width="1.4"/></g>`);
+
+$("#h1").innerHTML = cake;
+$("#h2").innerHTML = cake;
+$("#h3").innerHTML = tira;
+
+// ─── Screens ───
+function show(id) {
+  document.querySelectorAll(".scr").forEach(s => s.classList.toggle("on", s.id === id));
+  document.body.classList.toggle("end", id === "s-end");
+  window.scrollTo(0, 0);
+}
+
+function sync() {
+  const q = Q[st.i], t = $("#ans");
+  $("#next").hidden = !(!q.o || (t && !t.hidden));
+  $("#next").disabled = !(t && t.value.trim());
+}
+
+function renderQ() {
+  const q = Q[st.i], v = st.a[st.i];
+  $("#qn").textContent = `Question ${st.i + 1} of ${Q.length}`;
+  $("#bar").style.width = (st.i / Q.length * 100) + "%";
+  $("#qq").textContent = q.q;
+  $("#qh").textContent = q.h || "";
+  $("#qh").hidden = !q.h;
+  const box = $("#qb");
+  if (q.o) {
+    const other = v && v !== SKIP && !q.o.includes(v);
+    box.innerHTML = `<div class="chips">${q.o.map(o => `<button type="button" class="chip${o === v ? " sel" : ""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<button type="button" class="chip${other ? " sel" : ""}" data-v="">Something else…</button></div><textarea id="ans" rows="2" maxlength="300" placeholder="Tell me…"${other ? "" : " hidden"}></textarea>`;
+    if (other) $("#ans").value = v;
+  } else {
+    box.innerHTML = `<textarea id="ans" rows="2" maxlength="300" placeholder="${esc(q.p || "")}"></textarea>`;
+    if (v && v !== SKIP) $("#ans").value = v;
+  }
+  sync();
+  $("#back").style.visibility = st.i ? "visible" : "hidden";
+  const card = $("#qcard");
+  card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
+  const t = $("#ans");
+  if (t && !t.hidden) t.focus({preventScroll: true});
+}
+
+let busy = false;
+async function answer(v) {
+  if (busy) return;
+  busy = true;
+  st.a[st.i] = v; save();
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("sel", x.dataset.v === v));
+  if (document.activeElement) document.activeElement.blur();
+  const quip = v === SKIP ? "Skipping is also data." : (Q[st.i].n || "");
+  $("#quip").textContent = quip;
+  $("#quip").hidden = !quip;
+  $("#stamp").classList.add("show");
+  await wait(RM ? 700 : 1050);
+  $("#stamp").classList.remove("show");
+  st.i++; save();
+  busy = false;
+  if (st.i >= Q.length) finish(); else renderQ();
+}
+
+// ─── Email (Web3Forms) ───
+let sending = null;
+function send() {
+  if (st.sent) return Promise.resolve(true);
+  if (sending) return sending;
+  sending = (async () => {
+    if (!KEY) { console.warn("Dessert quiz: no Web3Forms key set, so answers were not emailed."); return false; }
+    const fd = new FormData();
+    fd.append("access_key", KEY);
+    fd.append("subject", "🍰 Dessert quiz: her answers are in");
+    fd.append("from_name", "Which dessert are you?");
+    Q.forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
+    fd.append("Finished", new Date().toLocaleString());
+    for (let t = 0; t < 3; t++) {
+      try {
+        const ac = new AbortController();
+        const to = setTimeout(() => ac.abort(), 8000);
+        const r = await fetch("https://api.web3forms.com/submit", {method: "POST", body: fd, signal: ac.signal, keepalive: true});
+        clearTimeout(to);
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.success !== false) { st.sent = true; save(); return true; }
+      } catch (e) {}
+      await wait(1500 * (t + 1));
+    }
+    return false;
+  })().finally(() => { sending = null; });
+  return sending;
+}
+
+const msgs = ["Analyzing flavor profile…", "Consulting the pastry chef…", "Measuring sweetness levels…", "Cross-referencing sprinkles…", "Plating your result…"];
+async function finish() {
+  st.done = true; save();
+  show("s-calc");
+  let k = 0;
+  const m = $("#cmsg"), b = $("#cbar");
+  m.textContent = msgs[0];
+  const tick = setInterval(() => { k = (k + 1) % msgs.length; m.textContent = msgs[k]; }, 900);
+  b.style.width = "0%";
+  requestAnimationFrame(() => requestAnimationFrame(() => { b.style.width = "94%"; }));
+  await Promise.all([Promise.race([send(), wait(12000)]), wait(RM ? 1500 : 4300)]);
+  clearInterval(tick);
+  b.style.width = "100%";
+  m.textContent = "Done.";
+  await wait(450);
+  result(false);
+}
+
+let timers = [];
+function revealAll() {
+  timers.forEach(clearTimeout); timers = [];
+  document.querySelectorAll("#s-res .step").forEach(s => s.classList.add("in"));
+  $("#tname").classList.add("x");
+}
+function result(instant) {
+  show("s-res");
+  $("#cnt").textContent = st.a.filter(v => v && v !== SKIP).length;
+  const steps = [...document.querySelectorAll("#s-res .step")];
+  steps.forEach(s => s.classList.remove("in"));
+  $("#tname").classList.remove("x");
+  if (instant || RM) { revealAll(); return; }
+  timers = [0, 1100, 3900, 5100, 6300, 7300].map((t, j) => setTimeout(() => {
+    steps[j].classList.add("in");
+    if (j === 2) $("#tname").classList.add("x");
+    if (j > 1) steps[j].scrollIntoView({behavior: "smooth", block: "nearest"});
+  }, t));
+}
+
+// ─── Events ───
+$("#go").addEventListener("click", () => { show("s-q"); renderQ(); });
+$("#qb").addEventListener("click", e => {
+  const c = e.target.closest(".chip");
+  if (!c || busy) return;
+  if (c.dataset.v) { answer(c.dataset.v); return; }
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("sel", x === c));
+  const t = $("#ans");
+  t.hidden = false; t.focus(); sync();
+});
+$("#qb").addEventListener("input", sync);
+$("#qb").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "ans") {
+    e.preventDefault();
+    const v = e.target.value.trim();
+    if (v) answer(v);
+  }
+});
+$("#next").addEventListener("click", () => { const t = $("#ans"), v = t && t.value.trim(); if (v) answer(v); });
+$("#skip").addEventListener("click", () => answer(SKIP));
+$("#back").addEventListener("click", () => { if (busy || !st.i) return; st.i--; save(); renderQ(); });
+$("#s-res").addEventListener("click", e => { if (!e.target.closest("#more")) revealAll(); });
+$("#more").addEventListener("click", () => show("s-end"));
+
+// ─── Boot: resume where she left off ───
+if (st.done) { result(true); if (!st.sent) send(); }
+else if (st.i > 0) { show("s-q"); renderQ(); }
+}
+</script>
+</body>
+</html>
