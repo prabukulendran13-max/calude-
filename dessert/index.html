@@ -8,7 +8,7 @@
 <meta property="og:title" content="Which dessert are you? 🍰">
 <meta property="og:description" content="14 questions. Scientifically accurate. Takes about 2 minutes.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://prabukulendran13-max.github.io/calude-/dessert/og.png">
+<meta property="og:image" content="https://which-dessert-are-you.surge.sh/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -155,8 +155,9 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 
 <script>
 {
-// ─── Paste your Web3Forms access key between the quotes (free at web3forms.com) ───
-const KEY = "";
+// ─── Email delivery (FormSubmit). FORM is the private form ID FormSubmit issues; empty = don't send ───
+const FORM = "";
+const SITE = "https://which-dessert-are-you.surge.sh/";
 
 const Q = [
   {k:"Coffee or tea order", q:"What’s your exact coffee or tea order?", h:"Exactly how you’d say it at the counter.", p:"e.g. iced oat latte, extra shot", n:"Very specific. Love that."},
@@ -290,27 +291,28 @@ async function answer(v) {
   if (st.i >= Q.length) finish(); else renderQ();
 }
 
-// ─── Email (Web3Forms) ───
+// ─── Email (FormSubmit) ───
 let sending = null;
 function send() {
   if (st.sent) return Promise.resolve(true);
   if (sending) return sending;
   sending = (async () => {
-    if (!KEY) { console.warn("Dessert quiz: no Web3Forms key set, so answers were not emailed."); return false; }
-    const fd = new FormData();
-    fd.append("access_key", KEY);
-    fd.append("subject", "🍰 Dessert quiz: her answers are in");
-    fd.append("from_name", "Which dessert are you?");
+    if (!FORM) { console.warn("Dessert quiz: no form ID set, so answers were not emailed."); return false; }
+    const fd = new URLSearchParams();
+    fd.append("_subject", "🍰 Dessert quiz: her answers are in");
+    fd.append("_template", "table");
+    fd.append("_captcha", "false");
+    fd.append("_url", SITE);
     Q.forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
     fd.append("Finished", new Date().toLocaleString());
     for (let t = 0; t < 3; t++) {
       try {
         const ac = new AbortController();
         const to = setTimeout(() => ac.abort(), 8000);
-        const r = await fetch("https://api.web3forms.com/submit", {method: "POST", body: fd, signal: ac.signal, keepalive: true});
+        const r = await fetch("https://formsubmit.co/ajax/" + FORM, {method: "POST", body: fd, headers: {Accept: "application/json"}, signal: ac.signal, keepalive: true});
         clearTimeout(to);
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.success !== false) { st.sent = true; save(); return true; }
+        if (r.ok && String(j.success) === "true") { st.sent = true; save(); return true; }
       } catch (e) {}
       await wait(1500 * (t + 1));
     }
