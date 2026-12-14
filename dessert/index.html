@@ -173,7 +173,7 @@ const $ = s => document.querySelector(s);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const SK = "dessert-quiz-v1";
+const SK = "dessert-quiz-v2";
 const SKIP = "(skipped)";
 
 let st = {i:0, a:Array(Q.length).fill(null), done:false, sent:false};
@@ -276,17 +276,17 @@ function send() {
     fd.append("_captcha", "false");
     fd.append("_url", SITE);
     Q.forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
-    fd.append("Finished", new Date().toLocaleString());
+    fd.append("Finished", st.fin || new Date().toLocaleString());
+    fd.append("Quiz ID", st.id || "-");
+    // Retry only on a real network failure (fetch rejects before reaching the server).
+    // no-cors means a slow or unreadable reply still counts as sent, so it is never sent twice.
     for (let t = 0; t < 3; t++) {
       try {
-        const ac = new AbortController();
-        const to = setTimeout(() => ac.abort(), 8000);
-        const r = await fetch("https://formsubmit.co/ajax/" + FORM, {method: "POST", body: fd, headers: {Accept: "application/json"}, signal: ac.signal, keepalive: true});
-        clearTimeout(to);
-        const j = await r.json().catch(() => ({}));
-        if (r.ok && String(j.success) === "true") { st.sent = true; save(); return true; }
-      } catch (e) {}
-      await wait(1500 * (t + 1));
+        await fetch("https://formsubmit.co/ajax/" + FORM, {method: "POST", body: fd, mode: "no-cors", keepalive: true});
+        st.sent = true; save(); return true;
+      } catch (e) {
+        await wait(2000 * (t + 1));
+      }
     }
     return false;
   })().finally(() => { sending = null; });
@@ -295,7 +295,10 @@ function send() {
 
 const msgs = ["Analyzing flavor profile…", "Consulting the pastry chef…", "Measuring sweetness levels…", "Cross-referencing sprinkles…", "Plating your result…"];
 async function finish() {
-  st.done = true; save();
+  st.done = true;
+  st.fin = new Date().toLocaleString();
+  st.id = Math.random().toString(36).slice(2, 6).toUpperCase();
+  save();
   show("s-calc");
   let k = 0;
   const m = $("#cmsg"), b = $("#cbar");
