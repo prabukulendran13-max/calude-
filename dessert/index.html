@@ -78,6 +78,10 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .l3{margin-top:4px}
 .sig{font:400 clamp(26px,7vw,34px)/1.2 Shrikhand,Georgia,serif;color:#ff9fb6;margin-top:28px}
 .ps{margin:44px auto 0;max-width:340px}
+.pick h1{font-size:clamp(30px,8vw,40px);margin:8px 0 26px}
+.pick .fine{margin:10px 0 24px}
+.btn.soft{background:#fff;color:var(--accent);border:2px solid var(--accent);box-shadow:0 4px 0 var(--line)}
+.btn.soft:active{box-shadow:0 1px 0 var(--line)}
 .ps p{font-weight:800;font-size:19px;color:#ffc9d6;margin-bottom:16px}
 #s-end.on .ln{animation:fade .9s ease both}
 #s-end.on .ln:nth-child(2){animation-delay:.6s}
@@ -116,7 +120,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
   <section id="s-calc" class="scr">
     <div class="card center">
       <div class="hero bob" id="h2"></div>
-      <h2>Calculating your dessert…</h2>
+      <h2 id="ctitle">Calculating your dessert…</h2>
       <p id="cmsg" class="hint">Analyzing flavor profile…</p>
       <div class="track big"><i id="cbar"></i></div>
     </div>
@@ -134,6 +138,16 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
       <p class="step big">You are someone who just told me <b id="cnt">14</b> of your favorite things. 😌</p>
       <p class="step inbox">They’re already in my inbox.</p>
       <div class="step"><button class="btn" id="more" type="button">Okay… but I might be able to give you one thing about me →</button></div>
+    </div>
+  </section>
+
+  <section id="s-pick" class="scr">
+    <div class="card center pick">
+      <h1><span id="rnd">Round 2</span>. Pick your poison 😌</h1>
+      <button class="btn" id="pick-new" type="button">New questions 👀</button>
+      <p class="fine">The sequel: 10 you haven’t seen</p>
+      <button class="btn soft" id="pick-same" type="button">Same questions, new answers</button>
+      <p class="fine">Change your mind on anything?</p>
     </div>
   </section>
 
@@ -182,13 +196,27 @@ const SKIP = "(skipped)";
 
 // Shown only from the second round on, once she knows who is reading
 const EXTRA = {k:"Anything else for Raj", q:"Anything else you want to tell Raj?", h:"Now that you know who’s reading 😌", p:"Say anything…"};
-const qs = () => (st.round || 1) > 1 ? Q.concat(EXTRA) : Q;
+// Round 2+ "new questions" set (the sequel)
+const SEQ = [
+  {k:"Ice cream flavor", q:"Favorite ice cream flavor?", h:"Since it apparently ends every perfect date night.", p:"e.g. salted caramel"},
+  {k:"Hot chocolate style", q:"Hot chocolate: marshmallows, whipped cream, or both?", p:"Type your answer…"},
+  {k:"Best fries from", q:"Where do the best French fries come from?", h:"Asking for emergencies.", p:"Name the place…"},
+  {k:"Favorite One Direction member", q:"Favorite One Direction member?", h:"Choose carefully 👀", p:"Type your answer…"},
+  {k:"Little thing that makes her feel cared for", q:"What’s a little thing that makes you feel cared for?", p:"e.g. a text to check you got home"},
+  {k:"Morning person or night owl", q:"Morning person or night owl?", p:"Type your answer…"},
+  {k:"Hidden talent", q:"A hidden talent nobody would guess?", p:"Go on…"},
+  {k:"First impression of Raj", q:"Your honest first impression of Raj?", h:"Be nice. Or don’t. 😌", p:"Be honest…"},
+  {k:"Quiz rating (1-10)", q:"Rate this sneaky quiz, 1 to 10.", p:"e.g. 10, obviously"}
+];
+// Which questions a saved state uses: round 1 = original 14; later rounds = sequel or same 14, plus EXTRA
+const listFor = o => (o.round || 1) < 2 ? Q : (o.set === "new" ? SEQ : Q).concat(EXTRA);
+const qs = () => listFor(st);
 
 let st = {i:0, a:Array(Q.length).fill(null), done:false, sent:false};
 try {
   if (location.hash === "#reset") { localStorage.removeItem(SK); history.replaceState(null, "", location.pathname + location.search); }
   const s = JSON.parse(localStorage.getItem(SK) || "null");
-  if (s && Array.isArray(s.a) && (s.a.length === Q.length || s.a.length === Q.length + 1)) st = s;
+  if (s && Array.isArray(s.a) && s.a.length === listFor(s).length) st = s;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) {} };
 
@@ -280,14 +308,15 @@ function send() {
     if (!FORM) { console.warn("Dessert quiz: no form ID set, so answers were not emailed."); return false; }
     const fd = new URLSearchParams();
     const round = st.round || 1;
-    fd.append("_subject", "🍰 Dessert quiz: her answers are in" + (round > 1 ? ` (round ${round})` : ""));
+    const kind = st.set === "new" ? "new questions" : "same questions";
+    fd.append("_subject", "🍰 Dessert quiz: her answers are in" + (round > 1 ? ` (round ${round}, ${kind})` : ""));
     fd.append("_template", "table");
     fd.append("_captcha", "false");
     fd.append("_url", SITE);
     qs().forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
     fd.append("Finished", st.fin || new Date().toLocaleString());
     fd.append("Quiz ID", st.id || "-");
-    fd.append("Round", String(round));
+    fd.append("Round", round > 1 ? `${round} (${kind})` : "1");
     // Retry only on a real network failure (fetch rejects before reaching the server).
     // no-cors means a slow or unreadable reply still counts as sent, so it is never sent twice.
     for (let t = 0; t < 3; t++) {
@@ -304,16 +333,19 @@ function send() {
 }
 
 const msgs = ["Analyzing flavor profile…", "Consulting the pastry chef…", "Measuring sweetness levels…", "Cross-referencing sprinkles…", "Plating your result…"];
+const msgs2 = ["Folding it neatly…", "Adding a cherry on top…", "Delivering…"];
 async function finish() {
   st.done = true;
   st.fin = new Date().toLocaleString();
   st.id = Math.random().toString(36).slice(2, 6).toUpperCase();
   save();
+  const later = (st.round || 1) > 1, list = later ? msgs2 : msgs;
+  $("#ctitle").textContent = later ? "Sending to Raj… 😌" : "Calculating your dessert…";
   show("s-calc");
   let k = 0;
   const m = $("#cmsg"), b = $("#cbar");
-  m.textContent = msgs[0];
-  const tick = setInterval(() => { k = (k + 1) % msgs.length; m.textContent = msgs[k]; }, 900);
+  m.textContent = list[0];
+  const tick = setInterval(() => { k = (k + 1) % list.length; m.textContent = list[k]; }, 900);
   b.style.width = "0%";
   requestAnimationFrame(() => requestAnimationFrame(() => { b.style.width = "94%"; }));
   await Promise.all([Promise.race([send(), wait(12000)]), wait(RM ? 1500 : 4300)]);
@@ -321,7 +353,16 @@ async function finish() {
   b.style.width = "100%";
   m.textContent = "Done.";
   await wait(450);
-  result(false);
+  if (later) showEnd(); else result(false);
+}
+
+// Ending: round 1 keeps the original lines; later rounds get the short version
+const END1 = ["I actually like talking to you.", "Also, you’re sweeter than tiramisu.", "And I really like tiramisu."];
+const END2 = ["Done. Raj now knows even more about you 😌", "Still sweeter than tiramisu.", ""];
+function showEnd() {
+  const t = (st.round || 1) > 1 ? END2 : END1;
+  [".l1", ".l2", ".l3"].forEach((c, j) => { $("#s-end " + c).textContent = t[j]; $("#s-end " + c).hidden = !t[j]; });
+  show("s-end");
 }
 
 let timers = [];
@@ -357,15 +398,22 @@ $("#qb").addEventListener("keydown", e => {
 $("#next").addEventListener("click", () => { const t = $("#ans"), v = t && t.value.trim(); if (v) answer(v); });
 $("#back").addEventListener("click", () => { if (!st.i) return; st.i--; save(); renderQ(); });
 $("#s-res").addEventListener("click", e => { if (!e.target.closest("#more")) revealAll(); });
-$("#more").addEventListener("click", () => show("s-end"));
+$("#more").addEventListener("click", showEnd);
 $("#again").addEventListener("click", () => {
-  st = {i:0, a:Array(Q.length + 1).fill(null), done:false, sent:false, round:(st.round || 1) + 1};
-  save(); show("s-q"); renderQ();
+  $("#rnd").textContent = "Round " + ((st.round || 1) + 1);
+  show("s-pick");
 });
+function startRound(set) {
+  const o = {i:0, done:false, sent:false, round:(st.round || 1) + 1, set};
+  o.a = Array(listFor(o).length).fill(null);
+  st = o; save(); show("s-q"); renderQ();
+}
+$("#pick-new").addEventListener("click", () => startRound("new"));
+$("#pick-same").addEventListener("click", () => startRound("same"));
 
 // ─── Boot: resume where she left off ───
-if (st.done) { result(true); if (!st.sent) send(); }
-else if (st.i > 0) { show("s-q"); renderQ(); }
+if (st.done) { if ((st.round || 1) > 1) showEnd(); else result(true); if (!st.sent) send(); }
+else if (st.i > 0 || (st.round || 1) > 1) { show("s-q"); renderQ(); }
 }
 </script>
 </body>
