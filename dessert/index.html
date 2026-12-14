@@ -77,10 +77,13 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .l2,.l3{font-weight:800;font-size:clamp(21px,5.6vw,25px);margin-top:18px}
 .l3{margin-top:4px}
 .sig{font:400 clamp(26px,7vw,34px)/1.2 Shrikhand,Georgia,serif;color:#ff9fb6;margin-top:28px}
+.ps{margin:44px auto 0;max-width:340px}
+.ps p{font-weight:800;font-size:19px;color:#ffc9d6;margin-bottom:16px}
 #s-end.on .ln{animation:fade .9s ease both}
 #s-end.on .ln:nth-child(2){animation-delay:.6s}
 #s-end.on .ln:nth-child(3){animation-delay:2.2s}
 #s-end.on .ln:nth-child(4){animation-delay:3.4s}
+#s-end.on .ln:nth-child(6){animation-delay:5.8s}
 #s-end.on .ln:nth-child(5){animation-delay:4.6s}
 @keyframes fade{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -141,6 +144,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
       <p class="ln l2">Also, you’re sweeter than tiramisu.</p>
       <p class="ln l3">And I really like tiramisu.</p>
       <p class="ln sig">— Raj</p>
+      <div class="ln ps"><p>P.S. Feel like revealing a little more?</p><button class="btn" id="again" type="button">Take it again 😌</button></div>
     </div>
   </section>
 </main>
@@ -176,11 +180,15 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SK = "dessert-quiz-v2";
 const SKIP = "(skipped)";
 
+// Shown only from the second round on, once she knows who is reading
+const EXTRA = {k:"Anything else for Raj", q:"Anything else you want to tell Raj?", h:"Now that you know who’s reading 😌", p:"Say anything…"};
+const qs = () => (st.round || 1) > 1 ? Q.concat(EXTRA) : Q;
+
 let st = {i:0, a:Array(Q.length).fill(null), done:false, sent:false};
 try {
   if (location.hash === "#reset") { localStorage.removeItem(SK); history.replaceState(null, "", location.pathname + location.search); }
   const s = JSON.parse(localStorage.getItem(SK) || "null");
-  if (s && Array.isArray(s.a) && s.a.length === Q.length) st = s;
+  if (s && Array.isArray(s.a) && (s.a.length === Q.length || s.a.length === Q.length + 1)) st = s;
 } catch (e) {}
 const save = () => { try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) {} };
 
@@ -242,9 +250,9 @@ function sync() {
 }
 
 function renderQ() {
-  const q = Q[st.i], v = st.a[st.i];
-  $("#qn").textContent = `Question ${st.i + 1} of ${Q.length}`;
-  $("#bar").style.width = (st.i / Q.length * 100) + "%";
+  const all = qs(), q = all[st.i], v = st.a[st.i];
+  $("#qn").textContent = `Question ${st.i + 1} of ${all.length}`;
+  $("#bar").style.width = (st.i / all.length * 100) + "%";
   $("#qq").textContent = q.q;
   $("#qh").textContent = q.h || "";
   $("#qh").hidden = !q.h;
@@ -260,7 +268,7 @@ function renderQ() {
 function answer(v) {
   st.a[st.i] = v;
   st.i++; save();
-  if (st.i >= Q.length) finish(); else renderQ();
+  if (st.i >= qs().length) finish(); else renderQ();
 }
 
 // ─── Email (FormSubmit) ───
@@ -271,13 +279,15 @@ function send() {
   sending = (async () => {
     if (!FORM) { console.warn("Dessert quiz: no form ID set, so answers were not emailed."); return false; }
     const fd = new URLSearchParams();
-    fd.append("_subject", "🍰 Dessert quiz: her answers are in");
+    const round = st.round || 1;
+    fd.append("_subject", "🍰 Dessert quiz: her answers are in" + (round > 1 ? ` (round ${round})` : ""));
     fd.append("_template", "table");
     fd.append("_captcha", "false");
     fd.append("_url", SITE);
-    Q.forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
+    qs().forEach((q, j) => fd.append(String(j + 1).padStart(2, "0") + ". " + q.k, st.a[j] == null ? "(no answer)" : st.a[j]));
     fd.append("Finished", st.fin || new Date().toLocaleString());
     fd.append("Quiz ID", st.id || "-");
+    fd.append("Round", String(round));
     // Retry only on a real network failure (fetch rejects before reaching the server).
     // no-cors means a slow or unreadable reply still counts as sent, so it is never sent twice.
     for (let t = 0; t < 3; t++) {
@@ -322,7 +332,7 @@ function revealAll() {
 }
 function result(instant) {
   show("s-res");
-  $("#cnt").textContent = st.a.filter(v => v && v !== SKIP).length;
+  $("#cnt").textContent = st.a.slice(0, Q.length).filter(v => v && v !== SKIP).length;
   const steps = [...document.querySelectorAll("#s-res .step")];
   steps.forEach(s => s.classList.remove("in"));
   $("#tname").classList.remove("x");
@@ -348,6 +358,10 @@ $("#next").addEventListener("click", () => { const t = $("#ans"), v = t && t.val
 $("#back").addEventListener("click", () => { if (!st.i) return; st.i--; save(); renderQ(); });
 $("#s-res").addEventListener("click", e => { if (!e.target.closest("#more")) revealAll(); });
 $("#more").addEventListener("click", () => show("s-end"));
+$("#again").addEventListener("click", () => {
+  st = {i:0, a:Array(Q.length + 1).fill(null), done:false, sent:false, round:(st.round || 1) + 1};
+  save(); show("s-q"); renderQ();
+});
 
 // ─── Boot: resume where she left off ───
 if (st.done) { result(true); if (!st.sent) send(); }
