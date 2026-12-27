@@ -10,6 +10,9 @@ A carrom board game you play against the computer, in the browser, with no inter
 - **Controls:** slide the striker with the bar under the board (or drag it on the board), then pull back from the striker, or from anywhere on the board, and let go to shoot. The power arrow grows and turns red as you pull harder; a straight dotted line shows the direction.
 - **Turn timer:** 15 seconds a shot, shown as a ring around your picture (can be switched off in the game menu).
 - **Feel:** board proportions, striker weight, glide and the aiming display were matched to a screen recording of Carrom Pool's practice mode, with the board's own look kept original.
+- **Physics:** sliding friction and cushion bounce are fitted to frame-by-frame tracking of pucks in that recording: mostly constant friction (a powdered board), with cushions returning about 70% of the speed driven into them. Glancing hits and cushions grip a little, so pieces spin and cut shots throw slightly. Power follows a curve, which gives finer control of soft shots.
+- **Polish:** spinning pieces, a striker trail and speed blur, puffs of board powder on hard hits, a split-second freeze on a big break, a slow-motion zoom when a game-winning puck heads for a pocket, pucks that spin as they sink and fly up to the scorer's count, trick-shot callouts (Bank shot, Double pot) and a bot that reacts with faces and one-liners.
+- **Sound:** synthesised, with no audio files: layered clacks and cushion thumps that vary in pitch and are panned to where they happen, a sliding hiss while pieces move, a flick whoosh and a pocket rattle.
 
 ## Install on your phone
 
