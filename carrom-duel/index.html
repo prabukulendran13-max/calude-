@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="d4c14100"</script>
+<script>window.APP_BUILD="f54d15ea"</script>
 <title>Carrom Duel</title>
 <meta name="claude:search" content="Carrom Duel is a carrom board game played against a computer opponent: flick a striker to pot white and black pucks and the red Queen into the corner pockets. It has Disc Pool, Carrom and Freestyle modes, three bot levels, a dark wooden board in a chunky indigo frame and loud, playful arcade styling. Similar to disc pool, carrom board and finger billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -89,7 +89,7 @@ h2{margin:0;font-size:46px;line-height:1;text-align:center}
 .tiles button.sel{transform:translateY(-3px) rotate(-2deg);box-shadow:0 8px 0 var(--line),0 0 0 3px #fff}
 .tiles button.sel::after{content:"";position:absolute;top:-10px;right:-8px;width:26px;height:26px;border-radius:50%;border:3px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='%23140c3a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
 .rule{margin:12px 2px 0;font-size:15px;color:var(--muted);line-height:1.35;min-height:40px}
-.bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.bots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .bots button{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:16px;border:3px solid var(--line);background:#3b2f9a;color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--line);text-align:left;transition:transform .15s,background .15s}
 .bots button svg{width:34px;height:34px;flex:none}
 .bots b{display:block;font-size:17px;line-height:1}
@@ -107,6 +107,20 @@ h2{margin:0;font-size:46px;line-height:1;text-align:center}
 .btn.go:hover{background:#ffe04f}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row2 .btn.go{font-size:23px;min-height:56px;margin-top:12px}
+.newdot{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--lime);border:2.5px solid var(--line);margin-left:7px;vertical-align:middle}
+.ltabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.ltabs button{min-height:44px;border-radius:14px;border:3px solid var(--line);background:#3b2f9a;color:#fff;font:400 17px "Lilita One","Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.ltabs button.sel{background:#fff;color:var(--line)}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:16px;border:3px solid var(--line);background:#3b2f9a;color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--line);font:600 14px/1.2 "Baloo 2",system-ui,sans-serif;text-align:center}
+.item b{font:400 17px "Lilita One","Baloo 2",system-ui,sans-serif}
+.item.on{background:#fff;color:var(--line)}
+.item.lock{background:#251c6e;cursor:default}
+.item.lock img,.item.lock .sw{filter:grayscale(1) brightness(.6)}
+.item img{width:58px;height:58px}
+.item .sw{display:block;width:84%;height:18px;border-radius:9px;border:2.5px solid var(--line);margin:20px 0}
+.item small{font-size:13px;color:inherit;opacity:.85}
+.unl{color:var(--lime);font-weight:700}
 .tiles4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 4px}
 .tile{background:rgba(0,0,0,.22);border:3px solid var(--line);border-radius:16px;padding:8px 10px;text-align:center}
 .tile b{display:block;font:400 30px/1.05 "Lilita One","Baloo 2",system-ui,sans-serif;color:#fff}
@@ -195,10 +209,11 @@ details li{margin-bottom:6px}
         <button data-v="easy"><span class="face" data-lv="easy"></span><span><b>Chill</b><small>Easy</small></span></button>
         <button data-v="medium"><span class="face" data-lv="medium"></span><span><b>Pro</b><small>Medium</small></span></button>
         <button data-v="hard"><span class="face" data-lv="hard"></span><span><b>Beast</b><small>Hard</small></span></button>
+        <button data-v="adaptive"><span class="face" data-lv="adaptive"></span><span><b>Rival</b><small>Adapts to you</small></span></button>
       </div>
       <div class="rec" id="recText"></div>
       <button class="btn go" id="btnPlay">Play</button>
-      <button class="btn" id="btnStats">Your stats</button>
+      <div class="row2"><button class="btn" id="btnStats">Your stats</button><button class="btn" id="btnLocker">Locker<i class="newdot" id="lockNew" hidden></i></button></div>
       <button class="btn" id="btnResume" hidden>Resume</button>
       <p class="ver" id="verText" hidden></p>
       <details>
@@ -242,11 +257,22 @@ details li{margin-bottom:6px}
     </div>
   </div>
 
+  <div class="ov" id="lockerOv" hidden>
+    <div class="panel">
+      <h2 class="out">Locker</h2>
+      <p class="tag">Win matches and pull off trick shots to unlock more.</p>
+      <div class="ltabs" id="lockTabs"><button data-t="striker">Strikers</button><button data-t="trail">Trails</button><button data-t="board">Boards</button></div>
+      <div class="items" id="lockItems"></div>
+      <button class="btn" id="btnLockerClose">Close</button>
+    </div>
+  </div>
+
   <div class="ov" id="over" hidden>
     <div class="panel over">
       <div class="badge" id="overBadge"></div>
       <h2 class="out" id="overTitle">You win!</h2>
       <p class="tag" id="overInfo"></p>
+      <p class="tag unl" id="overUnl" hidden></p>
       <div class="stats" id="overStats"></div>
       <button class="btn go" id="btnRematch">Run it back</button>
       <button class="btn" id="btnMenu2">Menu</button>
@@ -279,6 +305,7 @@ const MODES={
 const LEVELS={
   easy:{name:'Chill',xs:5,cands:10,pw:[1.15],bank:false,sbank:false,rnd:3,robust:0,nA:9,nP:.22,sloppy:.4},
   medium:{name:'Pro',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
+  adaptive:{name:'Rival',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
   hard:{name:'Beast',xs:13,cands:48,pw:[1,1.3,1.7],bank:true,sbank:true,rnd:12,robust:4,nA:1.8,nP:.05,sloppy:0}
 };
 const baseY=p=>p===0?S-BOFF:BOFF;
@@ -598,6 +625,63 @@ const record=load('record',{});
 // ---------------- your stats: every shot you take is logged on this device only, and leaves it only when you tap Copy or Share
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const stats=(()=>{const s=load('stats',null);return s&&s.v===1&&Array.isArray(s.shots)?s:{v:1,since:today(),shots:[],games:[],best:0}})();
+// Rival Bot: sets its own accuracy from your recent pot rate, then eases off or pushes to keep the match close.
+// Accuracy-to-success points measured from computer-vs-computer games (aim error in degrees, power error).
+function playerRate(){const sh=stats.shots.filter(x=>!x.to).slice(-60);return sh.length<10?.45:sh.filter(x=>x.own>0).length/sh.length}
+function adaptiveLevel(g,rate){
+  let r=rate??playerRate();
+  if(g&&rate==null){
+    if(g.mode==='free'){const d=g.scores[1]-g.scores[0];r+=d>=40?-.12:d<=-40?.1:0}
+    else{const lead=onCount(g.bodies,'w')-onCount(g.bodies,'b');r+=lead>=3?-.12:lead<=-3?.1:0}
+  }
+  r=clamp(r,.15,.78);
+  const P=[[.15,15,.3],[.27,10.5,.24],[.49,4.6,.12],[.66,1.2,.04],[.78,.7,.02]];
+  let i=0;while(i<P.length-2&&r>P[i+1][0])i++;
+  const [r0,a0,p0]=P[i],[r1,a1,p1]=P[i+1],f=clamp((r-r0)/(r1-r0),0,1);
+  return {...LEVELS.adaptive,nA:a0+(a1-a0)*f,nP:p0+(p1-p0)*f,sloppy:r<.3?.3:0,target:r};
+}
+const levelFor=g=>g.level==='adaptive'?adaptiveLevel(g):LEVELS[g.level];
+// ---------------- unlockables: striker skins, trails and boards, earned by wins and trick shots ----------------
+const SKINS={star:{name:'Star',g:'#ffd21f',sym:'star',col:'#ff8f00'},flame:{name:'Flame',g:'#ff6a1a',sym:'flame',col:'#e0201b'},diamond:{name:'Diamond',g:'#2ee6ff',sym:'diamond',col:'#1478c8'},
+  galaxy:{name:'Galaxy',g:'#8b5cff',sym:'sparkle',col:'#ffd21f'},crown:{name:'Crown',g:'#b8ff3a',sym:'crown',col:'#ffb000'},gold:{name:'Gold',g:'#ffc928',sym:'sun',col:'#9a6b00'}};
+const TRAILS={sun:{name:'Sunshine'},fire:{name:'Fire'},neon:{name:'Neon'},rainbow:{name:'Rainbow'},comet:{name:'Comet'}};
+// Every board keeps its surface dark enough for white pucks to stand out by brightness, and pockets a bright rim.
+const THEMES={
+  night:{name:'Night Walnut',frame:['#4635c8','#1f166c'],gloss:.09,studs:['#ffd21f','#ff3d7f','#2ee6ff','#b8ff3a'],surf:['#6b391c','#4b2711'],gd:'25,8,0',gl:'170,100,55',ink:'255,226,190',inkA:.42,side:['#ffd21f','#2ee6ff','#ff3d7f','#2ee6ff'],tint:['#ffe68a','#a3f4ff','#ffadcb','#a3f4ff'],ray:'255,61,127',ring:'#2ee6ff'},
+  classic:{name:'Classic Teak',frame:['#6a3a1d','#331a0b'],gloss:.05,wood:1,studs:['#d9b25a','#d9b25a','#d9b25a','#d9b25a'],surf:['#a2643a','#83502c'],gd:'60,24,6',gl:'230,170,110',ink:'30,12,4',inkA:.72,side:['#cf2f22','#cf2f22','#cf2f22','#cf2f22'],tint:['#ff9b8a','#ff9b8a','#ff9b8a','#ff9b8a'],ray:'150,40,20',ring:'#f4d58e'},
+  ocean:{name:'Deep Sea',frame:['#1677a0','#08384c'],gloss:.08,studs:['#2ee6ff','#b8ff3a','#2ee6ff','#b8ff3a'],surf:['#1f5466','#123643'],gd:'2,16,24',gl:'120,200,220',ink:'200,240,255',inkA:.4,side:['#ffd21f','#2ee6ff','#ff3d7f','#2ee6ff'],tint:['#ffe68a','#a3f4ff','#ffadcb','#a3f4ff'],ray:'46,230,255',ring:'#2ee6ff'},
+  ember:{name:'Ember',frame:['#9a2a14','#460f06'],gloss:.07,studs:['#ffd21f','#ff9a3d','#ffd21f','#ff9a3d'],surf:['#5c2b1c','#3a170e'],gd:'20,4,0',gl:'230,120,70',ink:'255,205,160',inkA:.42,side:['#ffd21f','#ff9a3d','#ff3d7f','#ff9a3d'],tint:['#ffe68a','#ffc79a','#ffadcb','#ffc79a'],ray:'255,140,60',ring:'#ff9a3d'},
+  midnight:{name:'Midnight',frame:['#2a2a55','#0c0c1c'],gloss:.08,studs:['#b8ff3a','#2ee6ff','#b8ff3a','#2ee6ff'],surf:['#1b1c33','#0e0f1f'],gd:'0,0,0',gl:'120,130,200',ink:'170,190,255',inkA:.45,side:['#b8ff3a','#2ee6ff','#b8ff3a','#2ee6ff'],tint:['#dcff9a','#a3f4ff','#dcff9a','#a3f4ff'],ray:'184,255,58',ring:'#b8ff3a'}};
+const UNLOCKS=[
+  {id:'trail-fire',name:'Fire trail',need:'Win 1 match',ok:p=>p.wins>=1},
+  {id:'trail-neon',name:'Neon trail',need:'Pot a puck off a cushion',ok:p=>p.banks>=1},
+  {id:'striker-flame',name:'Flame striker',need:'Win 3 matches',ok:p=>p.wins>=3},
+  {id:'board-ember',name:'Ember board',need:'Hit a combo of 4',ok:p=>p.best>=4},
+  {id:'board-ocean',name:'Deep Sea board',need:'Win 5 matches',ok:p=>p.wins>=5},
+  {id:'striker-diamond',name:'Diamond striker',need:'Make 5 double pots',ok:p=>p.doubles>=5},
+  {id:'trail-comet',name:'Comet trail',need:'Win a match with no fouls',ok:p=>p.clean>=1},
+  {id:'striker-galaxy',name:'Galaxy striker',need:'Win 8 matches',ok:p=>p.wins>=8},
+  {id:'striker-crown',name:'Crown striker',need:'Beat Beast Bot',ok:p=>p.beast>=1},
+  {id:'trail-rainbow',name:'Rainbow trail',need:'Win 12 matches',ok:p=>p.wins>=12},
+  {id:'board-midnight',name:'Midnight board',need:'Beat Beast Bot 3 times',ok:p=>p.beast>=3},
+  {id:'striker-gold',name:'Gold striker',need:'Win 20 matches',ok:p=>p.wins>=20}];
+const FREE={striker:['star'],trail:['sun'],board:['night','classic']};
+const owned=new Set(load('unlocks',[]));
+const isOwned=(type,id)=>FREE[type].includes(id)||owned.has(type+'-'+id);
+const equip=Object.assign({striker:'star',trail:'sun',board:'night'},load('equip',{}));
+if(!SKINS[equip.striker]||!isOwned('striker',equip.striker))equip.striker='star';
+if(!TRAILS[equip.trail]||!isOwned('trail',equip.trail))equip.trail='sun';
+if(!THEMES[equip.board]||!isOwned('board',equip.board))equip.board='night';
+function progress(){
+  const sh=stats.shots;
+  return {wins:Object.values(record).reduce((t,r)=>t+(r.w||0),0),beast:(record.hard||{}).w||0,banks:sh.filter(x=>x.bank).length,
+    doubles:sh.filter(x=>x.own>=2).length,best:stats.best||0,clean:stats.games.filter(g=>g.r==='w'&&!g.fouls).length};
+}
+function checkUnlocks(){
+  const p=progress(),fresh=UNLOCKS.filter(u=>!owned.has(u.id)&&u.ok(p));
+  if(fresh.length){fresh.forEach(u=>owned.add(u.id));store('unlocks',[...owned]);store('lockNew',1);const d=document.getElementById('lockNew');if(d)d.hidden=false}
+  return fresh;
+}
 function logShot(e){stats.shots.push(e);if(stats.shots.length>400)stats.shots.splice(0,stats.shots.length-400);store('stats',stats)}
 function logGame(e){stats.games.push(e);if(stats.games.length>100)stats.games.splice(0,stats.games.length-100);store('stats',stats)}
 let hotSave=null;
@@ -667,13 +751,13 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // ---------------- characters ----------------
-const BOTC={easy:'#2ee6ff',medium:'#ff3d7f',hard:'#ff7a1a'};
+const BOTC={easy:'#2ee6ff',medium:'#ff3d7f',hard:'#ff7a1a',adaptive:'#9b6dff'};
 function botFace(lv,mood){
   const c=BOTC[lv],L='#140c3a';
-  const eyes=lv==='easy'?`<path d="M11 21h7M22 21h7" stroke="${L}" stroke-width="3" stroke-linecap="round"/>`
+  const eyes=lv==='adaptive'?`<rect x="9.5" y="16.5" width="21" height="8" rx="4" fill="${L}"/><circle cx="15" cy="20.5" r="2" fill="#2ee6ff"/><circle cx="25" cy="20.5" r="2" fill="#2ee6ff"/>`:lv==='easy'?`<path d="M11 21h7M22 21h7" stroke="${L}" stroke-width="3" stroke-linecap="round"/>`
     :lv==='medium'?`<circle cx="14.5" cy="20.5" r="3.6" fill="${L}"/><circle cx="25.5" cy="20.5" r="3.6" fill="${L}"/><circle cx="15.7" cy="19.3" r="1.2" fill="#fff"/><circle cx="26.7" cy="19.3" r="1.2" fill="#fff"/>`
     :`<path d="M10 15.5l8 3.2M30 15.5l-8 3.2" stroke="${L}" stroke-width="3" stroke-linecap="round"/><circle cx="14.5" cy="22" r="3.3" fill="#fff" stroke="${L}" stroke-width="2"/><circle cx="25.5" cy="22" r="3.3" fill="#fff" stroke="${L}" stroke-width="2"/><circle cx="14.8" cy="22.3" r="1.5" fill="#e5261c"/><circle cx="25.2" cy="22.3" r="1.5" fill="#e5261c"/>`;
-  const mouth=lv==='easy'?`<path d="M15 28q5 3.5 10 0" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`
+  const mouth=lv==='adaptive'?`<path d="M15 28.5h10" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`:lv==='easy'?`<path d="M15 28q5 3.5 10 0" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`
     :lv==='medium'?`<rect x="14" y="26.5" width="12" height="4.6" rx="1.5" fill="#fff" stroke="${L}" stroke-width="2"/><path d="M18 26.5v4.6M22 26.5v4.6" stroke="${L}" stroke-width="1.6"/>`
     :`<path d="M13 27.5l2.8 3 2.8-3 2.8 3 2.8-3 2.8 3" fill="none" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/>`;
   const mouthM=mood==='happy'?`<path d="M12.5 26q7.5 8 15 0z" fill="#fff" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/>`:mood==='sad'?`<path d="M14.5 31q5.5-5 11 0" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`:mouth;
@@ -687,6 +771,7 @@ let faceLv=null;
 const BOT_LINES={
   easy:{botPot:['Ooh, nice one, me!','Chill vibes.','Easy peasy.'],youPot:['Whoa, smooth!','Nice shot!','Teach me that one!'],botFoul:['Oops, my bad.','Whoopsie.'],youFoul:['Happens to the best!','No worries.']},
   medium:{botPot:['Calculated.','Right on target.','Got it.'],youPot:['Not bad.','Okay, I see you.','Good angle.'],botFoul:['Recalibrating…','That was a test.'],youFoul:['Unlucky.','Careful now.']},
+  adaptive:{botPot:['Matching you.','Keeping up!','Your move.'],youPot:['Good one. Adjusting…','You are getting better.','Noted.'],botFoul:['Oops. Even now.','My bad.'],youFoul:['We all do that.','Shake it off.']},
   hard:{botPot:['Too easy.','Beast mode.','Is that all?'],youPot:['Lucky shot.','Hmph.','Enjoy it while it lasts.'],botFoul:['That never happened.','…glitch.'],youFoul:['Ha!','Thanks for that.']}};
 let lastReact=0,reactT=0;
 function botReact(ev){
@@ -703,44 +788,45 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),app=$('app'),sl0=$('slider0'),sl1=$('slider1');
 let K=1,CSS=360,bg=null,SP={};
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-function drawBoard(g){
+function drawBoard(g,th){
+  th=th||THEMES[equip.board];
   let seed=20261126;const R=()=>(seed=seed*16807%2147483647)/2147483647;
   const T=S+2*F,LINE='#140c3a';
-  // chunky lacquered frame with a sticker outline and four coloured studs
+  // chunky lacquered frame with a sticker outline and four studs
   rrect(g,-F,-F,T,T,F*.9);
-  const fg=g.createLinearGradient(0,-F,0,S+F);fg.addColorStop(0,'#4635c8');fg.addColorStop(1,'#1f166c');g.fillStyle=fg;g.fill();
+  const fg=g.createLinearGradient(0,-F,0,S+F);fg.addColorStop(0,th.frame[0]);fg.addColorStop(1,th.frame[1]);g.fillStyle=fg;g.fill();
   g.lineWidth=5;g.strokeStyle=LINE;g.stroke();
   g.save();rrect(g,-F,-F,T,T,F*.9);g.clip();
-  g.fillStyle='rgba(255,255,255,.09)';g.fillRect(-F,-F,T,F*.5);
+  if(th.wood)for(let i=0;i<70;i++){const o=-F+R()*T;g.strokeStyle=R()<.6?`rgba(20,8,2,${.1+R()*.15})`:`rgba(210,150,95,${.06+R()*.1})`;g.lineWidth=.6+R()*1.8;g.beginPath();g.moveTo(-F,o);for(let x=-F;x<=S+F;x+=20)g.lineTo(x,o+Math.sin(x*.01+i)*2);g.stroke()}
+  g.fillStyle=`rgba(255,255,255,${th.gloss})`;g.fillRect(-F,-F,T,F*.5);
   rrect(g,-F+6,-F+6,T-12,T-12,F*.72);g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=2.5;g.stroke();
   g.restore();
-  for(const [x,y,c] of [[-F/2,-F/2,'#ffd21f'],[S+F/2,-F/2,'#ff3d7f'],[-F/2,S+F/2,'#2ee6ff'],[S+F/2,S+F/2,'#b8ff3a']]){
-    g.beginPath();g.arc(x,y,F*.25,0,7);g.fillStyle=c;g.fill();g.lineWidth=3;g.strokeStyle=LINE;g.stroke();
+  [[-F/2,-F/2],[S+F/2,-F/2],[-F/2,S+F/2],[S+F/2,S+F/2]].forEach(([x,y],i)=>{
+    g.beginPath();g.arc(x,y,F*.25,0,7);g.fillStyle=th.studs[i];g.fill();g.lineWidth=3;g.strokeStyle=LINE;g.stroke();
     g.beginPath();g.arc(x-F*.07,y-F*.08,F*.07,0,7);g.fillStyle='rgba(255,255,255,.75)';g.fill();
-  }
-  // dark walnut playing surface with quiet grain: every piece is far lighter than the board
-  // (or carries a light rim), so pieces stand out by brightness alone, not by colour
+  });
+  // playing surface with quiet grain: every piece is far lighter than the board (or carries a light rim),
+  // so pieces stand out by brightness alone, not by colour
   g.save();g.beginPath();g.rect(0,0,S,S);g.clip();
-  const sg=g.createLinearGradient(0,0,S,S);sg.addColorStop(0,'#6b391c');sg.addColorStop(1,'#4b2711');g.fillStyle=sg;g.fillRect(0,0,S,S);
-  for(let i=0;i<16;i++){const y=R()*S;g.strokeStyle=`rgba(30,10,2,${.07+R()*.07})`;g.lineWidth=10+R()*24;g.beginPath();g.moveTo(0,y);for(let x=0;x<=S;x+=20)g.lineTo(x,y+Math.sin(x*.004+i)*10);g.stroke()}
+  const sg=g.createLinearGradient(0,0,S,S);sg.addColorStop(0,th.surf[0]);sg.addColorStop(1,th.surf[1]);g.fillStyle=sg;g.fillRect(0,0,S,S);
+  for(let i=0;i<16;i++){const y=R()*S;g.strokeStyle=`rgba(${th.gd},${.07+R()*.07})`;g.lineWidth=10+R()*24;g.beginPath();g.moveTo(0,y);for(let x=0;x<=S;x+=20)g.lineTo(x,y+Math.sin(x*.004+i)*10);g.stroke()}
   for(let i=0;i<150;i++){
     const y=R()*S,amp=R()*3,fq=.003+R()*.02,ph=R()*6;
-    g.strokeStyle=R()<.7?`rgba(25,8,0,${.07+R()*.1})`:`rgba(170,100,55,${.04+R()*.05})`;g.lineWidth=.5+R()*1.4;g.beginPath();
+    g.strokeStyle=R()<.7?`rgba(${th.gd},${.07+R()*.1})`:`rgba(${th.gl},${.04+R()*.05})`;g.lineWidth=.5+R()*1.4;g.beginPath();
     for(let x=0;x<=S;x+=18){const w=y+Math.sin(x*fq+ph)*amp+Math.sin(x*.002+ph)*5;x?g.lineTo(x,w):g.moveTo(x,w)}
     g.stroke();
   }
   const lg=g.createRadialGradient(S*.46,S*.38,10,S*.5,S*.5,S*.78);lg.addColorStop(0,'rgba(255,200,150,.08)');lg.addColorStop(1,'rgba(0,0,0,.2)');g.fillStyle=lg;g.fillRect(0,0,S,S);
   const edge=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const e=g.createLinearGradient(x0,y0,x1,y1);e.addColorStop(0,'rgba(0,0,0,.45)');e.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(rx,ry,rw,rh)};
   edge(0,0,0,18,0,0,S,18);edge(0,S,0,S-18,0,S-18,S,18);edge(0,0,18,0,0,0,18,S);edge(S,0,S-18,0,S-18,0,18,S);
-  // markings: soft cream lines that sit back behind the pieces; base circles in each side's colour
-  const INK='rgba(255,226,190,.42)',SIDE=['#ffd21f','#2ee6ff','#ff3d7f','#2ee6ff'],TINT=['#ffe68a','#a3f4ff','#ffadcb','#a3f4ff'];
+  // markings that sit back behind the pieces; base circles as flat striped paint so they never read as pieces
+  const INK=`rgba(${th.ink},${th.inkA})`,SIDE=th.side,TINT=th.tint;
   g.strokeStyle=INK;g.lineWidth=2.6;g.lineCap='round';g.lineJoin='round';
   for(let r=0;r<4;r++){
     g.save();g.translate(S/2,S/2);g.rotate(r*Math.PI/2);g.translate(-S/2,-S/2);
     const yc=S-BOFF,y1=yc+BGAP,y2=yc-BGAP;
     g.beginPath();g.moveTo(BMIN,y1);g.lineTo(BMAX,y1);g.moveTo(BMIN,y2);g.lineTo(BMAX,y2);g.strokeStyle=INK;g.lineWidth=2.6;g.stroke();
     for(const x of [BMIN,BMAX]){
-      // flat painted marking: light, striped, no outline or shadow, so it never reads as a piece
       g.save();g.beginPath();g.arc(x,yc,BGAP,0,7);g.fillStyle=TINT[r];g.globalAlpha=.16;g.fill();g.globalAlpha=1;g.clip();
       g.strokeStyle=TINT[r];g.lineWidth=2.4;
       for(let k=-4;k<=4;k++){g.beginPath();g.moveTo(x+k*8.5-BGAP,yc+BGAP);g.lineTo(x+k*8.5+BGAP,yc-BGAP);g.stroke()}
@@ -760,21 +846,21 @@ function drawBoard(g){
   for(let i=0;i<12;i++){
     const a0=i*Math.PI/6,a1=a0+Math.PI/12,a2=a0+Math.PI/6,r0=26,r1=112;
     g.beginPath();g.moveTo(c+Math.cos(a0)*r0,c+Math.sin(a0)*r0);g.lineTo(c+Math.cos(a1)*r1,c+Math.sin(a1)*r1);g.lineTo(c+Math.cos(a2)*r0,c+Math.sin(a2)*r0);g.closePath();
-    g.fillStyle=i%2?'rgba(255,61,127,.10)':'rgba(255,226,190,.06)';g.fill();g.lineWidth=1.4;g.strokeStyle='rgba(255,226,190,.3)';g.stroke();
+    g.fillStyle=i%2?`rgba(${th.ray},.10)`:`rgba(${th.ink},.06)`;g.fill();g.lineWidth=1.4;g.strokeStyle=`rgba(${th.ink},${th.inkA*.7})`;g.stroke();
   }
   g.beginPath();g.arc(c,c,PR*.7,0,7);g.strokeStyle=INK;g.lineWidth=2.2;g.stroke();
   g.beginPath();g.rect(0,0,S,S);g.lineWidth=5;g.strokeStyle=LINE;g.stroke();
   g.restore();
-  // pockets with a neon rim
+  // pockets with a bright rim
   for(const [px,py] of POCKETS){
-    g.beginPath();g.arc(px,py,PK+6,0,7);g.fillStyle='rgba(40,12,50,.35)';g.fill();
+    g.beginPath();g.arc(px,py,PK+6,0,7);g.fillStyle='rgba(20,6,30,.35)';g.fill();
     const hg=g.createRadialGradient(px-4,py-4,2,px,py,PK);hg.addColorStop(0,'#000');hg.addColorStop(.75,'#0b0720');hg.addColorStop(1,'#1d1240');
     g.beginPath();g.arc(px,py,PK,0,7);g.fillStyle=hg;g.fill();
-    g.save();g.beginPath();g.arc(px,py,PK-2,0,7);g.clip();g.strokeStyle='rgba(46,230,255,.1)';g.lineWidth=1;
+    g.save();g.beginPath();g.arc(px,py,PK-2,0,7);g.clip();g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1;
     for(let k=-50;k<=50;k+=7){g.beginPath();g.moveTo(px+k-50,py-50);g.lineTo(px+k+50,py+50);g.stroke();g.beginPath();g.moveTo(px+k+50,py-50);g.lineTo(px+k-50,py+50);g.stroke()}
     g.restore();
     g.beginPath();g.arc(px,py,PK+1,0,7);g.lineWidth=4;g.strokeStyle=LINE;g.stroke();
-    g.beginPath();g.arc(px,py,PK+5,0,7);g.lineWidth=4.5;g.strokeStyle='#2ee6ff';g.stroke();
+    g.beginPath();g.arc(px,py,PK+5,0,7);g.lineWidth=4.5;g.strokeStyle=th.ring;g.stroke();
   }
 }
 // Every piece reads by brightness, never by colour alone: white pucks are bright with a thick dark outline,
@@ -785,8 +871,16 @@ const PAL={
   q:{a:'#ff6b7d',b:'#d0102c',g:'#ffd21f',rim:'#ffd21f'},
   s0:{a:'#ffffff',b:'#ebe6f8',g:'#ffd21f',star:'#ff8f00',rim:'#ffffff'},
   s1:{a:'#ffffff',b:'#ebe6f8',g:'#ff3d7f',star:'#c2185b',rim:'#ffffff'}};
-function sprite(kind){
-  const r=kind[0]==='s'?SR:PR,pad=7,size=Math.ceil((r+pad)*2*K),LINE='#140c3a',p=PAL[kind],ow=Math.max(1.4,r*.07);
+const SYM={
+  star:Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,q=i%2?.2:.46;return [Math.cos(a)*q,Math.sin(a)*q]}),
+  bolt:[[.12,-.5],[-.26,.07],[-.02,.07],[-.13,.5],[.26,-.07],[.02,-.07]],
+  flame:[[0,-.56],[.18,-.26],[.32,.02],[.28,.3],[.1,.48],[-.1,.48],[-.28,.3],[-.3,.06],[-.16,.12],[-.12,-.14]],
+  diamond:[[0,-.52],[.36,0],[0,.52],[-.36,0]],
+  sparkle:Array.from({length:8},(_,i)=>{const a=i*Math.PI/4-Math.PI/2,q=i%2?.14:.56;return [Math.cos(a)*q,Math.sin(a)*q]}),
+  crown:[[-.5,.3],[-.56,-.24],[-.26,-.02],[0,-.42],[.26,-.02],[.56,-.24],[.5,.3]],
+  sun:Array.from({length:16},(_,i)=>{const a=i*Math.PI/8-Math.PI/2,q=i%2?.26:.5;return [Math.cos(a)*q,Math.sin(a)*q]})};
+function sprite(kind,skin,kk){
+  const r=kind[0]==='s'?SR:PR,pad=7,size=Math.ceil((r+pad)*2*(kk||K)),LINE='#140c3a',sk=kind==='s0'?SKINS[skin||equip.striker]||SKINS.star:null,p=sk?{...PAL.s0,g:sk.g,star:sk.col}:PAL[kind],ow=Math.max(1.4,r*.07);
   const mk=()=>{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.scale(size/((r+pad)*2),size/((r+pad)*2));x.translate(r+pad,r+pad);return [c,x]};
   const [c,x]=mk(),[fc,f]=mk(),[gc,g]=mk();
   x.beginPath();x.arc(1.3,3.4,r,0,7);x.fillStyle='rgba(0,0,0,.5)';x.fill();
@@ -802,9 +896,7 @@ function sprite(kind){
     f.beginPath();f.arc(0,0,ri*.88,0,7);f.stroke();f.beginPath();f.arc(0,0,ri*.56,0,7);f.stroke();
     // notches in the band make the spin easy to see
     f.fillStyle=LINE;for(let i=0;i<4;i++){f.save();f.rotate(i*Math.PI/2+Math.PI/4);f.fillRect(-1,-ri*.88,2,ri*.32);f.restore()}
-    f.beginPath();
-    if(kind==='s0')for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?ri*.2:ri*.46;f.lineTo(Math.cos(a)*q,Math.sin(a)*q)}
-    else [[.12,-.5],[-.26,.07],[-.02,.07],[-.13,.5],[.26,-.07],[.02,-.07]].forEach(([a,b])=>f.lineTo(a*ri,b*ri));
+    f.beginPath();SYM[sk?sk.sym:'bolt'].forEach(([a,b],i)=>i?f.lineTo(a*ri,b*ri):f.moveTo(a*ri,b*ri));
     f.closePath();f.fillStyle=p.star;f.fill();f.lineWidth=1.1;f.stroke();
   }else if(kind==='q'){
     // crown: tells the Queen apart even when red looks dark
@@ -829,7 +921,7 @@ function layout(){
   cv.width=cv.height=Math.round(CSS*dpr);
   K=cv.width/(S+2*F);
   bg=document.createElement('canvas');bg.width=bg.height=cv.width;
-  const g=bg.getContext('2d');g.setTransform(K,0,0,K,F*K,F*K);drawBoard(g);
+  const g=bg.getContext('2d');g.setTransform(K,0,0,K,F*K,F*K);drawBoard(g,THEMES[equip.board]);
   SP={w:sprite('w'),b:sprite('b'),q:sprite('q'),s0:sprite('s0'),s1:sprite('s1')};
   placeKnob();
 }
@@ -922,6 +1014,15 @@ const LIVE={
   }
 };
 let trail=[],puffs=[],hitUntil=0,ts=1;
+function trailCol(k,f,i,t){
+  switch(k){
+    case 'fire':return `rgba(255,${Math.round(50+180*f)},${Math.round(30*f)},${.6*f})`;
+    case 'neon':return `rgba(46,230,255,${.6*f})`;
+    case 'rainbow':return `hsla(${Math.round(i*26+t/4)%360},95%,62%,${.6*f})`;
+    case 'comet':return `rgba(255,255,255,${.65*f})`;
+    default:return `rgba(255,210,31,${.5*f})`;
+  }
+}
 const cam={k:0,fx:S/2,fy:S/2};
 function puff(x,y,n,str){if(RM)n=Math.min(n,2);const t0=performance.now();for(let i=0;i<n;i++){const a=Math.random()*6.28,v=25+Math.random()*90*str;puffs.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:3+Math.random()*4,t0,life:.45+Math.random()*.4,al:.22+.2*str})}}
 function flyToken(kind,p,owner,delay){
@@ -954,6 +1055,7 @@ function finishShot(){
     Object.assign(shot.log,{own:kept.length,opp:G.mode==='free'?0:pots.filter(b=>!b.on&&b.k===colorOf(1)).length,q:pots.some(b=>b.k==='q')?1:0,f:shot.foul?1:0,bank:banked?1:0,c:G.combo});
     if(!shot.foul&&G.combo>(stats.best||0))stats.best=G.combo;
     logShot(shot.log);shot.log=null;
+    const nu=checkUnlocks();if(nu.length)setTimeout(()=>toast('Unlocked: '+nu.map(u=>u.name).join(', ')+'\nEquip it in the Locker',2800),1300);
   }
   if(shot.foul){if(P===0){callout('Oops!','#ff3d7f');sfxFoul();buzz(70);botReact('youFoul')}else{callout('Bot fouled!','#ffd21f',54);botReact('botFoul')}}
   else if(G.queen.st==='covered'&&qBefore!=='covered'){callout(P===0?'Queen secured!':'Bot got the Queen',P===0?'#ffd21f':'#ff3d7f',P===0?60:48);if(P===0)sfxCheer(4)}
@@ -983,7 +1085,7 @@ function finishShot(){
 }
 function cpuTurn(){
   const ep=epoch;G.phase='cpuThink';hud();
-  const t0=performance.now(),gen=planner(G,LEVELS[G.level],Math.random);
+  const t0=performance.now(),gen=planner(G,levelFor(G),Math.random);
   const pump=()=>{
     if(ep!==epoch)return;
     if(paused){setTimeout(pump,120);return}
@@ -1006,6 +1108,7 @@ function gameOver(){
   $('overInfo').textContent=(w===0?pick(['Absolute legend.','Too clean.',`${nm} never stood a chance.`]):w===1?pick(['So close. Run it back?','Shake it off and go again.','It got lucky. Rematch?']):'Dead even.')+sc+` You're ${r.w}–${r.l} vs ${nm}.`;
   const st=G.stats,row=(n,a,b)=>`<span>${n}</span><span class="v y">${a}</span><span class="v o">${b}</span>`;
   $('overStats').innerHTML=`<span></span><span class="h">You</span><span class="h">Bot</span>`+row('Pucks potted',st[0].pots,st[1].pots)+row('Shots',st[0].shots,st[1].shots)+row('Fouls',st[0].fouls,st[1].fouls);
+  const nu=checkUnlocks();$('overUnl').hidden=!nu.length;$('overUnl').textContent=nu.length?'Unlocked: '+nu.map(u=>u.name).join(', ')+'. Equip it in the Locker.':'';
   $('over').hidden=false;
   if(w===0){confetti();sfxWin();buzz([30,40,30,40,90])}else if(w===1)sfxLose();
 }
@@ -1179,7 +1282,7 @@ function frame(t){
   if(G&&G.phase!=='moving'&&cam.k>0){cam.k=Math.max(0,cam.k-dt*5)}
   let sum=0;if(G&&!paused&&G.phase==='moving')for(const b of G.bodies)if(b.on)sum+=Math.hypot(b.vx,b.vy);
   slideLevel(sum);
-  if(G&&G.phase==='moving'){const s=G.bodies.find(b=>b.k==='s'&&b.on);if(s&&(s.vx||s.vy)){trail.push(s.x,s.y);if(trail.length>28)trail.splice(0,2)}else if(trail.length)trail.splice(0,2)}
+  if(G&&G.phase==='moving'){const s=G.bodies.find(b=>b.k==='s'&&b.on);if(s&&(s.vx||s.vy)){trail.push(s.x,s.y);if(trail.length>(s.p===0&&equip.trail==='comet'?50:28))trail.splice(0,2)}else if(trail.length)trail.splice(0,2)}
   else if(trail.length)trail.splice(0,2);
   if(G)setClock();
   draw(t);
@@ -1212,9 +1315,9 @@ function draw(t){
   puffs=puffs.filter(q=>{const e=(t-q.t0)/1000/q.life;if(e>=1)return false;const k=(t-q.t0)/1000;
     ctx.globalAlpha=q.al*(1-e);ctx.fillStyle='#fff3e2';ctx.beginPath();ctx.arc(q.x+q.vx*k,q.y+q.vy*k,q.r*(1+e*2.2),0,7);ctx.fill();ctx.globalAlpha=1;return true});
   if(trail.length>=4){
-    const col=(G.bodies.find(b=>b.k==='s')||{p:G.turn}).p?'255,61,127':'255,210,31',n=trail.length/2;
+    const bot=(G.bodies.find(b=>b.k==='s')||{p:G.turn}).p,tk=bot?'':equip.trail,n=trail.length/2;
     ctx.lineCap='round';
-    for(let i=1;i<n;i++){const f=i/n;ctx.strokeStyle=`rgba(${col},${.5*f})`;ctx.lineWidth=SR*1.5*f;ctx.beginPath();ctx.moveTo(trail[i*2-2],trail[i*2-1]);ctx.lineTo(trail[i*2],trail[i*2+1]);ctx.stroke()}
+    for(let i=1;i<n;i++){const f=i/n;ctx.strokeStyle=bot?`rgba(255,61,127,${.5*f})`:trailCol(tk,f,i,t);ctx.lineWidth=SR*(tk==='comet'?.9:1.5)*f;ctx.beginPath();ctx.moveTo(trail[i*2-2],trail[i*2-1]);ctx.lineTo(trail[i*2],trail[i*2+1]);ctx.stroke()}
   }
   for(const b of G.bodies){
     if(!b.on)continue;let sc=1;
@@ -1340,7 +1443,7 @@ function renderStats(){
   const kinds=[['Straight shots',x=>x.cut!=null&&x.cut<15],['Angled cuts (15–40°)',x=>x.cut!=null&&x.cut>=15&&x.cut<40],['Thin cuts (40°+)',x=>x.cut!=null&&x.cut>=40],['Off a cushion first',x=>x.bk]];
   const rows=kinds.map(([name,fn])=>{const a=sh.filter(fn),m=a.filter(x=>x.own>0).length,r=a.length?m/a.length:0;return `<div class="srow"><span>${name}</span><div class="bar"><i style="width:${Math.round(r*100)}%"></i></div><em>${m}/${a.length}</em></div>`}).join('');
   const side={left:0,middle:0,right:0};sh.forEach(x=>{side[x.x<300?'left':x.x>440?'right':'middle']++});
-  const lv=['easy','medium','hard'].map(k=>{const r=record[k]||{w:0,l:0,d:0};return `${LEVELS[k].name} Bot <b>${r.w}–${r.l}</b>${r.d?` (${r.d} drawn)`:''}`}).join(' · ');
+  const lv=['easy','medium','hard','adaptive'].map(k=>{const r=record[k]||{w:0,l:0,d:0};return `${LEVELS[k].name} Bot <b>${r.w}–${r.l}</b>${r.d?` (${r.d} drawn)`:''}`}).join(' · ');
   const mc={};stats.games.forEach(g=>{mc[g.m]=(mc[g.m]||0)+1});const fav=Object.keys(mc).sort((a,b)=>mc[b]-mc[a])[0];
   $('statsBody').innerHTML=`<div class="tiles4"><div class="tile"><b>${n}</b><span>shots taken</span></div><div class="tile"><b>${n?pc(made.length/n):'–'}</b><span>shots that potted</span></div><div class="tile"><b>${stats.best||0}</b><span>best combo</span></div><div class="tile"><b>${fouls}</b><span>fouls${timeouts?`, ${timeouts} timed out`:''}</span></div></div>
     <div class="sh out">Shot types</div>${rows}
@@ -1350,11 +1453,33 @@ function renderStats(){
     <p class="sline">Double pots <b>${sh.filter(x=>x.own>=2).length}</b>, pucks potted off a cushion <b>${sh.filter(x=>x.bank).length}</b>.</p>
     <div class="sh out">Matches</div>
     <p class="sline">${lv}</p>
+    <p class="sline">Rival Bot is playing at about <b>${pc(adaptiveLevel(null).target)}</b> of shots right now, to match you.</p>
     <p class="sline">${stats.games.length?`${stats.games.length} tracked${fav?`, mostly ${MODES[fav].name}`:''}.`:'No finished matches tracked yet.'}</p>`;
   $('btnShareStats').hidden=!navigator.share;$('btnShareStats').parentElement.style.gridTemplateColumns=navigator.share?'':'1fr';$('statsMsg').textContent='';$('statsJson').hidden=true;resetArm=0;$('btnStatsReset').textContent='Reset stats';
 }
 const statsText=()=>JSON.stringify({app:'Carrom Duel',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats});
-let resetArm=0;
+let resetArm=0,lockTab='striker';const PV={};
+const SWATCH={sun:'linear-gradient(90deg,rgba(255,210,31,0),#ffd21f)',fire:'linear-gradient(90deg,rgba(255,50,0,0),#ff3200,#ffe680)',neon:'linear-gradient(90deg,rgba(46,230,255,0),#2ee6ff)',rainbow:'linear-gradient(90deg,#ff3d7f,#ffd21f,#b8ff3a,#2ee6ff,#8b5cff)',comet:'linear-gradient(90deg,rgba(255,255,255,0),#fff)'};
+function previewStriker(id){if(PV['s'+id])return PV['s'+id];const sp=sprite('s0',id,58/((SR+7)*2)),c=document.createElement('canvas');c.width=c.height=sp.c.width;const x=c.getContext('2d');x.drawImage(sp.c,0,0);x.drawImage(sp.f,0,0);x.drawImage(sp.g,0,0);return PV['s'+id]=c.toDataURL()}
+function previewBoard(id){if(PV['b'+id])return PV['b'+id];const c=document.createElement('canvas');c.width=c.height=168;const g=c.getContext('2d'),k=168/(S+2*F);g.setTransform(k,0,0,k,F*k,F*k);drawBoard(g,THEMES[id]);return PV['b'+id]=c.toDataURL()}
+function renderLocker(){
+  for(const b of $('lockTabs').children)b.classList.toggle('sel',b.dataset.t===lockTab);
+  const names=lockTab==='striker'?SKINS:lockTab==='trail'?TRAILS:THEMES;
+  $('lockItems').innerHTML=Object.keys(names).map(id=>{
+    const own=isOwned(lockTab,id),on=equip[lockTab]===id,u=UNLOCKS.find(u=>u.id===lockTab+'-'+id);
+    const pv=lockTab==='striker'?`<img alt="" src="${previewStriker(id)}">`:lockTab==='board'?`<img alt="" src="${previewBoard(id)}" style="width:84px;height:84px;border-radius:10px">`:`<span class="sw" style="background:${SWATCH[id]}"></span>`;
+    return `<button class="item${on?' on':''}${own?'':' lock'}" data-id="${id}"${own?'':' aria-disabled="true"'}>${pv}<b>${names[id].name}</b><small>${on?'Equipped':own?'Tap to use':'Locked: '+u.need}</small></button>`;
+  }).join('');
+}
+$('btnLocker').addEventListener('click',()=>{store('lockNew',null);$('lockNew').hidden=true;renderLocker();$('lockerOv').hidden=false});
+$('btnLockerClose').addEventListener('click',()=>{$('lockerOv').hidden=true});
+$('lockTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lockTab=b.dataset.t;renderLocker()});
+$('lockItems').addEventListener('click',e=>{
+  const b=e.target.closest('.item');if(!b||!isOwned(lockTab,b.dataset.id))return;
+  equip[lockTab]=b.dataset.id;store('equip',equip);
+  if(lockTab==='striker')SP.s0=sprite('s0');if(lockTab==='board')layout();
+  renderLocker();
+});
 $('btnStats').addEventListener('click',()=>{renderStats();$('statsOv').hidden=false});
 $('btnStatsClose').addEventListener('click',()=>{$('statsOv').hidden=true});
 $('btnCopyStats').addEventListener('click',async()=>{
@@ -1413,7 +1538,8 @@ window.__duel={
   selfPlay(mode='disc',la='medium',lb='medium',max=400){
     const g=freshG(mode,la,0);let shots=0,fouls=0,planMs=0,trials=0;const n=[0,0],ok=[0,0];const t0=performance.now();
     while(g.winner===null&&shots<max){
-      const t1=performance.now(),gen=planner(g,LEVELS[g.turn?lb:la],Math.random);let r;
+      const lvl=v=>typeof v==='object'?v:v==='adaptive'?adaptiveLevel(g):LEVELS[v];
+    const t1=performance.now(),gen=planner(g,lvl(g.turn?lb:la),Math.random);let r;
       while(!(r=gen.next()).done)trials++;
       planMs+=performance.now()-t1;
       const s=makeStriker(r.value.x,baseY(g.turn),r.value.a,r.value.pw,g.turn);
@@ -1429,6 +1555,9 @@ window.__duel={
   striker:()=>({x:ST.x,y:ST.y}),
   camK:()=>cam.k,
   stats:()=>stats,
+  adaptiveAt:r=>adaptiveLevel(null,r),
+  unlocks:()=>({owned:[...owned],equip:{...equip},progress:progress()}),
+  checkUnlocks:()=>checkUnlocks().map(u=>u.id),
   audio:()=>AC?{state:AC.state,slide:SL?+SL.gain.value.toFixed(4):null}:null,
   slideTest(v0){const b={id:0,k:'b',x:60,y:S/2,vx:v0,vy:0,w:0,r:PR,m:MP,on:true},B=[b],out=[],ev={pot(){}};
     for(let i=0;i<3000&&(b.vx||b.vy);i++){if(i%25===0)out.push(Math.round(Math.hypot(b.vx,b.vy)));step(B,ev)}return {speeds:out,dist:Math.round(b.x-60)}},
@@ -1442,6 +1571,7 @@ window.__duel={
 // ---------------- boot ----------------
 function boot(data){
   document.querySelectorAll('#segLevel .face').forEach(el=>{el.innerHTML=botFace(el.dataset.lv)});
+  checkUnlocks();$('lockNew').hidden=!load('lockNew',null);
   $('flyers').innerHTML=[['4%','3%',puckSvg('#fff','rgba(20,12,58,.25)'),-14,40],['84%','2%',puckSvg('#2b2744','rgba(255,255,255,.3)'),12,38],['10%','11%',puckSvg('#ff2e4d','#ffd21f'),8,28],['82%','11.5%',puckSvg('#fff','#ffd21f'),-6,32]]
     .map(([l,t,svg,r,z])=>svg.replace('<svg ',`<svg style="left:${l};top:${t};width:${z}px;height:${z}px;transform:rotate(${r}deg)" `)).join('');
   try{document.fonts&&document.fonts.load('40px "Lilita One"')}catch(e){}
