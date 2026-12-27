@@ -1,37 +1,39 @@
-# Carrom Duel
+# Pocket Club
 
-A carrom board game you play against the computer, in the browser, with no internet needed.
+Carrom and 8-Ball pool against computer opponents, in the browser or installed as an app. It needs no account and plays with no connection once it has loaded.
 
-- **Install it as an app:** it's an installable web app (PWA) with its own icon. It opens full screen and works with no connection once installed (see below).
-- **Modes:** Disc Pool (race to pot your 9 pucks), Carrom (the Queen must be potted and covered before your last puck), Freestyle (points: white 20, black 10, Queen 50, first to 120).
-- **8-Ball pool:** pick 8-Ball at the top of the menu and turn your phone sideways. A full rack on a long table, with rolling numbered balls, solids and stripes, fouls with ball in hand, and calling a pocket for the 8. Aim by dragging on the table or tapping where to aim, fine-tune with the wheel on the right, add spin (follow, draw or side) from the white ball button, and pull the power bar on the left down and let go to shoot. The physics models sliding and rolling, spin, cushions and pocket jaws. The same four bots play it, with their own 8-Ball record and stats. Carrom asks you to turn the phone upright and pauses while it's sideways.
-- **The bot:** Chill Bot (easy), Pro Bot (medium) or Beast Bot (hard). It plans each shot by simulating candidate shots with the same physics the board uses, then adds aiming error to match its level.
-- **Look and feel:** a warm, realistic carrom table: a wooden room, a real-wood board (Classic Teak) in a wooden frame with brass studs, wood and leather menus with gold for you and red for the bot, plus combo callouts, pocket bursts, screen shake, confetti and vibration on Android. Other boards (Night Walnut, Deep Sea, Ember, Midnight) are in the Locker.
-- **Rival Bot and unlockables:** Rival Bot matches your recent pot rate and keeps games close. Striker skins, trails and boards unlock from wins and trick shots and are equipped in the Locker. Your stats (kept on the device) are on the menu.
-- **Easy to see, including with colour blindness:** pieces stand out from the board by brightness, not colour. White pucks are 8–11:1 against the board, black pucks carry a bright rim, the Queen has a gold rim and a crown, strikers a white rim and a symbol, and pockets a bright ring. Checked under protanopia, deuteranopia, tritanopia and greyscale simulations.
-- **Controls:** slide the striker with the bar under the board (or drag it on the board), then pull back from the striker, or from anywhere on the board, and let go to shoot. The power arrow grows and turns red as you pull harder; a straight dotted line shows the direction.
-- **Turn timer:** 15 seconds a shot, shown as a ring around your picture (can be switched off in the game menu).
-- **Feel:** board proportions, striker weight, glide and the aiming display were matched to a screen recording of Carrom Pool's practice mode, with the board's own look kept original.
-- **Physics:** sliding friction and cushion bounce are fitted to frame-by-frame tracking of pucks in that recording: mostly constant friction (a powdered board), with cushions returning about 70% of the speed driven into them. Glancing hits and cushions grip a little, so pieces spin and cut shots throw slightly. Power follows a curve, which gives finer control of soft shots.
-- **Polish:** spinning pieces, a striker trail and speed blur, puffs of board powder on hard hits, a split-second freeze on a big break, pucks that spin as they sink and fly up to the scorer's count, trick-shot callouts (Bank shot, Double pot) and a bot that reacts with faces and one-liners.
-- **Sound:** synthesised, with no audio files: layered clacks and cushion thumps that vary in pitch and are panned to where they happen, a sliding hiss while pieces move, a flick whoosh and a pocket rattle.
+## What's in it
+
+Carrom has three rule sets. Disc Pool is a race to pot your nine pucks. In Carrom the queen has to be potted and covered before your last puck goes in. Freestyle scores white 20, black 10 and the queen 50, first to 120. 8-Ball is played on a long table with the phone sideways: solids and stripes, ball in hand after a foul, and a called pocket for the 8.
+
+There are four bots. Chill Bot is easy, Pro Bot medium, Beast Bot hard, and Rival Bot changes its level to match your recent pot rate. Each one plans its shot by simulating candidates with the same physics as the board, then adds aiming error for its level.
+
+The app opens on the Play screen, with a tab bar for Play, Locker, Ledger and Settings. The Locker holds strikers, carrom boards, cues and pool tables, unlocked by playing; none of them change how a piece plays. The Ledger keeps your record against each bot, recent games and shot statistics, all on the device.
+
+## Look
+
+The brand is Pocket Club in a members' club style: club green, cream and brass, Rozha One for headings and Hind for text. Both fonts are bundled. The brand book is a separate design-system artifact on claude.ai.
+
+Pieces stand out from the board by brightness and by a mark or outline, never by colour alone. White pucks are at least 3:1 against every board, dark pieces and the queen carry light rims, and every pool ball has its number, with a white band on the stripes.
 
 ## Install on your phone
 
-The app needs to be served from a web address once, so your phone can install it.
+The app is served from GitHub Pages at `https://prabukulendran13-max.github.io/calude-/`, built from the `claude/blissful-cray-r0hfuo` branch.
 
-1. **Turn on GitHub Pages:** in this repository's settings, under **Pages**, choose **Deploy from a branch**, pick `claude/blissful-cray-r0hfuo` and the `/ (root)` folder, then save. GitHub Pages on a private repository needs a paid GitHub plan; on the free plan, make the repository public first (**Settings → General → Change visibility**).
-2. **Open the address on your phone:** after a minute or two it is live at `https://prabukulendran13-max.github.io/calude-/`.
-3. **Add it to your home screen:**
-   - iPhone: in **Safari**, tap **Share → Add to Home Screen**.
-   - Android: in **Chrome**, tap **⋮ → Install app**.
+1. Open that address on the phone.
+2. iPhone: in Safari, tap Share, then Add to Home Screen. Android: in Chrome, open the menu and tap Install app.
 
-After that it opens from its icon, full screen, with or without a connection. When you're online it always opens the newest version, and if an update lands while it's open it refreshes itself (between games) or offers a button (mid-match, which then carries on). The menu shows the version number.
+It then opens from its icon, full screen, with or without a connection. When you're online it loads the newest version, and an update that lands mid-match waits behind a button until you tap it. The version number is at the bottom of Settings.
+
+If you added the app to an iPhone home screen before the rename, its icon keeps the old name until you remove it and add it again.
 
 ## Files
 
-- `carrom-duel/game.html`: the game source (the page body, as published on claude.ai).
+- `carrom-duel/game.html`: the game source. Edit this one.
 - `carrom-duel/build.py`: builds the app. Run `python3 carrom-duel/build.py` after editing `game.html`.
-- `carrom-duel/index.html`, `carrom-duel/sw.js`: generated app page and offline worker. Don't edit these by hand.
-- `carrom-duel/manifest.webmanifest`, `carrom-duel/app/`: app name, icons and the bundled Lilita One and Baloo 2 fonts (SIL Open Font License, see `app/OFL-*.txt`).
-- `index.html`, `.nojekyll`: send the site's root address to the game, for GitHub Pages.
+- `carrom-duel/index.html`, `carrom-duel/sw.js`: the built page and offline worker. Don't edit them by hand.
+- `carrom-duel/manifest.webmanifest`, `carrom-duel/app/`: app name, icons and the bundled Rozha One and Hind fonts (SIL Open Font License, see `app/OFL-*.txt`).
+- `carrom-duel/AI-TELLS.md`, `carrom-duel/tools/check_tells.py`: the list of AI writing and design tells checked on every change, and a script that flags the mechanical ones.
+- `index.html`, `.nojekyll`: send the site's root address to the game.
+
+The folder keeps its old name, `carrom-duel`, so the address and saved records on installed phones don't change.
