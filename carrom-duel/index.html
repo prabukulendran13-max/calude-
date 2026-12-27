@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="701f198c"</script>
+<script>window.APP_BUILD="a5b2dfcb"</script>
 <title>Carrom Duel</title>
 <meta name="claude:search" content="Carrom Duel is a carrom board game played against a computer opponent: flick a striker to pot white and black pucks and the red Queen into the corner pockets. It also has an 8-Ball pool game on a sideways table. It has Disc Pool, Carrom and Freestyle modes, three bot levels, a dark wooden board in a wooden frame and a warm, realistic wooden look. Similar to disc pool, carrom board and finger billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -60,7 +60,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .icon:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
 .icon svg{width:26px;height:26px}
 .stage{position:relative;width:var(--w);height:var(--w);flex:none}
-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+textarea{-webkit-user-select:text;user-select:text}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;-webkit-user-drag:none}
 .toast{position:absolute;left:50%;top:55%;transform:translate(-50%,-10px) rotate(-2deg) scale(.9);width:max-content;max-width:86%;padding:8px 18px 7px;border-radius:16px;background:#fff;color:var(--line);border:3px solid var(--line);box-shadow:0 5px 0 var(--line);font-size:19px;line-height:1.15;text-align:center;white-space:pre-line;text-wrap:balance;opacity:0;pointer-events:none;transition:opacity .15s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 .toast.show{opacity:1;transform:translate(-50%,0) rotate(-2deg) scale(1)}
 .slider{--acc:var(--you);position:relative;height:48px;touch-action:none;cursor:ew-resize}
@@ -1109,7 +1111,6 @@ function decisiveKinds(){
 const LIVE={
   pot(b,p){shot.pots.push(b);b.pk=p;if(b.k==='s')shot.foul=true;const now=performance.now();
     anims.push({sp:b.k==='s'?SP['s'+b.p]:SP[b.k],x:b.x,y:b.y,px:POCKETS[p][0],py:POCKETS[p][1],rot:b.rot||0,w:(b.w||0)+(Math.random()<.5?-9:9),t0:now});sfxPot(b.x);
-    if(shot.dk.includes(b.k)&&b.k!=='s'){shot.drama=now+520;cam.fx=POCKETS[p][0];cam.fy=POCKETS[p][1]}
     flash[p]=now;burst(POCKETS[p][0],POCKETS[p][1],b.k==='w'?['#fff','#2ee6ff','#f4b42a']:b.k==='b'?['#2b2744','#e0473c','#2ee6ff']:b.k==='q'?['#ff2e4d','#f4b42a','#fff']:['#e0473c','#1c0f07'],18);
     if(b.k!=='s'){shake(150);buzz(18)}},
   hit(v,kind,x,y,a,b){
@@ -1379,14 +1380,6 @@ function frame(t){
     }
     if(G.phase==='return'&&glide&&t-glide.t0>=glide.d){sfxHit(420,'piece',ST.x,true);beginPhase()}
     if(G.phase==='moving'){
-      // slow motion while a game-winning piece is heading into a pocket (and for a moment after it drops)
-      let want=t<shot.drama?1:0;
-      if(!want&&shot.dk.length&&!RM)for(const b of G.bodies){
-        if(!b.on||!shot.dk.includes(b.k))continue;const sp=Math.hypot(b.vx,b.vy);if(sp<60)continue;
-        for(const [px,py] of POCKETS){const dx=px-b.x,dy=py-b.y,d=Math.hypot(dx,dy);if(d<PK+110&&(b.vx*dx+b.vy*dy)/(d*sp)>.75){want=1;cam.fx=px;cam.fy=py;break}}
-        if(want)break;
-      }
-      cam.k+=(want-cam.k)*Math.min(1,dt*(want?9:5));ts=1-.7*cam.k;
       if(t>=hitUntil){acc+=dt*ts;let n=0;while(acc>=DT&&n<60){step(G.bodies,LIVE);acc-=DT;n++;shot.steps++}}
       if(!moving(G.bodies)||shot.steps>4500){G.bodies.forEach(b=>{b.vx=b.vy=0});G.phase='settle';const ep=epoch;setTimeout(()=>{if(ep===epoch)finishShot()},380)}
     }else if(G.phase==='cpuMove'&&cpu){
@@ -1477,12 +1470,6 @@ function draw(t){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   floats=floats.filter(f=>{const e=(t-f.t0)/1000;if(e>=1)return false;ctx.save();ctx.globalAlpha=1-e*e;ctx.font='34px "Lilita One","Baloo 2",system-ui,sans-serif';
     const fx=clamp(f.x,44,S-44),fy=clamp(f.y,44,S-44)-e*44;ctx.lineWidth=9;ctx.strokeStyle='#1c0f07';ctx.strokeText(f.t,fx,fy);ctx.fillStyle=f.c;ctx.fillText(f.t,fx,fy);ctx.restore();return true});
-  if(cam.k>.01){
-    ctx.setTransform(1,0,0,1,0,0);
-    const vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.width*.25,cv.width/2,cv.height/2,cv.width*.75);
-    vg.addColorStop(0,'rgba(18,8,2,0)');vg.addColorStop(1,`rgba(18,8,2,${.5*cam.k})`);ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
-    ctx.setTransform(K*z,0,0,K*z,z*F*K+(1-z)*pcx+ox,z*F*K+(1-z)*pcy+oy);
-  }
   calls=calls.filter(c=>{const e=(t-c.t0)/1000;if(e>=1.35)return false;
     const sc=RM?1:e<.24?Math.max(.01,easeBack(e/.24)):1,al=e>1.05?1-(e-1.05)/.3:1;
     ctx.save();ctx.globalAlpha=al;ctx.translate(S/2,S*.3-(e>1.05?(e-1.05)*50:0));ctx.rotate(-.06);ctx.scale(sc,sc);
@@ -2352,6 +2339,12 @@ window.__pool={
   }
 };
 
+// The iPhone shows a magnifier, text selection or a callout when a finger rests on the screen.
+// Cancelling the touch itself on the play surfaces stops that; the game reads pointer events, which still arrive.
+{const noHold=e=>{if(e.cancelable)e.preventDefault()};
+  for(const el of [cv,pcv,sl0,$('pbar'),$('pwheel'),$('pspinball')])if(el){el.addEventListener('touchstart',noHold,{passive:false});el.addEventListener('touchmove',noHold,{passive:false})}
+  document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('textarea'))return;e.preventDefault()});
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('textarea'))return;e.preventDefault()});}
 // ---------------- boot ----------------
 function boot(data){
   document.querySelectorAll('#segLevel .face').forEach(el=>{el.innerHTML=botFace(el.dataset.lv)});
