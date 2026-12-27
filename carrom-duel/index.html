@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="73832ccf"</script>
+<script>window.APP_BUILD="d4c14100"</script>
 <title>Carrom Duel</title>
 <meta name="claude:search" content="Carrom Duel is a carrom board game played against a computer opponent: flick a striker to pot white and black pucks and the red Queen into the corner pockets. It has Disc Pool, Carrom and Freestyle modes, three bot levels, a dark wooden board in a chunky indigo frame and loud, playful arcade styling. Similar to disc pool, carrom board and finger billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -106,6 +106,20 @@ h2{margin:0;font-size:46px;line-height:1;text-align:center}
 .btn.go{background:var(--you);color:var(--line);text-shadow:none;font-size:32px;min-height:70px;margin-top:16px}
 .btn.go:hover{background:#ffe04f}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 .btn.go{font-size:23px;min-height:56px;margin-top:12px}
+.tiles4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+.tile{background:rgba(0,0,0,.22);border:3px solid var(--line);border-radius:16px;padding:8px 10px;text-align:center}
+.tile b{display:block;font:400 30px/1.05 "Lilita One","Baloo 2",system-ui,sans-serif;color:#fff}
+.tile span{font-size:14px;color:var(--muted)}
+.sh{font:400 18px "Lilita One","Baloo 2",system-ui,sans-serif;margin:16px 2px 6px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 92px 56px;gap:8px;align-items:center;font-size:15px;margin:5px 0}
+.bar{height:14px;border-radius:7px;background:rgba(0,0,0,.3);border:2px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lime)}
+.srow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.sline{font-size:15px;color:var(--muted);margin:4px 2px}
+.sline b{color:#fff}
+.linkbtn{display:block;margin:12px auto 0;background:none;border:0;color:var(--muted);font:600 15px "Baloo 2",system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}
+#statsJson{width:100%;height:120px;margin-top:10px;font:13px ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);padding:8px}
 .btn:focus-visible,.tiles button:focus-visible,.bots button:focus-visible,.icon:focus-visible,.tg:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 details{margin-top:16px;background:rgba(0,0,0,.18);border-radius:16px;padding:10px 14px}
 summary{cursor:pointer;font-size:18px}
@@ -184,6 +198,7 @@ details li{margin-bottom:6px}
       </div>
       <div class="rec" id="recText"></div>
       <button class="btn go" id="btnPlay">Play</button>
+      <button class="btn" id="btnStats">Your stats</button>
       <button class="btn" id="btnResume" hidden>Resume</button>
       <p class="ver" id="verText" hidden></p>
       <details>
@@ -211,6 +226,19 @@ details li{margin-bottom:6px}
       </div>
       <button class="btn go" id="btnBack">Resume</button>
       <div class="row2"><button class="btn" id="btnRestart">Restart</button><button class="btn" id="btnMenu">Menu</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="statsOv" hidden>
+    <div class="panel">
+      <h2 class="out">Your stats</h2>
+      <p class="tag" id="statsSince"></p>
+      <div id="statsBody"></div>
+      <div class="row2"><button class="btn go" id="btnCopyStats">Copy stats</button><button class="btn" id="btnShareStats">Share</button></div>
+      <p class="tag" id="statsMsg"></p>
+      <textarea id="statsJson" readonly hidden aria-label="Your stats as text"></textarea>
+      <button class="btn" id="btnStatsClose">Close</button>
+      <button class="linkbtn" id="btnStatsReset">Reset stats</button>
     </div>
   </div>
 
@@ -567,6 +595,11 @@ const settings=Object.assign({sound:true,guide:true,deflect:false,timer:true,mod
 if(!MODES[settings.mode])settings.mode='disc';
 if(!LEVELS[settings.level])settings.level='medium';
 const record=load('record',{});
+// ---------------- your stats: every shot you take is logged on this device only, and leaves it only when you tap Copy or Share
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const stats=(()=>{const s=load('stats',null);return s&&s.v===1&&Array.isArray(s.shots)?s:{v:1,since:today(),shots:[],games:[],best:0}})();
+function logShot(e){stats.shots.push(e);if(stats.shots.length>400)stats.shots.splice(0,stats.shots.length-400);store('stats',stats)}
+function logGame(e){stats.games.push(e);if(stats.games.length>100)stats.games.splice(0,stats.games.length-100);store('stats',stats)}
 let hotSave=null;
 
 // ---------------- sound (synthesised, no files) ----------------
@@ -818,7 +851,7 @@ function fromSave(s){
   return g;
 }
 function saveNow(){const s=serial();hotSave=s;store('save',s)}
-function newGame(mode,level,first){epoch++;G=freshG(mode,level,first);beginGame()}
+function newGame(mode,level,first){epoch++;G=freshG(mode,level,first);G.t0=Date.now();beginGame()}
 function beginGame(){
   anims=[];floats=[];parts=[];puffs=[];trail=[];cam.k=0;aim=drag=cpu=shot=glide=null;paused=false;$('bubble').hidden=true;
   settings.mode=G.mode;settings.level=G.level;store('settings',settings);
@@ -855,6 +888,7 @@ function shoot(x,a,pw){
   G.bodies.forEach(b=>{b.cush=0});
   G.bodies.push(makeStriker(x,baseY(P),a,pw,P));
   G.phase='moving';shot={pots:[],foul:false,steps:0,t0:performance.now(),dk:decisiveKinds(),hs:false,drama:0};acc=0;G.stats[P].shots++;G.sx[P]=x;
+  if(P===0){shot.aim=a;shot.sCush=0;shot.log={d:today(),m:G.mode,l:G.level,pw:+pw.toFixed(2),x:Math.round(x),ang:Math.round(a*180/Math.PI),t:+Math.max(0,TURN-G.tl).toFixed(1),h:'',cut:null,bk:0}}
   trail=[];sfxFlick(pw,x);puff(x-Math.cos(a)*SR,baseY(P)-Math.sin(a)*SR,3,.6);hud();placeKnob();
 }
 // pieces whose pot would win the game right now: the camera slows down and leans in when one heads for a pocket
@@ -872,6 +906,15 @@ const LIVE={
     flash[p]=now;burst(POCKETS[p][0],POCKETS[p][1],b.k==='w'?['#fff','#2ee6ff','#ffd21f']:b.k==='b'?['#2b2744','#ff3d7f','#2ee6ff']:b.k==='q'?['#ff2e4d','#ffd21f','#fff']:['#ff3d7f','#140c3a'],18);
     if(b.k!=='s'){shake(150);buzz(18)}},
   hit(v,kind,x,y,a,b){
+    // for your stats: what the striker hit first, how thin the cut was, and whether it came off a cushion first
+    const L=shot.log;
+    if(L&&!L.h){
+      if(kind==='wall'&&a&&a.k==='s')shot.sCush++;
+      else if(kind==='piece'&&((a&&a.k==='s')||(b&&b.k==='s'))){
+        const s=a.k==='s'?a:b,o=s===a?b:a,nx=o.x-s.x,ny=o.y-s.y,nl=Math.hypot(nx,ny)||1;
+        L.h=o.k;L.bk=shot.sCush?1:0;L.cut=shot.sCush?null:Math.round(Math.acos(Math.min(1,Math.abs((Math.cos(shot.aim)*nx+Math.sin(shot.aim)*ny)/nl)))*180/Math.PI);
+      }
+    }
     const heavy=(a&&a.k==='s')||(b&&b.k==='s');sfxHit(v,kind,x,heavy);
     if(v>650)puff(x,y,Math.min(7,2+(v/650|0)),Math.min(1,v/2400));
     // the break: a split-second freeze and a jolt sell the impact
@@ -907,6 +950,11 @@ function finishShot(){
     flyToken(b.k,b.pk,owner,120+di++*130);
   }
   const banked=kept.some(b=>b.cush>0);
+  if(shot.log){
+    Object.assign(shot.log,{own:kept.length,opp:G.mode==='free'?0:pots.filter(b=>!b.on&&b.k===colorOf(1)).length,q:pots.some(b=>b.k==='q')?1:0,f:shot.foul?1:0,bank:banked?1:0,c:G.combo});
+    if(!shot.foul&&G.combo>(stats.best||0))stats.best=G.combo;
+    logShot(shot.log);shot.log=null;
+  }
   if(shot.foul){if(P===0){callout('Oops!','#ff3d7f');sfxFoul();buzz(70);botReact('youFoul')}else{callout('Bot fouled!','#ffd21f',54);botReact('botFoul')}}
   else if(G.queen.st==='covered'&&qBefore!=='covered'){callout(P===0?'Queen secured!':'Bot got the Queen',P===0?'#ffd21f':'#ff3d7f',P===0?60:48);if(P===0)sfxCheer(4)}
   else if(pots.some(b=>b.k==='q')&&G.queen.st!=='board'&&G.mode!=='disc'){callout('Queen!','#ff2e4d',74);if(P===0)sfxCheer(3)}
@@ -951,6 +999,7 @@ function gameOver(){
   wake(false);
   const w=G.winner,lv=G.level,r=record[lv]||(record[lv]={w:0,l:0,d:0}),nm=LEVELS[lv].name+' Bot';
   if(w===0)r.w++;else if(w===1)r.l++;else r.d++;store('record',record);
+  logGame({d:today(),m:G.mode,l:lv,r:w===0?'w':w===1?'l':'d',shots:G.stats[0].shots,pots:G.stats[0].pots,fouls:G.stats[0].fouls,min:G.t0?+((Date.now()-G.t0)/60000).toFixed(1):null});
   const t=$('overTitle');t.textContent=w===0?'You win!':w===1?nm+' wins':'Draw!';t.className='out '+(w===0?'win':w===1?'lose':'');
   $('overBadge').innerHTML=w===1?botFace(lv):TROPHY;
   const sc=G.mode==='free'?` ${G.scores[0]} to ${G.scores[1]}.`:'';
@@ -1136,6 +1185,7 @@ function frame(t){
   draw(t);
 }
 function timeUp(){
+  logShot({d:today(),m:G.mode,l:G.level,to:1});
   aim=drag=null;sdrag=null;
   callout('Too slow!','#ff3d7f',60);sfxFoul();
   G.retFrom={x:ST.x,y:ST.y,skin:0,pk:-1};
@@ -1283,6 +1333,40 @@ function renderPause(){
 $('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.mode=b.dataset.v;store('settings',settings);G=freshG(settings.mode,settings.level,0);renderMenu();hud()});
 $('segLevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.level=b.dataset.v;store('settings',settings);if(G&&G.phase==='menu')G.level=settings.level;renderMenu();hud()});
 $('btnPlay').addEventListener('click',()=>{ensureAudio();newGame(settings.mode,settings.level,0)});
+function renderStats(){
+  const sh=stats.shots.filter(x=>!x.to),n=sh.length,made=sh.filter(x=>x.own>0),fouls=sh.filter(x=>x.f).length,timeouts=stats.shots.length-n;
+  const avg=(a,f)=>a.length?a.reduce((t,x)=>t+f(x),0)/a.length:0,pc=v=>Math.round(v*100)+'%';
+  $('statsSince').textContent=n?`Tracking since ${stats.since}. Kept on this device only.`:'Play a match and your shots show up here. Kept on this device only.';
+  const kinds=[['Straight shots',x=>x.cut!=null&&x.cut<15],['Angled cuts (15–40°)',x=>x.cut!=null&&x.cut>=15&&x.cut<40],['Thin cuts (40°+)',x=>x.cut!=null&&x.cut>=40],['Off a cushion first',x=>x.bk]];
+  const rows=kinds.map(([name,fn])=>{const a=sh.filter(fn),m=a.filter(x=>x.own>0).length,r=a.length?m/a.length:0;return `<div class="srow"><span>${name}</span><div class="bar"><i style="width:${Math.round(r*100)}%"></i></div><em>${m}/${a.length}</em></div>`}).join('');
+  const side={left:0,middle:0,right:0};sh.forEach(x=>{side[x.x<300?'left':x.x>440?'right':'middle']++});
+  const lv=['easy','medium','hard'].map(k=>{const r=record[k]||{w:0,l:0,d:0};return `${LEVELS[k].name} Bot <b>${r.w}–${r.l}</b>${r.d?` (${r.d} drawn)`:''}`}).join(' · ');
+  const mc={};stats.games.forEach(g=>{mc[g.m]=(mc[g.m]||0)+1});const fav=Object.keys(mc).sort((a,b)=>mc[b]-mc[a])[0];
+  $('statsBody').innerHTML=`<div class="tiles4"><div class="tile"><b>${n}</b><span>shots taken</span></div><div class="tile"><b>${n?pc(made.length/n):'–'}</b><span>shots that potted</span></div><div class="tile"><b>${stats.best||0}</b><span>best combo</span></div><div class="tile"><b>${fouls}</b><span>fouls${timeouts?`, ${timeouts} timed out`:''}</span></div></div>
+    <div class="sh out">Shot types</div>${rows}
+    <div class="sh out">How you shoot</div>
+    <p class="sline">Average power <b>${n?pc(avg(sh,x=>x.pw)):'–'}</b>: <b>${made.length?pc(avg(made,x=>x.pw)):'–'}</b> on pots, <b>${n-made.length?pc(avg(sh.filter(x=>!x.own),x=>x.pw)):'–'}</b> on misses.</p>
+    <p class="sline">Time to shoot <b>${n?avg(sh,x=>x.t).toFixed(1)+'s':'–'}</b> on average. Striker from the left <b>${side.left}</b>, middle <b>${side.middle}</b>, right <b>${side.right}</b>.</p>
+    <p class="sline">Double pots <b>${sh.filter(x=>x.own>=2).length}</b>, pucks potted off a cushion <b>${sh.filter(x=>x.bank).length}</b>.</p>
+    <div class="sh out">Matches</div>
+    <p class="sline">${lv}</p>
+    <p class="sline">${stats.games.length?`${stats.games.length} tracked${fav?`, mostly ${MODES[fav].name}`:''}.`:'No finished matches tracked yet.'}</p>`;
+  $('btnShareStats').hidden=!navigator.share;$('btnShareStats').parentElement.style.gridTemplateColumns=navigator.share?'':'1fr';$('statsMsg').textContent='';$('statsJson').hidden=true;resetArm=0;$('btnStatsReset').textContent='Reset stats';
+}
+const statsText=()=>JSON.stringify({app:'Carrom Duel',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats});
+let resetArm=0;
+$('btnStats').addEventListener('click',()=>{renderStats();$('statsOv').hidden=false});
+$('btnStatsClose').addEventListener('click',()=>{$('statsOv').hidden=true});
+$('btnCopyStats').addEventListener('click',async()=>{
+  const t=statsText();
+  try{await navigator.clipboard.writeText(t);$('statsMsg').textContent='Copied. Paste it into your chat with Claude.'}
+  catch(e){const ta=$('statsJson');ta.value=t;ta.hidden=false;ta.focus();ta.select();$('statsMsg').textContent='Select all of the text below and copy it.'}
+});
+$('btnShareStats').addEventListener('click',async()=>{try{await navigator.share({title:'My Carrom Duel stats',text:statsText()})}catch(e){}});
+$('btnStatsReset').addEventListener('click',()=>{
+  if(Date.now()-resetArm>3000){resetArm=Date.now();$('btnStatsReset').textContent='Tap again to erase your shot history';return}
+  stats.shots=[];stats.games=[];stats.best=0;stats.since=today();store('stats',stats);renderStats();$('statsMsg').textContent='Shot history erased. Your win/loss record is kept.';
+});
 $('btnResume').addEventListener('click',()=>{ensureAudio();const g=fromSave(hotSave||load('save',null));if(!g)return;epoch++;G=g;beginGame()});
 $('btnPause').addEventListener('click',()=>{if(!G||!$('menu').hidden||!$('over').hidden||G.phase==='menu')return;paused=true;aim=drag=null;renderPause();$('pause').hidden=false;hud()});
 $('btnBack').addEventListener('click',()=>{paused=false;$('pause').hidden=true;hud()});
@@ -1344,6 +1428,7 @@ window.__duel={
   state:()=>G,
   striker:()=>({x:ST.x,y:ST.y}),
   camK:()=>cam.k,
+  stats:()=>stats,
   audio:()=>AC?{state:AC.state,slide:SL?+SL.gain.value.toFixed(4):null}:null,
   slideTest(v0){const b={id:0,k:'b',x:60,y:S/2,vx:v0,vy:0,w:0,r:PR,m:MP,on:true},B=[b],out=[],ev={pot(){}};
     for(let i=0;i<3000&&(b.vx||b.vy);i++){if(i%25===0)out.push(Math.round(Math.hypot(b.vx,b.vy)));step(B,ev)}return {speeds:out,dist:Math.round(b.x-60)}},
