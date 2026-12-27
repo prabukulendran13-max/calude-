@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="b0ad233e"</script>
+<script>window.APP_BUILD="caa9c096"</script>
 <title>Carrom Duel</title>
 <meta name="claude:search" content="Carrom Duel is a carrom board game played against a computer opponent: flick a striker to pot white and black pucks and the red Queen into the corner pockets. It has Disc Pool, Carrom and Freestyle modes, three bot levels, a dark wooden board in a wooden frame and a warm, realistic wooden look. Similar to disc pool, carrom board and finger billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -286,12 +286,14 @@ details li{margin-bottom:6px}
 {
 'use strict';
 // ---------------- board geometry (millimetres of a real board) ----------------
-const S=740, F=34, PR=19.5, SR=27, PK=35, PKO=44, BOFF=117, BMIN=167, BMAX=573, BGAP=24, TURN=15;
+const S=740, F=34, PR=19.5, SR=27, PK=35.5, PKO=42, PKS=2.5, BOFF=117, BMIN=167, BMAX=573, BGAP=24, TURN=15;
 // Board friction and cushions are fitted to frame-by-frame tracking of a recorded match: constant (Coulomb)
 // sliding friction on a powdered board plus a little speed-dependent drag; cushions give back ~70% of the speed
 // driven into them and grip the disc, trading speed along the cushion for spin. Glancing hits between discs
 // grip a little too, so pieces spin and cut shots "throw" slightly, as on a real board.
-const MP=5.5, MS=11, FR=380, DK=0.42, EP=0.9, EW=0.7, MUW=0.03, MUD=0.06, VMIN=110, VMAX=3500, PC=1.35, DT=1/300, TARGET=120;
+const MP=5.5, MS=11, FR=380, DK=0.42, EP=0.9, EW=0.7, MUW=0.03, MUD=0.02, VMIN=0, VMAX=1580, PC=1, DT=1/300, TARGET=120;
+const CTOL=2.0, VTH=1; // how close counts as touching (mm), slowest closing speed treated as an impact (mm/s)
+const PA=[],PB=[],PN=[];
 const ETE=0.88; // planning estimate of the speed a disc keeps along a cushion
 const vOf=pw=>VMIN+(VMAX-VMIN)*Math.pow(Math.min(1,Math.max(0,pw)),PC);
 const pwOf=v=>Math.pow(Math.max(0,(v-VMIN)/(VMAX-VMIN)),1/PC);
@@ -304,9 +306,9 @@ const MODES={
 };
 const LEVELS={
   easy:{name:'Chill',xs:5,cands:10,pw:[1.15],bank:false,sbank:false,rnd:3,robust:0,nA:9,nP:.22,sloppy:.4},
-  medium:{name:'Pro',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
+  medium:{name:'Pro',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:3,nP:.085,sloppy:0},
   adaptive:{name:'Rival',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
-  hard:{name:'Beast',xs:13,cands:48,pw:[1,1.3,1.7],bank:true,sbank:true,rnd:12,robust:4,nA:1.8,nP:.05,sloppy:0}
+  hard:{name:'Beast',xs:13,cands:48,pw:[1,1.3,1.7],bank:true,sbank:true,rnd:12,robust:4,nA:1.1,nP:.035,sloppy:0}
 };
 const baseY=p=>p===0?S-BOFF:BOFF;
 const colorOf=p=>p===0?'w':'b';
@@ -347,31 +349,41 @@ function step(B,ev){
     const h=clampWall(b);
     if(h&&ev.hit)ev.hit(h,'wall',b.x<=b.r+.5?0:b.x>=S-b.r-.5?S:b.x,b.y<=b.r+.5?0:b.y>=S-b.r-.5?S:b.y,b);
   }
+  // Contacts. First push apart any discs that overlap, collecting every pair that touches (moving or not). Then resolve the
+  // impacts one at a time, hardest first, until nothing is still closing. A hit therefore runs through a
+  // tight pack disc by disc, like a Newton's cradle: in the reference recording a break sends the far
+  // corner puck off faster than the striker while the middle of the pack hardly moves.
+  let np=0;
   for(let i=0;i<n;i++){
     const a=B[i];if(!a.on)continue;
     for(let j=i+1;j<n;j++){
       const b=B[j];if(!b.on)continue;
-      if(a.vx===0&&a.vy===0&&b.vx===0&&b.vy===0)continue;
-      const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
-      if(d2>=rr*rr)continue;
-      const d=Math.sqrt(d2)||1e-6,nx=dx/d,ny=dy/d,ia=1/a.m,ib=1/b.m,it=ia+ib,ov=rr-d;
-      a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;
-      const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-      if(vn<0){
-        // normal bounce plus a little grip at the contact point (spins both discs, throws cut shots slightly)
-        const J=-(1+EP)*vn/it,tx=-ny,ty=nx,wa=a.w||0,wb=b.w||0;
-        const ut=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty-(wa*a.r+wb*b.r),lim=MUD*J;
-        let Jt=-ut/(3*it);Jt=Jt>lim?lim:Jt<-lim?-lim:Jt;
-        a.vx-=(J*nx+Jt*tx)*ia;a.vy-=(J*ny+Jt*ty)*ia;b.vx+=(J*nx+Jt*tx)*ib;b.vy+=(J*ny+Jt*ty)*ib;
-        a.w=wa-2*Jt*ia/a.r;b.w=wb-2*Jt*ib/b.r;
-        if(ev.hit)ev.hit(-vn,'piece',a.x+nx*a.r,a.y+ny*a.r,a,b);
-      }
-      clampWall(a);clampWall(b);
+      const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,rt=rr+CTOL,d2=dx*dx+dy*dy;
+      if(d2>=rt*rt)continue;
+      if(d2<rr*rr){const d=Math.sqrt(d2)||1e-6,ia=1/a.m,ib=1/b.m,it=ia+ib,ov=rr-d,nx=dx/d,ny=dy/d;
+        a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;clampWall(a);clampWall(b)}
+      PA[np]=a;PB[np]=b;np++;
     }
+  }
+  for(let k=0;k<np;k++){const a=PA[k],b=PB[k],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-6;PN[2*k]=dx/d;PN[2*k+1]=dy/d}
+  for(let it=0;np&&it<np*4+8;it++){
+    let best=-1,bv=-VTH;
+    for(let k=0;k<np;k++){const a=PA[k],b=PB[k],vn=(b.vx-a.vx)*PN[2*k]+(b.vy-a.vy)*PN[2*k+1];if(vn<bv){bv=vn;best=k}}
+    if(best<0)break;
+    const a=PA[best],b=PB[best],nx=PN[2*best],ny=PN[2*best+1],vn=bv;
+    // normal bounce plus a little grip at the contact point (spins both discs, throws cut shots slightly)
+    const ia=1/a.m,ib=1/b.m,it2=ia+ib,J=-(1+EP)*vn/it2,tx=-ny,ty=nx,wa=a.w||0,wb=b.w||0;
+    const ut=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty-(wa*a.r+wb*b.r),lim=MUD*J;
+    let Jt=-ut/(3*it2);Jt=Jt>lim?lim:Jt<-lim?-lim:Jt;
+    a.vx-=(J*nx+Jt*tx)*ia;a.vy-=(J*ny+Jt*ty)*ia;b.vx+=(J*nx+Jt*tx)*ib;b.vy+=(J*ny+Jt*ty)*ib;
+    a.w=wa-2*Jt*ia/a.r;b.w=wb-2*Jt*ib/b.r;
+    if(ev.hit)ev.hit(-vn,'piece',a.x+nx*a.r,a.y+ny*a.r,a,b);
   }
   for(let i=0;i<n;i++){
     const b=B[i];if(!b.on)continue;
-    for(let p=0;p<4;p++){const dx=b.x-POCKETS[p][0],dy=b.y-POCKETS[p][1];if(dx*dx+dy*dy<PK*PK){b.on=false;ev.pot(b,p);b.vx=b.vy=0;break}}
+    // it drops only once (nearly) all of it is over the hole, as in the reference recording: a puck
+    // whose centre passed 24 mm from a pocket centre, mostly over the hole, rolled on out
+    for(let p=0;p<4;p++){const dx=b.x-POCKETS[p][0],dy=b.y-POCKETS[p][1];const pc=PK-b.r+PKS;if(dx*dx+dy*dy<pc*pc){b.on=false;b.pvx=b.vx;b.pvy=b.vy;ev.pot(b,p);b.vx=b.vy=0;break}}
   }
 }
 function moving(B){for(const b of B)if(b.on&&(b.vx!==0||b.vy!==0))return true;return false}
@@ -394,13 +406,14 @@ function anyValid(B,y){for(let x=BMIN;x<=BMAX;x+=3)if(validAt(B,x,y))return true
 function rack(){
   const B=[];let id=0;
   const add=(k,x,y)=>B.push({id:id++,k,x,y,vx:0,vy:0,w:0,rot:Math.random()*6.28,r:PR,m:MP,on:true});
+  // same pattern as the reference: inner ring alternates, the six outer corners black, the six outer edges white
   const g=2*PR+.8,c=S/2,rot=Math.PI/2,col=k=>k%2?'b':'w';
   add('q',c,c);
   for(let k=0;k<6;k++){const a=rot+k*Math.PI/3;add(col(k),c+g*Math.cos(a),c+g*Math.sin(a))}
   for(let k=0;k<6;k++){
     const a=rot+k*Math.PI/3,a2=a+Math.PI/6;
-    add(col(k),c+2*g*Math.cos(a),c+2*g*Math.sin(a));
-    add(col(k+1),c+Math.sqrt(3)*g*Math.cos(a2),c+Math.sqrt(3)*g*Math.sin(a2));
+    add('b',c+2*g*Math.cos(a),c+2*g*Math.sin(a));
+    add('w',c+Math.sqrt(3)*g*Math.cos(a2),c+Math.sqrt(3)*g*Math.sin(a2));
   }
   return B;
 }
@@ -627,18 +640,19 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const stats=(()=>{const s=load('stats',null);return s&&s.v===1&&Array.isArray(s.shots)?s:{v:1,since:today(),shots:[],games:[],best:0}})();
 // Rival Bot: sets its own accuracy from your recent pot rate, then eases off or pushes to keep the match close.
 // Accuracy-to-success points measured from computer-vs-computer games (aim error in degrees, power error).
-function playerRate(){const sh=stats.shots.filter(x=>!x.to).slice(-60);return sh.length<10?.45:sh.filter(x=>x.own>0).length/sh.length}
+// only shots played with the current physics count (pots got harder when pockets and power were matched to the recording)
+function playerRate(){const sh=stats.shots.filter(x=>!x.to&&x.ph===2).slice(-60);return sh.length<10?.3:sh.filter(x=>x.own>0).length/sh.length}
 function adaptiveLevel(g,rate){
   let r=rate??playerRate();
   if(g&&rate==null){
     if(g.mode==='free'){const d=g.scores[1]-g.scores[0];r+=d>=40?-.12:d<=-40?.1:0}
     else{const lead=onCount(g.bodies,'w')-onCount(g.bodies,'b');r+=lead>=3?-.12:lead<=-3?.1:0}
   }
-  r=clamp(r,.15,.78);
-  const P=[[.15,15,.3],[.27,10.5,.24],[.49,4.6,.12],[.66,1.2,.04],[.78,.7,.02]];
+  r=clamp(r,.15,.66);
+  const P=[[.145,15,.3],[.163,10.5,.24],[.279,4.6,.12],[.449,2.4,.07],[.55,1.2,.04],[.664,.7,.02]];
   let i=0;while(i<P.length-2&&r>P[i+1][0])i++;
   const [r0,a0,p0]=P[i],[r1,a1,p1]=P[i+1],f=clamp((r-r0)/(r1-r0),0,1);
-  return {...LEVELS.adaptive,nA:a0+(a1-a0)*f,nP:p0+(p1-p0)*f,sloppy:r<.3?.3:0,target:r};
+  return {...LEVELS.adaptive,nA:a0+(a1-a0)*f,nP:p0+(p1-p0)*f,sloppy:r<.22?.3:0,target:r};
 }
 const levelFor=g=>g.level==='adaptive'?adaptiveLevel(g):LEVELS[g.level];
 // ---------------- unlockables: striker skins, trails and boards, earned by wins and trick shots ----------------
@@ -682,7 +696,7 @@ function checkUnlocks(){
   if(fresh.length){fresh.forEach(u=>owned.add(u.id));store('unlocks',[...owned]);store('lockNew',1);const d=document.getElementById('lockNew');if(d)d.hidden=false}
   return fresh;
 }
-function logShot(e){stats.shots.push(e);if(stats.shots.length>400)stats.shots.splice(0,stats.shots.length-400);store('stats',stats)}
+function logShot(e){e.ph=2;stats.shots.push(e);if(stats.shots.length>400)stats.shots.splice(0,stats.shots.length-400);store('stats',stats)}
 function logGame(e){stats.games.push(e);if(stats.games.length>100)stats.games.splice(0,stats.games.length-100);store('stats',stats)}
 let hotSave=null;
 
@@ -712,7 +726,7 @@ function ping(t,freq,dur,gain,dst,type){const o=AC.createOscillator(),a=AC.creat
 function sfxHit(v,kind,x,heavy){
   if(!AC||!settings.sound)return;
   const t=AC.currentTime;if(t-lastS<.012)return;
-  const g=Math.pow(Math.min(1,v/1800),.8);if(g<.03)return;lastS=t;
+  const g=Math.pow(Math.min(1,v/1100),.8);if(g<.03)return;lastS=t;
   try{
     const o=outAt(x);
     if(kind==='wall'){ping(t,125*jit(),.13,g*.75,o);nz(t,650*jit(),.9,.07,g*.55,o,'lowpass');ping(t,620*jit(),.035,g*.18,o,'triangle')}
@@ -738,7 +752,7 @@ function sfxFlick(pw,x){
     s.connect(f);f.connect(a);a.connect(o);s.start(t);s.stop(t+.25);
   }catch(e){}
 }
-function slideLevel(sum){if(!SL)return;try{SL.gain.setTargetAtTime(settings.sound?Math.min(.075,sum/52000):0,AC.currentTime,.06)}catch(e){}}
+function slideLevel(sum){if(!SL)return;try{SL.gain.setTargetAtTime(settings.sound?Math.min(.075,sum/24000):0,AC.currentTime,.06)}catch(e){}}
 
 function tone(f,at,d,type,g){const o=AC.createOscillator(),a=AC.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,at);a.gain.setValueAtTime(.0001,at);a.gain.exponentialRampToValueAtTime(g||.22,at+.012);a.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(a);a.connect(MG);o.start(at);o.stop(at+d+.03)}
 const sfx=fn=>{if(!AC||!settings.sound)return;try{fn(AC.currentTime)}catch(e){}};
@@ -993,7 +1007,7 @@ function decisiveKinds(){
 }
 const LIVE={
   pot(b,p){shot.pots.push(b);b.pk=p;if(b.k==='s')shot.foul=true;const now=performance.now();
-    anims.push({sp:b.k==='s'?SP['s'+b.p]:SP[b.k],x:b.x,y:b.y,px:POCKETS[p][0],py:POCKETS[p][1],rot:b.rot||0,w:(b.w||0)+(Math.random()<.5?-9:9),t0:now});sfxPot(b.x);
+    anims.push({sp:b.k==='s'?SP['s'+b.p]:SP[b.k],x:b.x,y:b.y,vx:b.pvx||0,vy:b.pvy||0,px:POCKETS[p][0],py:POCKETS[p][1],rr:Math.max(1,PK-b.r),rot:b.rot||0,w:b.w||0,t0:now,tl:now,fade:0});sfxPot(b.x);
     if(shot.dk.includes(b.k)&&b.k!=='s'){shot.drama=now+520;cam.fx=POCKETS[p][0];cam.fy=POCKETS[p][1]}
     flash[p]=now;burst(POCKETS[p][0],POCKETS[p][1],b.k==='w'?['#fff','#2ee6ff','#f4b42a']:b.k==='b'?['#2b2744','#e0473c','#2ee6ff']:b.k==='q'?['#ff2e4d','#f4b42a','#fff']:['#e0473c','#1c0f07'],18);
     if(b.k!=='s'){shake(150);buzz(18)}},
@@ -1008,9 +1022,9 @@ const LIVE={
       }
     }
     const heavy=(a&&a.k==='s')||(b&&b.k==='s');sfxHit(v,kind,x,heavy);
-    if(v>650)puff(x,y,Math.min(7,2+(v/650|0)),Math.min(1,v/2400));
+    if(v>300)puff(x,y,Math.min(7,2+(v/300|0)),Math.min(1,v/1100));
     // the break: a split-second freeze and a jolt sell the impact
-    if(v>2300&&heavy&&kind==='piece'&&!shot.hs){shot.hs=true;hitUntil=performance.now()+(RM?0:65);shake(220);buzz(25)}
+    if(v>1050&&heavy&&kind==='piece'&&!shot.hs){shot.hs=true;hitUntil=performance.now()+(RM?0:65);shake(220);buzz(25)}
   }
 };
 let trail=[],puffs=[],hitUntil=0,ts=1;
@@ -1035,6 +1049,7 @@ function flyToken(kind,p,owner,delay){
 }
 function finishShot(){
   if(!G||G.phase!=='settle')return;
+  {const tn=performance.now();anims.forEach(a=>{if(!a.fade)a.fade=tn+120})}
   const P=G.turn,sb=G.bodies.find(b=>b.k==='s');
   G.retFrom=sb?(sb.on?{x:sb.x,y:sb.y,skin:P,pk:-1}:{x:POCKETS[sb.pk][0],y:POCKETS[sb.pk][1],skin:P,pk:sb.pk}):null;
   G.bodies=G.bodies.filter(b=>b.k!=='s');
@@ -1188,18 +1203,21 @@ function cast(x,y,dx,dy,r,B){
 }
 function pocketT(x,y,dx,dy){
   let best=Infinity,pk=-1;
-  POCKETS.forEach(([px,py],i)=>{const fx=x-px,fy=y-py,b=fx*dx+fy*dy,c=fx*fx+fy*fy-PK*PK,d=b*b-c;if(d<0)return;const t=-b-Math.sqrt(d);if(t>0&&t<best){best=t;pk=i}});
+  const pc=PK-SR+PKS;POCKETS.forEach(([px,py],i)=>{const fx=x-px,fy=y-py,b=fx*dx+fy*dy,c=fx*fx+fy*fy-pc*pc,d=b*b-c;if(d<0)return;const t=-b-Math.sqrt(d);if(t>0&&t<best){best=t;pk=i}});
   return {t:best,pk};
 }
-const pullMax=()=>clamp(CSS*.34,100,190)/(CSS/(S+2*F));
+// Pull scale measured from the reference recording: the aim circle grows from 42 mm to 172 mm around the
+// striker as power goes from nothing to full, and launch speed rises in a straight line with it, topping
+// out at about 1580 mm/s (four of the nine recorded shots launched within 1% of that).
+const PULL0=42,PULL1=172;
+const pullMax=()=>PULL1;
 function aimNow(){
   if(aim){
     const dx=aim.ax-aim.px,dy=aim.ay-aim.py,d=Math.hypot(dx,dy),u=CSS/(S+2*F);
     if(d<7/u)return null;
-    const pm=pullMax();
-    return {a:Math.atan2(dy,dx),pw:clamp(d/pm,0,1),pull:Math.min(d,pm),fx:aim.px,fy:aim.py,rel:aim.ax!==ST.x||aim.ay!==ST.y};
+    return {a:Math.atan2(dy,dx),pw:clamp((d-PULL0)/(PULL1-PULL0),0,1),pull:clamp(d,SR+14,PULL1),fx:aim.px,fy:aim.py,rel:aim.ax!==ST.x||aim.ay!==ST.y};
   }
-  if(cpu&&G.phase==='cpuAim')return {a:cpu.a,pw:cpu.cur,pull:cpu.cur*pullMax()};
+  if(cpu&&G.phase==='cpuAim')return {a:cpu.a,pw:cpu.cur,pull:PULL0+(PULL1-PULL0)*cpu.cur};
   return null;
 }
 function dots(x,y,dx,dy,len,gap,r,col){ctx.fillStyle=col;for(let s=0;s<=len;s+=gap){ctx.beginPath();ctx.arc(x+dx*s,y+dy*s,r,0,7);ctx.fill()}}
@@ -1219,7 +1237,7 @@ function drawAim(x,y,am,col){
   // dark dots back toward the finger
   dots(x-dx*(SR+9),y-dy*(SR+9),-dx,-dy,Math.max(0,R-SR-9),12,2.4,'rgba(60,32,14,.6)');
   // straight white aim line, running on through any pieces
-  const L=36+pw*160,sx=x+dx*(SR+3),sy=y+dy*(SR+3),tx=sx+dx*L,ty=sy+dy*L;
+  const L=Math.max(10,R-SR-10),sx=x+dx*(SR+3),sy=y+dy*(SR+3),tx=sx+dx*L,ty=sy+dy*L;
   if(settings.guide){const tw=toWall(tx,ty,dx,dy,6);dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,4,'rgba(28,15,7,.55)');dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,2.8,'#fff')}
   if(settings.deflect)drawDeflect(x,y,dx,dy,pw,col);
   // the power arrow: longer and redder the harder you pull
@@ -1259,7 +1277,7 @@ function frame(t){
       G.tl-=dt;
       if(G.phase==='place'&&settings.timer&&G.tl<=0)timeUp();
     }
-    if(G.phase==='return'&&glide&&t-glide.t0>=glide.d){sfxHit(420,'piece',ST.x,true);beginPhase()}
+    if(G.phase==='return'&&glide&&t-glide.t0>=glide.d){sfxHit(190,'piece',ST.x,true);beginPhase()}
     if(G.phase==='moving'){
       // slow motion while a game-winning piece is heading into a pocket (and for a moment after it drops)
       let want=t<shot.drama?1:0;
@@ -1323,15 +1341,22 @@ function draw(t){
     if(!b.on)continue;let sc=1;
     if(b.pop){const e=(t-b.pop)/320;if(e<1)sc=Math.max(.05,easeBack(Math.max(0,e)));else b.pop=0}
     const spr=b.k==='s'?SP['s'+b.p]:SP[b.k],sp=Math.hypot(b.vx,b.vy);
-    if(sp>800&&!RM)for(let k=2;k>=1;k--)drawSprite(spr,b.x-b.vx*.011*k,b.y-b.vy*.011*k,1,.13/k,b.rot);
+    if(sp>420&&!RM)for(let k=2;k>=1;k--)drawSprite(spr,b.x-b.vx*.02*k,b.y-b.vy*.02*k,1,.13/k,b.rot);
     let sq=1;if(b.k==='s'&&shot&&t-shot.t0<110)sq=.9+.1*(t-shot.t0)/110;
     drawSprite(spr,b.x,b.y,sc*sq,1,b.rot);
   }
   anims=anims.filter(a=>{
-    // spins as it slides in over the edge, shrinks and darkens as it drops
-    const e=(t-a.t0)/380;if(e>=1)return false;const ee=e*e,sc=1-.6*ee,x=a.x+(a.px-a.x)*ee,y=a.y+(a.py-a.y)*ee;
-    drawSprite(a.sp,x,y,sc,1-e*.5,a.rot+a.w*e*.4);
-    ctx.globalAlpha=.75*e;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,a.sp.half*sc*.75,0,7);ctx.fill();ctx.globalAlpha=1;return true});
+    // In the hole: it keeps sliding, brakes hard, stops against the far rim and sits there, shaded,
+    // until every piece has stopped; then it fades away (as in the reference recording).
+    const dt=Math.min(.05,(t-a.tl)/1000);a.tl=t;
+    const sp=Math.hypot(a.vx,a.vy),ns=Math.max(0,sp-2600*dt);if(sp>0){a.vx*=ns/sp;a.vy*=ns/sp}
+    a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot+=a.w*dt;a.w*=Math.max(0,1-6*dt);
+    const ox=a.x-a.px,oy=a.y-a.py,od=Math.hypot(ox,oy);
+    if(od>a.rr){const nx=ox/od,ny=oy/od,vn=a.vx*nx+a.vy*ny;a.x=a.px+nx*a.rr;a.y=a.py+ny*a.rr;if(vn>0){a.vx-=1.3*vn*nx;a.vy-=1.3*vn*ny}}
+    let al=1;if(a.fade){const e=(t-a.fade)/320;if(e>=1)return false;al=1-Math.max(0,e)}
+    const sc=.94-.04*Math.min(1,(t-a.t0)/200);
+    drawSprite(a.sp,a.x,a.y,sc,al,a.rot);
+    ctx.globalAlpha=.32*al;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(a.x,a.y,a.sp.half*sc*.8,0,7);ctx.fill();ctx.globalAlpha=1;return true});
   if(G.phase==='wait'&&G.retFrom&&G.retFrom.pk<0)drawSprite(SP['s'+G.retFrom.skin],G.retFrom.x,G.retFrom.y,1,1);
   if(G.phase==='return'&&glide){
     // lifted off the board, eased home; swaps to the next player's striker on the way; rises out of a pocket
@@ -1343,7 +1368,7 @@ function draw(t){
   if(['place','menu','cpuThink','cpuMove','cpuAim'].includes(G.phase)&&G.winner===null){
     const ok=validAt(G.bodies,ST.x,ST.y)||!anyValid(G.bodies,ST.y)||G.phase!=='place';
     const am=aimNow(),col=G.turn?'#e0473c':'#f4b42a';
-    if(am&&am.pw>0)drawAim(ST.x,ST.y,am,col);
+    if(am)drawAim(ST.x,ST.y,am,col);
     else if(ok&&G.phase!=='menu'){
       const gl=.5+.5*Math.sin(t/200);
       ctx.beginPath();ctx.arc(ST.x,ST.y,SR+7+gl*3,0,7);ctx.strokeStyle=G.turn?`rgba(224,71,60,${.3+.25*gl})`:`rgba(244,180,42,${.4+.3*gl})`;ctx.lineWidth=10;ctx.stroke();
@@ -1556,6 +1581,13 @@ window.__duel={
   camK:()=>cam.k,
   stats:()=>stats,
   adaptiveAt:r=>adaptiveLevel(null,r),
+  replay(list,x,y,a,v){const B=list.map((d,i)=>({id:i,k:d[0],x:d[1],y:d[2],vx:0,vy:0,w:0,rot:0,r:PR,m:MP,on:true})),s={id:'S',k:'s',p:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:0,r:SR,m:MS,on:true};B.push(s);
+    const pots=[],ev={pot(b){pots.push(b.id)}};let n=0;for(;n<6000;n++){step(B,ev);if(!moving(B))break}
+    return {secs:+(n*DT).toFixed(2),pots,end:B.map(b=>[b.k,Math.round(b.x),Math.round(b.y),b.on?1:0])}},
+  shotDetail(x,y,a,v){const B=rack(),s={id:'S',k:'s',p:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:0,r:SR,m:MS,on:true};B.push(s);
+    const st=B.map(b=>({pk:0,d:0,x:b.x,y:b.y})),ev={pot(){}};let n=0;
+    for(;n<4000;n++){step(B,ev);B.forEach((b,i)=>{const q=st[i];q.pk=Math.max(q.pk,Math.hypot(b.vx,b.vy));q.d+=Math.hypot(b.x-q.x,b.y-q.y);q.x=b.x;q.y=b.y});if(!moving(B))break}
+    return {secs:+(n*DT).toFixed(2),pieces:B.map((b,i)=>[b.k,Math.round(st[i].pk),Math.round(st[i].d)]).filter(r=>r[0]!=='s'&&r[1]>150).sort((a,b)=>b[1]-a[1])}},
   unlocks:()=>({owned:[...owned],equip:{...equip},progress:progress()}),
   checkUnlocks:()=>checkUnlocks().map(u=>u.id),
   audio:()=>AC?{state:AC.state,slide:SL?+SL.gain.value.toFixed(4):null}:null,
