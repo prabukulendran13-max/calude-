@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="a5b2dfcb"</script>
+<script>window.APP_BUILD="0fa5f986"</script>
 <title>Carrom Duel</title>
 <meta name="claude:search" content="Carrom Duel is a carrom board game played against a computer opponent: flick a striker to pot white and black pucks and the red Queen into the corner pockets. It also has an 8-Ball pool game on a sideways table. It has Disc Pool, Carrom and Freestyle modes, three bot levels, a dark wooden board in a wooden frame and a warm, realistic wooden look. Similar to disc pool, carrom board and finger billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -505,6 +505,8 @@ function nearestValid(B,x,y){
   for(let d=2;d<450;d+=2){if(x+d<=BMAX&&validAt(B,x+d,y))return x+d;if(x-d>=BMIN&&validAt(B,x-d,y))return x-d}
   return x;
 }
+// how far the striker at x,y sinks into the nearest piece, as a share of its radius (0 when clear)
+function overlapAt(B,x,y){let m=0;for(const b of B)if(b.on&&b.k!=='s'){const o=(b.r+SR+.5-Math.hypot(b.x-x,b.y-y))/SR;if(o>m)m=o}return m}
 function anyValid(B,y){for(let x=BMIN;x<=BMAX;x+=3)if(validAt(B,x,y))return true;return false}
 
 // ---------------- the rack ----------------
@@ -1074,7 +1076,7 @@ function startTurn(){
   const P=G.turn;
   G.pre={turn:G.turn,queen:{...G.queen},scores:G.scores.slice(),shot:G.shot,bodies:G.bodies.map(b=>({...b}))};
   saveNow();
-  ST.y=baseY(P);ST.x=nearestValid(G.bodies,G.sx[P]??S/2,ST.y);
+  ST.y=baseY(P);ST.x=nearestValid(G.bodies,G.sx[P]??S/2,ST.y);sfix=null;blkV=0;
   G.tl=TURN;
   if(!G.again)G.combo=0;
   if(G.shot===0&&!G.again)toast(MODES[G.mode].start,2600);
@@ -1277,11 +1279,12 @@ function placeKnob(){
   knobAt(sl0,G.turn===0&&G.phase!=='menu'?ST.x:G.sx[0]);
   knobAt(sl1,G.turn===1&&G.phase!=='menu'?ST.x:G.sx[1]);
 }
-// Put the striker where asked, or, if a puck is in the way, on the nearest open spot (or the next one in the
-// direction of travel for key presses), so it never sits somewhere it can't be shot from.
+// Put the striker where the finger is, even on top of a puck: it shows as blocked (see-through, red glow) while it
+// overlaps, and eases to the nearest open spot once it's let go (see frame). Key presses step past pucks instead.
+let sfix=null,blkV=0,blkHold=0;
 function moveStriker(x,dir){
-  x=clamp(x,BMIN,BMAX);
-  if(G&&!validAt(G.bodies,x,ST.y)){
+  x=clamp(x,BMIN,BMAX);sfix=null;
+  if(G&&dir&&!validAt(G.bodies,x,ST.y)){
     let to=null;
     if(dir)for(let t=x+dir;t>=BMIN&&t<=BMAX;t+=dir)if(validAt(G.bodies,t,ST.y)){to=t;break}
     x=to??nearestValid(G.bodies,x,ST.y);
@@ -1390,6 +1393,14 @@ function frame(t){
       if(cpu.el>.9){const c=cpu;cpu=null;shoot(c.x1,c.a,c.pw)}
     }
   }
+  if(G&&!paused&&G.phase==='place'){
+    const held=sdrag!==null||!!drag||!!aim;
+    const blocked=G.turn===0&&!validAt(G.bodies,ST.x,ST.y)&&anyValid(G.bodies,ST.y);
+    if(sfix){const e=clamp((t-sfix.t0)/sfix.d,0,1),k=1-(1-e)**3;ST.x=sfix.x0+(sfix.x1-sfix.x0)*k;placeKnob();if(e>=1)sfix=null}
+    else if(blocked&&!held&&canPlace()){const x1=nearestValid(G.bodies,ST.x,ST.y);sfix={x0:ST.x,x1,t0:t,d:Math.min(240,110+Math.abs(x1-ST.x)*2)}}
+    if(blocked&&!sfix){blkV=Math.min(1,blkV+dt/.1);blkHold=t+250}
+    else if(t>blkHold)blkV=Math.max(0,blkV-dt/.12);
+  }else if(G&&G.phase!=='place'){sfix=null;blkV=0}
   if(G&&G.phase!=='moving'&&cam.k>0){cam.k=Math.max(0,cam.k-dt*5)}
   let sum=0;if(G&&!paused&&G.phase==='moving')for(const b of G.bodies)if(b.on)sum+=Math.hypot(b.vx,b.vy);
   slideLevel(sum);
@@ -1455,13 +1466,16 @@ function draw(t){
     const ok=validAt(G.bodies,ST.x,ST.y)||!anyValid(G.bodies,ST.y)||G.phase!=='place';
     const am=aimNow(),col=G.turn?'#e0473c':'#f4b42a';
     if(am&&am.pw>0)drawAim(ST.x,ST.y,am,col);
-    else if(ok&&G.phase!=='menu'){
-      const gl=.5+.5*Math.sin(t/200);
-      ctx.beginPath();ctx.arc(ST.x,ST.y,SR+7+gl*3,0,7);ctx.strokeStyle=G.turn?`rgba(224,71,60,${.3+.25*gl})`:`rgba(244,180,42,${.4+.3*gl})`;ctx.lineWidth=10;ctx.stroke();
+    else if(G.phase!=='menu'){
+      const gl=.5+.5*Math.sin(t/200),b=G.turn?0:blkV,m=(u,v)=>Math.round(u+(v-u)*b);
+      ctx.save();
+      if(b>0){ctx.shadowColor=`rgba(240,58,42,${.8*b})`;ctx.shadowBlur=12*K*b}
+      ctx.beginPath();ctx.arc(ST.x,ST.y,SR+7+gl*3*(1-b)+1.5*b,0,7);
+      ctx.strokeStyle=G.turn?`rgba(224,71,60,${.3+.25*gl})`:`rgba(${m(244,240)},${m(180,58)},${m(42,42)},${(.4+.3*gl)*(1-b)+.82*b})`;ctx.lineWidth=10;ctx.stroke();
+      ctx.restore();
       ctx.beginPath();ctx.arc(ST.x,ST.y,SR+3,0,7);ctx.strokeStyle='#1c0f07';ctx.lineWidth=4;ctx.stroke();
     }
-    drawSprite(SP['s'+G.turn],ST.x,ST.y,1,ok?1:.6);
-    if(!ok){ctx.beginPath();ctx.arc(ST.x,ST.y,SR+5,0,7);ctx.strokeStyle='#ff2e4d';ctx.lineWidth=4.5;ctx.stroke()}
+    drawSprite(SP['s'+G.turn],ST.x,ST.y,1,ok?1:1-.55*clamp(overlapAt(G.bodies,ST.x,ST.y)*2.2,0,1));
   }
   parts=parts.filter(q=>{const tt=(t-q.t0)/1000,e=tt/q.life;if(e>=1||tt<0)return false;const k=tt*(1-tt*.7),x=q.x+q.vx*k,y=q.y+q.vy*k;
     ctx.globalAlpha=1-e;ctx.fillStyle=q.c;
