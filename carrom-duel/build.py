@@ -25,7 +25,7 @@ APP_HEAD = '''<meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
-<style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}</style>
+<style>@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(app/baloo2-latin.woff2) format("woff2")}@font-face{font-family:"Lilita One";font-style:normal;font-weight:400;font-display:swap;src:url(app/lilita-one-latin.woff2) format("woff2")}@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
 '''
 REGISTER = '''<script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
@@ -66,7 +66,7 @@ self.addEventListener('fetch',e=>{
 });
 '''
 
-ASSETS = ['index.html', 'manifest.webmanifest', 'app/baloo2-latin.woff2', 'app/lilita-one-latin.woff2', 'app/icon-32.png',
+ASSETS = ['index.html', 'manifest.webmanifest', 'app/baloo2-latin.woff2', 'app/lilita-one-latin.woff2', 'app/rozha-one-latin.woff2', 'app/hind-400-latin.woff2', 'app/hind-500-latin.woff2', 'app/hind-600-latin.woff2', 'app/icon-32.png',
           'app/icon-180.png', 'app/icon-192.png', 'app/icon-512.png', 'app/icon-maskable-512.png']
 digest = hashlib.sha256((src + APP_HEAD + REGISTER + SW_TEMPLATE).encode())
 for a in ASSETS[1:]:
