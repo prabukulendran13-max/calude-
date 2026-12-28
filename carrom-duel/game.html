@@ -270,6 +270,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 .vd{height:36px;display:grid;place-items:center;border:1px solid var(--hair);border-radius:4px;font:600 17px/1 var(--sans);color:var(--cr);padding-top:3px}
 .vd.vnow{box-shadow:inset 0 0 0 1.5px var(--brt)}
 .vd.vb{color:#e8cf9a}
+.vd.vx{color:var(--sg);text-decoration:line-through;text-decoration-thickness:1.5px}
 #vtot{font:400 26px/1 var(--serif);text-align:right;color:var(--brt);padding-top:4px}
 #menu .room-d{display:none}#menu.darts .room-c,#menu.darts .room-p{display:none}#menu.darts .room-d{display:block}
 .hm-hero{position:relative}
@@ -638,10 +639,10 @@ const MODES={
   free:{name:'Freestyle',start:'First to 120 points wins',rule:'Pot any puck. White is worth 20, black 10 and the queen 50 once covered. First to 120 points wins.'}
 };
 const LEVELS={
-  easy:{name:'Chill',xs:5,cands:10,pw:[1.15],bank:false,sbank:false,rnd:3,robust:0,nA:9,nP:.22,sloppy:.4},
-  medium:{name:'Pro',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
-  adaptive:{name:'Rival',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:0,nA:4.5,nP:.12,sloppy:0},
-  hard:{name:'Beast',xs:13,cands:48,pw:[1,1.3,1.7],bank:true,sbank:true,rnd:12,robust:4,nA:1.8,nP:.05,sloppy:0}
+  easy:{name:'Chill',xs:5,cands:10,pw:[1.15],bank:false,sbank:false,rnd:3,robust:0,samples:0,nA:8.5,nP:.2,pos:6,safe:3,qa:false},
+  medium:{name:'Pro',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:3,samples:3,nA:4.2,nP:.1,pos:16,safe:11,qa:true},
+  adaptive:{name:'Rival',xs:9,cands:26,pw:[1.05,1.4],bank:true,sbank:false,rnd:6,robust:3,samples:3,nA:4.2,nP:.1,pos:16,safe:11,qa:true},
+  hard:{name:'Beast',xs:13,cands:48,pw:[1,1.3,1.7],bank:true,sbank:true,rnd:12,robust:5,samples:5,nA:1.5,nP:.05,pos:17,safe:13,qa:true}
 };
 const baseY=p=>p===0?S-BOFF:BOFF;
 const colorOf=p=>p===0?'w':'b';
@@ -850,8 +851,16 @@ function pocketability(G,Q){
   }
   return s;
 }
+// the easiest single pot this player has among their own pucks (not the queen): 1 is on the lip, 0 is nothing on
+function coverChance(G,P){
+  const B=G.bodies.filter(b=>b.on);let best=0;
+  for(const t of aiTargets(G,P)){if(t.k==='q')continue;
+    for(const [px,py] of POCKETS){const d=Math.hypot(px-t.x,py-t.y);if(d>600)continue;const v=1-d/600;if(v>best&&clearPath(t.x,t.y,px,py,t.r,B,t))best=v}}
+  return best;
+}
 function cloneG(G){return {mode:G.mode,turn:G.turn,shot:G.shot,queen:{...G.queen},scores:G.scores.slice(),bodies:G.bodies.map(b=>({...b}))}}
-function evalShot(G0,P,Gc,res,foul){
+function evalShot(G0,P,Gc,res,foul,L){
+  L=L||LEVELS.medium;
   if(res.winner===P)return 1e5;
   if(res.winner===1-P)return -1e5;
   if(res.winner===-1)return 0;
@@ -860,20 +869,23 @@ function evalShot(G0,P,Gc,res,foul){
   else{
     const mine=colorOf(P),th=colorOf(1-P);
     s+=(onCount(G0.bodies,mine)-onCount(Gc.bodies,mine))*100-(onCount(G0.bodies,th)-onCount(Gc.bodies,th))*70;
-    if(G0.mode==='carrom'){if(Gc.queen.st==='covered'&&G0.queen.st!=='covered')s+=170;if(Gc.queen.st==='pending')s+=40}
+    // the queen only pays if it can be covered: with a cover lined up it's worth going for, without one it's a wasted turn
+    if(G0.mode==='carrom'){if(Gc.queen.st==='covered'&&G0.queen.st!=='covered')s+=170;if(Gc.queen.st==='pending')s+=L.qa?(coverChance(Gc,P)>=.62?60:-45):40}
   }
   if(foul)s-=90;
-  if(res.extra)s+=40+14*pocketability(Gc,P);else s-=11*pocketability(Gc,1-P);
+  // leave yourself a next shot after a pot; leave the opponent little after a miss
+  if(res.extra)s+=40+(L.pos??14)*pocketability(Gc,P);else s-=(L.safe??11)*pocketability(Gc,1-P);
   return s;
 }
-function trial(G,tr){
+function trial(G,tr,L){
   const Gc=cloneG(G),P=G.turn,s=makeStriker(tr.x,baseY(P),tr.a,tr.pw,P);
   Gc.bodies.push(s);const pots=simulate(Gc.bodies);Gc.bodies.pop();
   const foul=pots.includes(s),res=resolve(Gc,pots.filter(b=>b!==s),foul);
-  return evalShot(G,P,Gc,res,foul);
+  return evalShot(G,P,Gc,res,foul,L);
 }
 function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r())}
-function jitter(c,L,r){return {x:c.x,a:c.a+gauss(r)*L.nA*Math.PI/180,pw:clamp(c.pw*(1+gauss(r)*L.nP),.04,1)}}
+// a shot's aim error grows with how hard it's hit, and by half again off a cushion
+function jitter(c,L,r){const k=(.55+.6*(c.pw??.6))*(c.bank?1.5:1);return {x:c.x,a:c.a+gauss(r)*L.nA*k*Math.PI/180,pw:clamp(c.pw*(1+gauss(r)*L.nP),.04,1),bank:c.bank}}
 function* planner(G,L,rnd){
   const P=G.turn,y=baseY(P),B=G.bodies.filter(b=>b.on);
   let xs=[];
@@ -919,14 +931,14 @@ function* planner(G,L,rnd){
           const l1=Math.hypot(hx-x,hy-y);
           const vw=launchFor(rt.vp/(K1*c2),l2)/bounceKeep(x,y,hx,hy,w);
           const pw=pwOf(launchFor(vw,l1));
-          if(pw<1.1)cands.push({x,a:Math.atan2(hy-y,hx-x),pw:clamp(pw,.05,1),pr:c2*1.5-(l1+l2)/900-rt.len/900-rt.bank*.5-.6});
+          if(pw<1.1)cands.push({x,a:Math.atan2(hy-y,hx-x),pw:clamp(pw,.05,1),bank:1,pr:c2*1.5-(l1+l2)/900-rt.len/900-rt.bank*.5-.6});
         }
       }
     }
   }
   cands.sort((a,b)=>b.pr-a.pr);
   const tries=[];
-  for(const c of cands.slice(0,L.cands))for(const m of L.pw)tries.push({x:c.x,a:c.a,pw:clamp(c.pw*m,.05,1)});
+  for(const c of cands.slice(0,L.cands))for(const m of L.pw)tries.push({x:c.x,a:c.a,pw:clamp(c.pw*m,.05,1),bank:c.bank});
   const tg=T.length?T:B;
   if(G.shot===0||tries.length<4){
     const qs=tg.filter(b=>b.k==='q'),pool=(qs.length?qs:[]).concat(tg.filter(b=>b.k!=='q').slice(0,4));
@@ -937,12 +949,12 @@ function* planner(G,L,rnd){
     if(t)tries.push({x,a:Math.atan2(t.y-y,t.x-x)+(rnd()-.5)*.6,pw:.3+rnd()*.7});
   }
   const scored=[];
-  for(const tr of tries){tr.sc=trial(G,tr);scored.push(tr);yield}
+  for(const tr of tries){tr.sc=trial(G,tr,L);scored.push(tr);yield}
   scored.sort((a,b)=>b.sc-a.sc);
   let best=scored[0];
   if(L.robust&&scored.length){
     const top=scored.slice(0,L.robust);
-    for(const c of top){let sum=c.sc;for(let k=0;k<5;k++){sum+=trial(G,jitter(c,L,rnd));yield}c.avg=sum/6}
+    for(const c of top){let sum=c.sc;const n=L.samples||5;for(let k=0;k<n;k++){sum+=trial(G,jitter(c,L,rnd),L);yield}c.avg=sum/(n+1)}
     top.sort((a,b)=>b.avg-a.avg);best=top[0];
   }
   if(L.sloppy&&scored.length&&rnd()<L.sloppy)best=scored[Math.floor(rnd()*Math.min(6,scored.length))];
@@ -974,7 +986,8 @@ function adaptiveLevel(g,rate){
   const P=[[.15,15,.3],[.27,10.5,.24],[.49,4.6,.12],[.66,1.2,.04],[.78,.7,.02]];
   let i=0;while(i<P.length-2&&r>P[i+1][0])i++;
   const [r0,a0,p0]=P[i],[r1,a1,p1]=P[i+1],f=clamp((r-r0)/(r1-r0),0,1);
-  return {...LEVELS.adaptive,nA:a0+(a1-a0)*f,nP:p0+(p1-p0)*f,sloppy:r<.3?.3:0,target:r};
+  const k=clamp((r-.15)/.63,0,1);
+  return {...LEVELS.adaptive,nA:a0+(a1-a0)*f,nP:p0+(p1-p0)*f,sloppy:0,pos:6+11*k,safe:3+10*k,robust:r>.4?3:0,target:r};
 }
 const levelFor=g=>g.level==='adaptive'?adaptiveLevel(g):LEVELS[g.level];
 // ---------------- the Locker: strikers and boards for carrom, cues and tables for 8-Ball, all earned by playing ----------------
@@ -1421,7 +1434,8 @@ function finishShot(){
     if(!shot.foul&&G.combo>(stats.best||0))stats.best=G.combo;
     if(!shot.foul&&G.combo>=5)addFirst('run5');
     logShot(shot.log);shot.log=null;
-    const nu=checkUnlocks();if(nu.length)setTimeout(()=>toast(listNames(nu)+' unlocked.\nFind it in the Locker.',2800),1300);
+    // anything earned mid-game is kept for the results screen, so no message lands on the board while you aim
+    G.unl=(G.unl||[]).concat(checkUnlocks());
   }
   const bn=LEVELS[G.level].name+' Bot',CY='#efe6d2',CB='#e8cf9a';
   if(shot.foul){if(P===0){callout('Foul','#f2a097');sfxFoul();buzz(70);botReact('youFoul')}else{callout(`${bn} fouled`,CB,48);botReact('botFoul')}}
@@ -1444,7 +1458,11 @@ function finishShot(){
     pots.forEach(b=>{if(b.on||b.k==='q')return;const [px,py]=POCKETS[b.pk];floats.push({t:'+'+(b.k==='w'?20:10),x:px,y:py,c:P?CB:'#fffaf0',t0:now})});
     if(G.scores[P]-before[P]>=50){floats.push({t:'+50',x:S/2,y:S/2,c:CB,t0:now})}
   }
-  if(res.msgs.length)toast(res.msgs.join('\n'),1800);
+  // the rules speak to you; on the bot's shot they name the bot instead
+  const forBot={'Queen potted.\nCover it with your next shot':`Queen potted.\n${bn} has to cover it next shot`,
+    "You can't pot their last puck.\nIt goes back":`${bn} can't pot your last puck.\nIt goes back`,
+    'Cover the queen before\nyour last puck':`${bn} has to cover the queen\nbefore its last puck`};
+  if(res.msgs.length)toast(res.msgs.map(m=>P===1&&forBot[m]||m).join('\n'),1800);
   if(res.winner!==null){G.winner=res.winner;G.phase='over';hud();store('save',null);hotSave=null;const ep=epoch;setTimeout(()=>{if(ep===epoch)gameOver()},1000);return}
   G.again=res.extra;if(!res.extra)G.turn=1-P;G.shot++;
   G.phase='wait';hud();
@@ -1485,7 +1503,7 @@ function gameOver(){
   $('overFace').innerHTML=botFace(lv);$('overSay').textContent=cu&&cu.say||pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);
   const f=st[0].fouls,queen=G.queen.st==='covered'&&G.queen.by===0;
   $('overInfo').textContent=`You potted ${plural(st[0].pots,'puck')} in ${plural(st[0].shots,'shot')}${f?` with ${plural(f,'foul')}`:''}, and the game took ${dur(Date.now()-(G.t0||Date.now()))}.`+(queen?' You covered the queen.':'')+(cu?cu.more:' '+recLine(r,nm,''));
-  const nu=checkUnlocks();$('overUnl').textContent=unlockNote(nu);$('overUnl').hidden=!$('overUnl').textContent;
+  const nu=(G.unl||[]).concat(checkUnlocks());G.unl=[];$('overUnl').textContent=unlockNote(nu);$('overUnl').hidden=!$('overUnl').textContent;
   $('btnRematch').textContent=cu?cu.btn:'Rematch';overGo=cu?cu.go:null;
   $('over').hidden=false;$('over').scrollTop=0;
   if(w===0){sfxWin();buzz([30,40,30,40,90])}else if(w===1)sfxLose();
@@ -2068,6 +2086,9 @@ if(navigator.serviceWorker&&window.APP_BUILD&&/^https?:$/.test(location.protocol
 
 // ---------------- test hook: play the computer against itself without drawing ----------------
 window.__duel={
+  // tests only: the shot a bot of this level would choose for you now, and the longest pull-back
+  suggest(lv='medium',over){if(!G||G.turn!==0)return null;const L=Object.assign({},LEVELS[lv],over||{});const gen=planner(G,L,Math.random);let r;while(!(r=gen.next()).done){}return r.value},
+  pullMax:()=>pullMax(),
   selfPlay(mode='disc',la='medium',lb='medium',max=400){
     const g=freshG(mode,la,0);let shots=0,fouls=0,planMs=0,trials=0;const n=[0,0],ok=[0,0];const t0=performance.now();
     while(g.winner===null&&shots<max){
@@ -2259,7 +2280,7 @@ function respot8(B){const e=B.find(b=>b.n===8);e.on=true;e.vx=e.vy=e.rx=e.ry=e.e
 // ---- bot ----
 const PLV={
   easy:{name:'Chill',sA:1.15,sP:.08,N:5,spins:[0],pows:[.3,.5,.75],posW:0,safe:false},
-  medium:{name:'Pro',sA:.5,sP:.05,N:8,spins:[0],pows:[.24,.38,.55,.8],posW:.5,safe:false},
+  medium:{name:'Pro',sA:.5,sP:.05,N:8,spins:[0],pows:[.24,.38,.55,.8],posW:.6,safe:true},
   hard:{name:'Beast',sA:.2,sP:.03,N:10,spins:[-.6,0,.5],pows:[.2,.32,.46,.64,.88],posW:1,safe:true},
 };
 function segClear(B,x0,y0,x1,y1,skip,rr){
@@ -2304,6 +2325,9 @@ function pScore(S,P,tr,L,c){
       const nx=shotList(B,S2,P,cue.x,cue.y);s+=L.posW*(nx.length?120*Math.min(1,nx[0].ease*1.6)+12*Math.min(4,nx.length):-80)}
     if(c&&tr.rec.pots.some(p=>p.n===c.t))s+=40;
   }else s=-60;
+  // Pro and Beast leave the 8 alone until it's their ball: knocking it about is how it drops early
+  if(L.posW&&(!S.groups[P]||pcount(S.balls,S.groups[P])>0)){const e0=S.balls.find(b=>b.n===8),e1=B.find(b=>b.n===8);
+    if(e0&&e1&&e1.on)s-=L.posW*160*Math.min(1,Math.hypot(e1.x-e0.x,e1.y-e0.y)/350)}
   return s;
 }
 function* poolPlanner(S,lvlKey,rnd,inHand,kitchen,rate){
@@ -2329,18 +2353,25 @@ function* poolPlanner(S,lvlKey,rnd,inHand,kitchen,rate){
     spots=shuffle(spots,rnd).sort((a,b)=>a[2]-b[2]).slice(0,10);
     if(!spots.length){for(let k=0;k<200&&spots.length<1;k++){const x=BRAD+rnd()*(kitchen?HEADX-BRAD:TL-2*BRAD),y=BRAD+rnd()*(TW-2*BRAD);if(pvalid(B,x,y,kitchen))spots.push([x,y])}}
   }
-  let best=null,bs=-1e9,tried=0;
+  let best=null,bs=-1e9,tried=0;const top=[];
   for(const [cx,cy] of spots){
     const list=shotList(B,S,P,cx,cy).slice(0,inHand?3:L.N);
     for(const c of list)for(const sy of L.spins)for(const pw of L.pows){
       const cand={...c,pw,sx:0,sy};const tr=pTrial(B,S,P,cand,cx,cy);let sc=pScore(S,P,tr,L,cand)-pw*20;
       tried++;if(tried%3===0)yield tried;
       if(sc>bs){bs=sc;best={...cand,cx,cy,sc}}
+      if(sc>=1000){top.push({...cand,cx,cy,sc});if(top.length>12){top.sort((a,b)=>b.sc-a.sc);top.length=6}}
     }
   }
   // the best shot again with a slightly off aim: keep it only if it still mostly goes in
-  if(best&&best.sc>=1000&&L.sA<.6){let ok=0;for(const e of [-1,1]){const c2={...best,a:best.a+e*L.sA*1.5*Math.PI/180};if(pScore(S,P,pTrial(B,S,P,c2,best.cx,best.cy),L,c2)>=1000)ok++;yield 1}
-    best.robust=ok}
+  // Pro and Beast play their best few shots again with the wobble they really shoot with, and take the one
+  // that does best on average. A slip that drops the 8 costs far more than a plain miss, so risky pots lose out.
+  const wob=c=>({...c,a:c.a+gauss(rnd)*L.sA*(.6+.8*c.pw)*(1+.3*Math.hypot(c.sx||0,c.sy||0))*Math.PI/180,pw:clamp(c.pw*(1+gauss(rnd)*L.sP),.05,1)});
+  if(best&&best.sc>=1000&&L.sA<.6){top.sort((a,b)=>b.sc-a.sc);let ba=-1e9;const M=L.sA<.3?6:4;
+    for(const t of top.slice(0,L.sA<.3?5:4)){let sum=t.sc,ok=0;for(let k=0;k<M;k++){const c2=wob(t),v=pScore(S,P,pTrial(B,S,P,c2,t.cx,t.cy),L,c2);sum+=v;if(v>=1000)ok++;yield 1}
+      const ev=sum/(M+1);if(ev>ba){ba=ev;best={...t,robust:ok,ev:Math.round(ev)}}}
+    // when even the best of them often loses the game on a slip, play safe instead
+    if(ba<150&&best.sc<5000)best.sc=ba}
   if(!best||best.sc<1000){
     // nothing goes: play a safe legal shot, softly
     let sb=null,ss=-1e9;const sp=spots[0];
@@ -2353,7 +2384,7 @@ function* poolPlanner(S,lvlKey,rnd,inHand,kitchen,rate){
     if(!best||sb)best=sb||best||{t:-1,p:-1,a:rnd()*6.28,pw:.4,sx:0,sy:0,cx:sp[0],cy:sp[1],sc:0};
   }
   const out={...best};
-  out.a+=gauss(rnd)*L.sA*Math.PI/180;out.pw=clamp(out.pw*(1+gauss(rnd)*L.sP),.05,1);
+  out.a+=gauss(rnd)*L.sA*(.6+.8*out.pw)*(1+.3*Math.hypot(out.sx||0,out.sy||0))*Math.PI/180;out.pw=clamp(out.pw*(1+gauss(rnd)*L.sP),.05,1);
   out.call=best.p;return out;
 }
 
@@ -2755,6 +2786,8 @@ function psfxCue(pw){if(!AC||!settings.sound)return;const t=AC.currentTime,g=.1+
 
 // ---- test hook ----
 window.__pool={
+  suggest(level='medium'){const S=PGm;if(!S||S.phase!=='aim'||S.turn!==0)return null;const gen=poolPlanner({balls:pclone(S.balls),groups:S.groups,turn:0,brk:S.brk,call:-1},level,Math.random,S.inHand,S.kitchen,.5);let r;while(!(r=gen.next()).done){}return {...r.value,on8:pOn8(0)&&!S.brk,inHand:S.inHand}},
+  table:()=>({PTW,PTH,RAILW,HOLES}),
   state:()=>PGm,
   endNow(w=0){if(!PGm)return false;PGm.winner=w;PGm.how='sank';PGm.phase='over';poolHud();poolOver();return true},
   start(level='medium',breaker=0){ensureAudio();poolNew(level,breaker)},
@@ -2915,9 +2948,10 @@ function dLand(){
   if(D.mode==='clock'){
     const t=D.clk[P];
     if(t===21?(res.m==='B'||res.m==='O'):res.n===t&&res.m!=='O'&&res.m!=='B'){
-      D.clk[P]=t===21?22:Math.min(21,t+(res.m==='T'?3:res.m==='D'?2:1));
+      D.clk[P]=t===21?22:Math.min(21,t+(res.m==='T'?3:res.m==='D'?2:1));res.c=1;
       if(D.clk[P]===22)win=true;
     }
+    if(!res.c)res.x=1;
     if(V.n===3)end=true;
   }else{
     const left=D.rem[P]-res.v;
@@ -3061,11 +3095,14 @@ function dHud(){
   }
   $('dscSub').hidden=D.mode!=='clock';$('dscSub').textContent='Numbers hit';
   const V=D.visit;
-  for(let i=0;i<3;i++){const el=$('vd'+i),r=V&&V.p===D.turn?V.res[i]:null;el.textContent=r?r.s:'';el.classList.toggle('vnow',live&&!!V&&V.n===i&&D.phase!=='wait');el.classList.toggle('vb',!!V&&V.p===1)}
+  for(let i=0;i<3;i++){const el=$('vd'+i),r=V&&V.p===D.turn?V.res[i]:null;el.textContent=r?r.s:'';el.classList.toggle('vnow',live&&!!V&&V.n===i&&D.phase!=='wait');el.classList.toggle('vb',!!V&&V.p===1);el.classList.toggle('vx',!!r&&(!!r.x||!!V.bust))}
   $('vtot').textContent=V&&V.n&&D.mode!=='clock'?(V.bust?'Bust':String(V.pts)):'';
-  $('dturn').textContent=!live?'':D.phase==='wait'?(D.turn===0?'Your turn':`${dName(1)}'s turn`):D.turn===0?`Your throw, dart ${Math.min(3,(V?V.n:0)+1)} of 3`:`${dName(1)} is throwing`;
+  // between turns, say what the visit just thrown came to
+  const who=D.turn===0?'You':dName(1),done=D.phase==='wait'&&V&&V.p===D.turn&&V.n>0;
+  const tally=!done?'':D.mode!=='clock'?(V.bust?`${who} went bust`:`${who} scored ${V.pts}`):(()=>{const m=Math.min(21,D.clk[D.turn])-V.clk0;return m?`${who} moved on ${m===1?'one number':m===2?'two numbers':m+' numbers'}`:`${who} stayed on ${V.clk0===21?'the bull':V.clk0}`})();
+  $('dturn').textContent=!live?'':done?tally:D.phase==='wait'?(D.turn===0?'Your turn':`${dName(1)}'s turn`):D.turn===0?`Your throw, dart ${Math.min(3,(V?V.n:0)+1)} of 3`:`${dName(1)} is throwing`;
   let hint='';
-  if(live&&D.turn===0){
+  if(live&&D.turn===0&&D.phase!=='wait'){
     if(dstats.visits.length+(dstats.games.length*8)<6)hint='Drag anywhere to move the sight. Hold steady, then let go to throw.';
     else if(D.mode==='clock')hint=D.clk[0]===21?'Hit the bull, or the green ring around it, to win.':`Hit the ${D.clk[0]}. A double moves you on two numbers, a treble three.`;
     else{const k=3-(V?V.n:0),r=D.rem[0],rt=dRoute(r,k);hint=rt?`${r} left. Finish with ${rt.map(dLab).join(', ')}.`:r<=170&&dRoute(r,3)?`${r} left. That takes three darts, so set it up for next turn.`:'Score down to zero and finish on a double.'}
@@ -3164,6 +3201,8 @@ function dartsHero(){if(dHero)return dHero;const c=document.createElement('canva
 // ---- test hook
 window.__darts={
   state:()=>D,
+  aim:()=>dHold?[dHold.ax,dHold.ay]:dSight.slice(),
+  sight:()=>dHold&&dHold.cur?{x:dHold.cur[0],y:dHold.cur[1],amp:dAmp((performance.now()-dHold.t0)/1000)}:null,
   start(mode='501',level='medium',first=0){ensureAudio();dNew(mode,level,first,null)},
   throwAt(x,y){if(D&&D.phase==='aim'&&D.turn===0){dThrow(x,y);return true}return false},
   score:dScore,route:dRoute,plan:dPlan,point:dPoint,avgTable:()=>dAvgFor(),sway:(t)=>dAmp(t),
