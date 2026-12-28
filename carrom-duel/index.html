@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="ce2c29e7"</script>
+<script>window.APP_BUILD="e5643a89"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301 and Round the Clock. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1896,7 +1896,8 @@ function renderMenu(){
   const lv=settings.level,nm=botNm(lv);
   $('oppFace').innerHTML=botFace(lv);$('oppName').textContent=nm;$('oppDiff').textContent=BOT_INFO[lv].diff;$('recText').textContent=leadText((pool?precord:darts?drecord:record)[lv],nm);
   const s=hotSave||load('save',null);
-  const sg=!pool&&!darts&&fromSave(s),ds=darts&&dFromSave(load('dsave',null));$('btnResume').hidden=!sg&&!ds;
+  const sg=!pool&&!darts&&fromSave(s),ds=darts&&dFromSave(load('dsave',null)),ps=pool&&pFromSave(load('psave',null));$('btnResume').hidden=!sg&&!ds&&!ps;
+  if(ps)$('btnResume').textContent=ps.cup?`Resume your ${cupName(ps.cup.k)} ${CUP_RD[ps.cup.r]} against ${botNm(ps.level)}`:`Resume your 8-Ball game against ${botNm(ps.level)}`;
   if(ds)$('btnResume').textContent=ds.cup?`Resume your ${cupName(ds.cup.k)} ${CUP_RD[ds.cup.r]} against ${botNm(ds.level)}`:`Resume your ${DMODES[ds.mode].name} game against ${botNm(ds.level)}`;
   if(sg)$('btnResume').textContent=sg.cup?`Resume your ${cupName(sg.cup.k)} ${CUP_RD[sg.cup.r]} against ${botNm(s.level)}`:`Resume your ${MODES[s.mode].name} game against ${botNm(s.level)}`;
   const ck=cupKey(),ca=cups.act[ck],cw=cupWins(ck);
@@ -1909,6 +1910,7 @@ function renderMenu(){
 }
 function cupSave(k){const c=cups.act[k];if(!c)return null;
   if(k.startsWith('darts-')){const s=dFromSave(load('dsave',null));return s&&s.cup&&s.cup.k===k&&s.cup.r===c.r?()=>dResume(s):null}
+  if(k==='pool'){const s=pFromSave(load('psave',null));return s&&s.cup&&s.cup.k===k&&s.cup.r===c.r?()=>{ensureAudio();if(!NUMM.length)numberMasks();pResume(s)}:null}
   const g=fromSave(hotSave||load('save',null));return g&&g.cup&&g.cup.k===k&&g.cup.r===c.r?()=>{ensureAudio();epoch++;G=g;beginGame()}:null}
 function renderCup(){
   const k=cupKey(),c=cups.act[k]||{r:0,res:[]},pool=k==='pool',last=cups.last[k],cw=cupWins(k);
@@ -2113,7 +2115,8 @@ function renderSettings(){for(const [id,k] of ST_KEYS)$(id).setAttribute('aria-p
 for(const [id,k] of ST_KEYS)$(id).addEventListener('click',()=>{settings[k]=!settings[k];store('settings',settings);if(k==='sound'&&settings.sound)ensureAudio();renderSettings()});
 
 // ---- in the game ----
-$('btnResume').addEventListener('click',()=>{ensureAudio();if(settings.game==='darts'){const s=dFromSave(load('dsave',null));if(s)dResume(s);return}const g=fromSave(hotSave||load('save',null));if(!g)return;epoch++;G=g;beginGame()});
+$('btnResume').addEventListener('click',()=>{ensureAudio();if(settings.game==='darts'){const s=dFromSave(load('dsave',null));if(s)dResume(s);return}
+  if(settings.game==='pool'){const s=pFromSave(load('psave',null));if(s){if(!NUMM.length)numberMasks();pResume(s)}return}const g=fromSave(hotSave||load('save',null));if(!g)return;epoch++;G=g;beginGame()});
 const canPauseC=()=>G&&$('menu').hidden&&$('over').hidden&&G.phase!=='menu';
 $('btnPause').addEventListener('click',()=>{if(!canPauseC())return;paused=true;aim=drag=null;renderPause();$('pause').hidden=false;hud()});
 $('btnRules').addEventListener('click',()=>{if(!canPauseC())return;paused=true;aim=drag=null;$('rulesTitle').textContent=MODES[G.mode].name;$('rulesText').textContent=MODES[G.mode].rule;$('rulesOv').hidden=false});
@@ -2575,21 +2578,35 @@ function spinBalls(B,dt){
 }
 
 // ---- game state ----
-function poolNew(level,breaker,cup){
+function poolNew(level,breaker,cup,resuming){
   newFirsts=[];
   PGm={cup:cup||null,vis:0,level,balls:poolRack(),groups:[null,null],turn:breaker,first:breaker,brk:true,call:-1,inHand:true,kitchen:true,phase:'wait',tl:PTURN,aim:0,pw:0,spin:{x:0,y:0},
     stats:[{shots:0,pots:0,fouls:0},{shots:0,pots:0,fouls:0}],winner:null,how:'',rec:null,anims:[],t0:Date.now(),cpu:null,potted:[[],[]],msg:''};
   pIn=pBar=pWheel=null;
   PL.on=true;document.body.classList.add('pool-on');$('pool').hidden=false;$('menu').hidden=true;$('pover').hidden=$('ppause').hidden=true;
   setPoolFaces();poolLayout();wake(true);poolHud();
-  setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
+  if(!resuming)setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
 }
 function setPoolFaces(){$('pava0').innerHTML=YOU_FACE;$('pava1').innerHTML=botFace(PGm.level);$('pnm1').textContent=pName(1)}
 function pOn8(p){const g=PGm.groups[p];return g!==null&&pcount(PGm.balls,g)===0}
 function pMsg(t){PGm.msg=t;$('pmsg').textContent=t}
 function pToast(t,ms=1600){const el=$('ptoast');el.textContent=t;el.classList.add('show');clearTimeout(pToastT);pToastT=setTimeout(()=>el.classList.remove('show'),ms)}
+function pSave(){const S=PGm;if(!S||S.winner!==null)return;
+  store('psave',{v:1,level:S.level,cup:S.cup,first:S.first,turn:S.turn,groups:S.groups,brk:S.brk,inHand:S.inHand,kitchen:S.kitchen,stats:S.stats,t0:S.t0,potted:S.potted,
+    balls:S.balls.map(b=>({n:b.n,x:+b.x.toFixed(2),y:+b.y.toFixed(2),on:b.on,M:b.M.map(v=>+v.toFixed(4))}))})}
+function pFromSave(s){
+  if(!s||s.v!==1||!LEVELS[s.level]||!Array.isArray(s.balls)||s.balls.length!==16)return null;
+  if(s.cup&&!(cups.act[s.cup.k]&&cups.act[s.cup.k].r===s.cup.r))s.cup=null;
+  return s;
+}
+function pResume(s){
+  poolNew(s.level,s.first,s.cup,true);
+  Object.assign(PGm,{turn:s.turn,groups:s.groups,brk:s.brk,inHand:s.inHand,kitchen:s.kitchen,stats:s.stats,t0:s.t0||Date.now(),potted:s.potted||[[],[]]});
+  PGm.balls=s.balls.map(o=>{const b=mkBall(o.n,o.x,o.y);b.on=o.on;if(Array.isArray(o.M)&&o.M.length===9)b.M=o.M;return b});
+  poolHud();setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
+}
 function poolStartTurn(){
-  const P=PGm.turn;PGm.tl=PTURN;PGm.call=-1;PGm.pw=0;
+  const P=PGm.turn;PGm.tl=PTURN;PGm.call=-1;PGm.pw=0;pSave();
   if(P===0){
     PGm.phase='aim';PGm.spin={x:0,y:0};pDrawSpin();
     const cue=cueOf(PGm.balls),T=legalTargets(PGm.balls,PGm,0);
@@ -2833,7 +2850,7 @@ $('ptgTimer').addEventListener('click',()=>{settings.timer=!settings.timer;if(PG
 $('protMenu').addEventListener('click',()=>poolLeave());
 function poolLeave(){PL.on=false;PGm=null;pIn=pBar=pWheel=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('ppause').hidden=$('pover').hidden=$('pspin').hidden=true;showMenu()}
 function poolOver(){
-  const won=PGm.winner===0,L=PGm.level,nm=pName(1),r=precord[L]||(precord[L]={w:0,l:0}),secs=Math.round((Date.now()-PGm.t0)/1000);won?r.w++:r.l++;store('precord',precord);
+  const won=PGm.winner===0,L=PGm.level,nm=pName(1),r=precord[L]||(precord[L]={w:0,l:0}),secs=Math.round((Date.now()-PGm.t0)/1000);won?r.w++:r.l++;store('precord',precord);store('psave',null);
   pstats.games.push({lv:L,won,shots:PGm.stats[0].shots,secs,d:today()});if(pstats.games.length>100)pstats.games.shift();store('pstats',pstats);
   const loser=won?nm:'You';
   const how={sank:won?'You sank the 8':`${nm} sank the 8`,early:`${loser} sank the 8 too early`,pocket:`${loser==='You'?'Your':nm+"'s"} 8 went in the wrong pocket`,foul8:`${loser} fouled on the 8`}[PGm.how]||'';
