@@ -1201,13 +1201,13 @@ let faceLv=null;
 const BOT_LINES={
   easy:{botPot:['Oh, that went in.','Nice and easy.',"I'll take that."],youPot:['Lovely shot.','How do you do that?','Very tidy.'],botFoul:['Sorry, that was clumsy.','Ah. My mistake.'],youFoul:['Happens to everyone.','No harm done.']},
   medium:{botPot:['As planned.','The percentages hold.','Right where I wanted it.'],youPot:['Good angle.','Not bad at all.','I saw that one coming.'],botFoul:['A rare miss.',"I'll pretend that didn't happen."],youFoul:['Unlucky.','Steady now.']},
-  adaptive:{botPot:['Keeping pace.','Still my shot.','Matching you.'],youPot:["Noted. I'll adjust.","You're getting better.",'Good one.'],botFoul:['Even I slip.','My mistake.'],youFoul:['We all do that.','Shake it off.']},
+  adaptive:{},
   hard:{botPot:['Too easy.','Next.','Was there any doubt?'],youPot:['Lucky.','Hmph.','Enjoy it while it lasts.'],botFoul:['That never happened.','The board is uneven.'],youFoul:['Thank you.',"I'll take that."]}};
 // what each bot says on the results screen: w = you won, l = it won, d = a draw
 const END_LINES={
   easy:{w:['Well played. I learned a lot.','You were too good for me today.'],l:['I won? Goodness.','That was fun. Another?'],d:['Honours even.']},
   medium:{w:["Same time tomorrow? I'll have practised.","Well played. I'll go over my angles."],l:['The percentages held up.','Good game. Closer than it looked.'],d:['Level. Fair enough.']},
-  adaptive:{w:["You're improving. So will I.","Good game. I'll be watching your next few shots."],l:['I matched you, then a little more.',"Close. Your next few shots decide how hard I play."],d:['Exactly level, as intended.']},
+  adaptive:{w:[''],l:[''],d:['']},
   hard:{w:['Fine. Enjoy it.','That will not happen twice.'],l:['As expected.',"Come back when you're ready."],d:['A draw. Unacceptable.']}};
 let lastReact=0,reactT=0;
 function botReact(ev){
@@ -1217,14 +1217,6 @@ function botReact(ev){
   clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2000);
 }
 // Rival tells you when your form moves it up or down a gear
-function rivalSays(t){
-  const was=G.rivalT;G.rivalT=t;if(was==null||Math.abs(t-was)<.1)return;
-  const f=recentForm(),ahead=yourLead(G);
-  const why=t>was?(ahead>=1&&f.m<3?`You're ${G.mode==='free'?'ahead':plural(Math.round(ahead),'puck')+' up'}. Time I pushed.`:`${f.m} of your last ${f.n} went in. Raising my game.`)
-    :(ahead<=-1&&f.m>=2?"You're behind. I'll give you a chance.":`${f.m} of your last ${f.n}. I'll ease off a little.`);
-  const bub=$('bubble');bub.textContent=why;bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
-  lastReact=performance.now();clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2600);
-}
 function setFaces(){const lv=G?G.level:settings.level;faceLv=lv;$('ava0').innerHTML=YOU_FACE;$('ava1').innerHTML=botFace(lv);$('nm1').textContent=LEVELS[lv].name+' Bot'}
 
 // ---------------- canvas, board art and sprites ----------------
@@ -1517,7 +1509,7 @@ function finishShot(){
 }
 function cpuTurn(){
   const ep=epoch;G.phase='cpuThink';hud();
-  const LV=levelFor(G);if(G.level==='adaptive')rivalSays(LV.target);
+  const LV=levelFor(G);
   const t0=performance.now(),gen=planner(G,LV,Math.random);
   const pump=()=>{
     if(ep!==epoch)return;
@@ -1548,7 +1540,7 @@ function gameOver(){
   $('overTitle').textContent=cu?cu.title:w===0?'You won':w===1?`${nm} won`:'A draw';
   $('overScore').textContent=w===1?`${b} to ${a}`:`${a} to ${b}`;
   $('overBoard').src=boardShot(cv,480);
-  $('overFace').innerHTML=botFace(lv);$('overSay').textContent=cu&&cu.say||pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);
+  $('overFace').innerHTML=botFace(lv);$('overSay').textContent=cu&&cu.say||pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);$('overSay').parentElement.hidden=!$('overSay').textContent;
   const f=st[0].fouls,queen=G.queen.st==='covered'&&G.queen.by===0;
   $('overInfo').textContent=`You potted ${plural(st[0].pots,'puck')} in ${plural(st[0].shots,'shot')}${f?` with ${plural(f,'foul')}`:''}, and the game took ${dur(Date.now()-(G.t0||Date.now()))}.`+(queen?' You covered the queen.':'')+(cu?cu.more:' '+recLine(r,nm,''));
   const nu=(G.unl||[]).concat(checkUnlocks());G.unl=[];$('overUnl').textContent=unlockNote(nu);$('overUnl').hidden=!$('overUnl').textContent;
@@ -1934,7 +1926,7 @@ function showMenu(){
 function startPlay(){ensureAudio();if(settings.game==='darts'){dNew(settings.dmode,settings.level,0,null);return}if(settings.game==='pool'){if(!NUMM.length)numberMasks();poolNew(settings.level,0)}else newGame(settings.mode,settings.level,0)}
 function renderPause(){
   $('tgSound').setAttribute('aria-pressed',settings.sound);$('tgGuide').setAttribute('aria-pressed',settings.guide);$('tgDeflect').setAttribute('aria-pressed',settings.deflect);$('tgTimer').setAttribute('aria-pressed',settings.timer);
-  const nm=botNm(G.level),rf=recentForm();$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`+(G.level==='adaptive'&&rf.n?` ${rf.m} of your last ${rf.n} shots went in.`:'');
+  const nm=botNm(G.level);$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`;
 }
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('btnGear').addEventListener('click',()=>showTab('settings'));
@@ -2472,8 +2464,7 @@ const pstats=(()=>{const s=load('pstats',null);return s&&s.v===1?s:{v:1,since:to
 function poolForm(){const sh=pstats.shots.slice(-RIVAL_N);return {n:sh.length,m:sh.filter(x=>x.own).length}}
 function poolRate(){const f=poolForm(),S=PGm;let r=(f.m+.45*(RIVAL_N-f.n))/RIVAL_N;
   if(S&&S.groups&&S.groups[0])r+=clamp(.05*(pcount(S.balls,S.groups[1])-pcount(S.balls,S.groups[0])),-.15,.15);
-  r=clamp(r,.15,.8);if(S&&S.level==='adaptive'){const was=S.rivalT;S.rivalT=r;if(was!=null&&Math.abs(r-was)>=.1)pToast(r>was?`${f.m} of your last ${f.n} went in. Rival Bot raises its game`:`${f.m} of your last ${f.n}. Rival Bot eases off a little`,2200)}
-  return r}
+  return clamp(r,.15,.8)}
 const portraitPhone=matchMedia('(orientation: portrait) and (max-width: 640px)');
 const pBlocked=()=>portraitPhone.matches;
 const pName=p=>p===0?'You':(LEVELS[PGm.level].name+' Bot');
@@ -2834,7 +2825,7 @@ $('pspin').addEventListener('click',e=>{if(e.target===$('pspin'))$('pspin').hidd
 
 // ---- pause, game over, leaving ----
 function renderPoolPause(){$('ptgSound').setAttribute('aria-pressed',settings.sound);$('ptgGuide').setAttribute('aria-pressed',settings.guide);$('ptgTimer').setAttribute('aria-pressed',settings.timer);
-  const pf=poolForm();$('ppauseInfo').textContent=`8-Ball against ${pName(1)}. ${PGm.turn===0?'Your shot.':pName(1)+"'s shot."}`+(PGm.level==='adaptive'&&pf.n?` ${pf.m} of your last ${pf.n} shots went in.`:'');$('pRestart').textContent='Restart';pRestartArm=0}
+  $('ppauseInfo').textContent=`8-Ball against ${pName(1)}. ${PGm.turn===0?'Your shot.':pName(1)+"'s shot."}`;$('pRestart').textContent='Restart';pRestartArm=0}
 let pRestartArm=0;
 $('pPause').addEventListener('click',()=>{if(!PGm||PGm.phase==='over')return;pIn=pBar=null;if(PGm.phase==='aim')PGm.pw=0;pSetBar(0);renderPoolPause();$('ppause').hidden=false});
 $('pBack').addEventListener('click',()=>{$('ppause').hidden=true});
@@ -2856,7 +2847,7 @@ function poolOver(){
   $('poverTitle').textContent=cu?cu.title:won?'You won':`${nm} won`;
   $('poverScore').textContent=how;
   $('poverBoard').src=boardShot(pcv,640);
-  $('poverFace').innerHTML=botFace(L);$('poverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);
+  $('poverFace').innerHTML=botFace(L);$('poverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);$('poverSay').parentElement.hidden=!$('poverSay').textContent;
   const s=PGm.stats[0];
   $('poverInfo').textContent=`You potted ${plural(s.pots,'ball')} in ${plural(s.shots,'shot')}${s.fouls?` with ${plural(s.fouls,'foul')}`:''}, and the game took ${dur(secs*1000)}.`+(cu?cu.more:' '+recLine(r,nm,' at 8-Ball'));
   const nu=checkUnlocks();$('poverUnl').textContent=unlockNote(nu);$('poverUnl').hidden=!$('poverUnl').textContent;
@@ -2916,7 +2907,7 @@ const DLV={easy:{sd:24,think:950},medium:{sd:14.5,think:800},hard:{sd:8.2,think:
 const DLINES={
   easy:{you100:['Goodness, that was a lot.','How do you throw like that?'],bot100:['Oh. All three went in the good bit.'],youBust:['Happens to me all the time.'],botBust:['I counted wrong. Sorry.']},
   medium:{you100:['A strong turn.','Good grouping.'],bot100:['Right on the numbers.','As practised.'],youBust:['Count before you throw.'],botBust:['A rare miscount.']},
-  adaptive:{you100:["Noted. I'll match that."],bot100:['Keeping up with you.'],youBust:['Easy to do.'],botBust:['My mistake.']},
+  adaptive:{},
   hard:{you100:['Fine.','Lucky grouping.'],bot100:['Naturally.','Next.'],youBust:['Thank you.'],botBust:['The board is crooked.']}};
 
 function dScore(x,y){
@@ -3028,8 +3019,7 @@ function dStartVisit(){
   D.visit={p:D.turn,n:0,pts:0,start:D.rem[D.turn],clk0:D.clk[D.turn],res:[]};D.darts=[];
   dSave();
   if(D.turn===0){D.phase='aim'}else{
-    if(D.level==='adaptive'){const was=D.sd;D.sd=dRivalSd();if(Math.abs(D.sd-was)>=2.5){const f=dForm(),up=D.sd<was;
-      dSay(up?`You've averaged ${Math.round(f.avg)} a turn lately. Sharpening up.`:`${Math.round(f.avg)} a turn lately. I'll loosen off.`)}}
+    if(D.level==='adaptive')D.sd=dRivalSd();
     D.phase='cpu';dCpuDart()}
   dHud();
 }
@@ -3251,7 +3241,6 @@ function dHud(){
   $('dhint').textContent=hint;
   $('dSound').textContent=settings.sound?'Sound on':'Sound off';$('dSound').setAttribute('aria-pressed',settings.sound);
 }
-function dSay(t){const bub=$('dbubble');bub.textContent=t;bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2600)}
 function dReact(ev){
   if(!ev||!D)return;const lines=DLINES[D.level][ev];if(!lines||Math.random()>.7)return;
   const bub=$('dbubble');bub.textContent=pick(lines);bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
@@ -3325,7 +3314,7 @@ function dOver(){
   $('doverTitle').textContent=cu?cu.title:won?'You won':`${nm} won`;
   $('doverScore').textContent=D.mode==='clock'?(won?'You reached the bull first':`${nm} reached the bull first`):D.co?(won?`Finished on ${D.co.v} with the ${D.co.lab.toLowerCase().replace('bull','bull')}`:`${nm} finished on ${D.co.v}`):'';
   $('doverBoard').src=boardShot(dcv,480);
-  $('doverFace').innerHTML=botFace(L);$('doverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);
+  $('doverFace').innerHTML=botFace(L);$('doverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);$('doverSay').parentElement.hidden=!$('doverSay').textContent;
   const facts=D.mode==='clock'?`You threw ${plural(st.darts,'dart')}, and the game took ${dur(secs*1000)}.`:
     `You threw ${plural(st.darts,'dart')} and averaged ${avg.toFixed(1)} a turn. Your best turn was ${st.best}, and the game took ${dur(secs*1000)}.`;
   $('doverInfo').textContent=facts+(cu?cu.more:' '+recLine(r,nm,' at darts'));
