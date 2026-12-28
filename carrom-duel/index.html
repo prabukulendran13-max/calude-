@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="2787dcbc"</script>
+<script>window.APP_BUILD="c48d193d"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom and 8-Ball pool game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, or play 8-Ball on a sideways table. Disc Pool, Carrom and Freestyle rules, four bots, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -410,6 +410,7 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
             <li>Slide your striker along your baseline with the bar under the board, or drag it on the board. If a puck is in the way, it hops to the nearest open spot.</li>
             <li>Pull back from the striker (or anywhere on the board) and let go to shoot. The arrow grows and darkens the harder you pull.</li>
             <li>Pot one of yours and you go again. Keep potting to build a run.</li>
+            <li>Pot the queen and you get one more shot to cover it by potting one of yours. Miss, foul or run out of time and it goes back to the centre.</li>
             <li>Pocket the striker and it's a foul: one of your pucks goes back to the middle.</li>
             <li>You get 15 seconds a shot, shown by the ring around your piece. You can switch the timer off here.</li>
           </ul>
@@ -538,7 +539,7 @@ const pwOf=v=>Math.pow(Math.max(0,(v-VMIN)/(VMAX-VMIN)),1/PC);
 const POCKETS=[[PKO,PKO],[S-PKO,PKO],[PKO,S-PKO],[S-PKO,S-PKO]];
 const K1=(1+EP)*MS/(MS+MP);
 const MODES={
-  disc:{name:'Disc Pool',start:'Pot all your pucks before the bot does',rule:'Race to pot all nine of your pucks. Pot one of yours and you shoot again. Potting the red queen earns you another shot.'},
+  disc:{name:'Disc Pool',start:'Pot all your pucks before the bot does',rule:'Race to pot all nine of your pucks. Pot one of yours and you shoot again. Pot the red queen and you get one more shot to cover it with one of yours. If you miss, it goes back to the centre.'},
   carrom:{name:'Carrom',start:'Pot the queen, then cover it with one of yours',rule:'Clear your nine pucks first. The queen has to be potted and covered, by potting one of yours straight after, before your last puck goes in.'},
   free:{name:'Freestyle',start:'First to 120 points wins',rule:'Pot any puck. White is worth 20, black 10 and the queen 50 once covered. First to 120 points wins.'}
 };
@@ -697,10 +698,9 @@ function resolve(G,pots,foul){
       const pen=B.find(b=>!b.on&&b.k===mine);
       if(pen)back(pen);
       msgs.push(pen||own.length?'Foul: striker pocketed.\nA puck goes back':'Foul: striker pocketed');
-      if(hasQ||(G.mode==='carrom'&&pend)){back(Q);G.queen={st:'board',by:-1}}
+      if(hasQ||pend){back(Q);G.queen={st:'board',by:-1}}
     }else{
-      if(G.mode==='disc'){if(hasQ){extra=true;msgs.push('Queen potted. Shoot again')}}
-      else if(hasQ){
+      if(hasQ){
         if(own.length){G.queen={st:'covered',by:P};msgs.push('Queen potted and covered')}
         else{G.queen={st:'pending',by:P};extra=true;msgs.push('Queen potted.\nCover it with your next shot')}
       }else if(pend){
@@ -1288,7 +1288,7 @@ function finishShot(){
   const bn=LEVELS[G.level].name+' Bot',CY='#efe6d2',CB='#e8cf9a';
   if(shot.foul){if(P===0){callout('Foul','#f2a097');sfxFoul();buzz(70);botReact('youFoul')}else{callout(`${bn} fouled`,CB,48);botReact('botFoul')}}
   else if(G.queen.st==='covered'&&qBefore!=='covered'){callout(P===0?'Queen covered':`${bn} has the queen`,P===0?CY:CB,P===0?60:46);if(P===0)sfxCheer(4)}
-  else if(pots.some(b=>b.k==='q')&&G.queen.st!=='board'&&G.mode!=='disc'){callout('Queen potted',P===0?CY:CB,P===0?60:46);if(P===0)sfxCheer(3)}
+  else if(pots.some(b=>b.k==='q')&&G.queen.st!=='board'){callout('Queen potted',P===0?CY:CB,P===0?60:46);if(P===0)sfxCheer(3)}
   else if(kept.length){
     const c=G.combo;
     if(P===0){
@@ -1342,7 +1342,7 @@ function gameOver(){
   $('overScore').textContent=w===1?`${b} to ${a}`:`${a} to ${b}`;
   $('overBoard').src=boardShot(cv,480);
   $('overFace').innerHTML=botFace(lv);$('overSay').textContent=pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);
-  const f=st[0].fouls,queen=G.mode!=='disc'&&G.queen.st==='covered'&&G.queen.by===0;
+  const f=st[0].fouls,queen=G.queen.st==='covered'&&G.queen.by===0;
   $('overInfo').textContent=`You potted ${plural(st[0].pots,'puck')} in ${plural(st[0].shots,'shot')}${f?` with ${plural(f,'foul')}`:''}, and the game took ${dur(Date.now()-(G.t0||Date.now()))}.`+(queen?' You covered the queen.':'')+' '+recLine(r,nm,'');
   const nu=checkUnlocks();$('overUnl').hidden=!nu.length;$('overUnl').textContent=nu.length?`${listNames(nu)} unlocked. Find ${nu.length>1?'them':'it'} in the Locker.`:'';
   $('over').hidden=false;$('over').scrollTop=0;
@@ -1368,11 +1368,11 @@ function toast(m,ms=1400){const t=$('toast');t.textContent=m;t.classList.add('sh
 function tally(p){
   const qs=G.queen.by===p?(G.queen.st==='covered'?'<i class="q got" title="Queen covered"></i>':G.queen.st==='pending'?'<i class="q pend" title="Queen waiting to be covered"></i>':''):'';
   if(G.mode==='free')return qs;
-  const col=colorOf(p);return `<i class="pk ${col}"></i>${col==='w'?'White':'Black'}${G.mode==='carrom'?qs:''}`;
+  const col=colorOf(p);return `<i class="pk ${col}"></i>${col==='w'?'White':'Black'}${qs}`;
 }
 const CPU_PH=['cpuThink','cpuMove','cpuAim'];
 const HINT_NEW='Slide the striker along your line, then drag back from it to aim. Let go to shoot.';
-const GOAL={disc:'Pot all nine of your pucks first. The queen earns you another shot.',carrom:'Pot the queen and cover it before your last puck goes in.',free:`White is worth 20, black 10 and the covered queen 50. First to ${TARGET} wins.`};
+const GOAL={disc:'Pot all nine of your pucks first. If you pot the queen, cover it with your next shot.',carrom:'Pot the queen and cover it before your last puck goes in.',free:`White is worth 20, black 10 and the covered queen 50. First to ${TARGET} wins.`};
 const setText=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t};
 function hud(){
   if(!G)return;
@@ -1539,6 +1539,7 @@ function timeUp(){
   logShot({d:today(),m:G.mode,l:G.level,to:1});
   aim=drag=null;sdrag=null;
   callout('Out of time','#f2a097',56);sfxFoul();
+  if(G.queen.st==='pending'&&G.queen.by===G.turn){const Q=G.bodies.find(b=>b.k==='q');placeCenter(G.bodies,Q);Q.pop=performance.now();G.queen={st:'board',by:-1};toast('Queen not covered.\nIt goes back to the centre',2400)}
   G.retFrom={x:ST.x,y:ST.y,skin:0,pk:-1};
   G.again=false;G.turn=1;G.shot++;G.phase='wait';hud();
   const ep=epoch;setTimeout(()=>{if(ep===epoch&&G.phase==='wait')startTurn()},800);
@@ -1907,6 +1908,7 @@ window.__duel={
   // tests only: finish the current game now, as if player w had won
   endNow(w=0){if(!G||G.phase==='menu')return false;G.bodies.filter(b=>b.k==='w').slice(0,6).forEach(b=>b.on=false);G.bodies.filter(b=>b.k==='b').slice(0,3).forEach(b=>b.on=false);G.winner=w;G.phase='over';hud();gameOver();return true},
   striker:()=>({x:ST.x,y:ST.y}),
+  shoot:(x,a,pw)=>shoot(x,a,pw),pockets:()=>POCKETS.map(q=>[q[0],q[1]]),baseY:p=>baseY(p),
   camK:()=>cam.k,
   stats:()=>stats,
   adaptiveAt:r=>adaptiveLevel(null,r),
