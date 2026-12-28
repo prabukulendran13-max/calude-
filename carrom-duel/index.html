@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="599ef0cb"</script>
+<script>window.APP_BUILD="52d57b73"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301 and Round the Clock. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1178,7 +1178,7 @@ let faceLv=null;
 const BOT_LINES={
   easy:{botPot:['Oh, that went in.','Nice and easy.',"I'll take that."],youPot:['Lovely shot.','How do you do that?','Very tidy.'],botFoul:['Sorry, that was clumsy.','Ah. My mistake.'],youFoul:['Happens to everyone.','No harm done.']},
   medium:{botPot:['As planned.','The percentages hold.','Right where I wanted it.'],youPot:['Good angle.','Not bad at all.','I saw that one coming.'],botFoul:['A rare miss.',"I'll pretend that didn't happen."],youFoul:['Unlucky.','Steady now.']},
-  adaptive:{botPot:['Keeping pace.','Your move.','Matching you.'],youPot:["Noted. I'll adjust.","You're getting better.",'Good one.'],botFoul:['Even I slip.','My mistake.'],youFoul:['We all do that.','Shake it off.']},
+  adaptive:{botPot:['Keeping pace.','Still my shot.','Matching you.'],youPot:["Noted. I'll adjust.","You're getting better.",'Good one.'],botFoul:['Even I slip.','My mistake.'],youFoul:['We all do that.','Shake it off.']},
   hard:{botPot:['Too easy.','Next.','Was there any doubt?'],youPot:['Lucky.','Hmph.','Enjoy it while it lasts.'],botFoul:['That never happened.','The board is uneven.'],youFoul:['Thank you.',"I'll take that."]}};
 // what each bot says on the results screen: w = you won, l = it won, d = a draw
 const END_LINES={
@@ -1719,7 +1719,8 @@ function draw(t){
   ctx.setTransform(K*z,0,0,K*z,z*F*K+(1-z)*pcx+ox,z*F*K+(1-z)*pcy+oy);
   POCKETS.forEach(([px,py],i)=>{const e=(t-flash[i])/450;if(e<0||e>=1)return;ctx.beginPath();ctx.arc(px,py,PK+5+e*20,0,7);ctx.strokeStyle=`rgba(255,214,130,${1-e})`;ctx.lineWidth=7*(1-e)+1;ctx.stroke()});
   if(G.winner===null&&G.phase!=='menu'){
-    const p=G.turn,y=baseY(p),a=.18+.08*Math.sin(t/320);
+    // the shooter's baseline band, held steady (no pulsing)
+    const p=G.turn,y=baseY(p),a=.22;
     ctx.fillStyle=p?`rgba(110,31,42,${a})`:`rgba(255,250,240,${a})`;rrect(ctx,BMIN-27,y-27,BMAX-BMIN+54,54,27);ctx.fill();
   }
   puffs=puffs.filter(q=>{const e=(t-q.t0)/1000/q.life;if(e>=1)return false;const k=(t-q.t0)/1000;
