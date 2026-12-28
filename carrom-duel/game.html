@@ -346,6 +346,8 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @media (prefers-reduced-motion:reduce){.q.pend,.pl.low .ring,.pp.low .ring,.phone{animation:none}.phone{transform:rotate(-45deg)}.toast{transition:none}}
 @media (max-height:720px){.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
 @media (max-height:640px){.hint{display:none}}
+/* short phones: a smaller end-of-game picture keeps Rematch on screen */
+@media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
 @media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}}
 </style>
 
@@ -446,7 +448,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
             <li>Pull back from the striker (or anywhere on the board) and let go to shoot. The arrow grows and darkens the harder you pull.</li>
             <li>Pot one of yours and you go again. Keep potting to build a run.</li>
             <li>Pot the queen and you get one more shot to cover it by potting one of yours. Miss, foul or run out of time and it goes back to the centre.</li>
-            <li>Pocket the striker and it's a foul: one of your pucks goes back to the middle.</li>
+            <li>Pocket the striker and it's a foul. Any of yours potted on that shot go back to the middle, plus one more as the penalty, and your turn ends.</li>
             <li>You get 15 seconds a shot, shown by the ring around your piece. You can switch the timer off here.</li>
           </ul>
         </details>
@@ -507,7 +509,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <ul>
         <li>Slide the striker along your line with the bar, or drag it on the board.</li>
         <li>Drag back from the striker and let go to shoot. The further you pull, the harder it goes.</li>
-        <li>Pocket the striker and it's a foul: one of your pucks goes back to the middle.</li>
+        <li>Pocket the striker and it's a foul. Any of yours potted on that shot go back to the middle, plus one more as the penalty, and your turn ends.</li>
       </ul>
       <button class="btn-p" id="btnRulesClose">Back to the game</button>
     </div>
@@ -635,7 +637,7 @@ const POCKETS=[[PKO,PKO],[S-PKO,PKO],[PKO,S-PKO],[S-PKO,S-PKO]];
 const K1=(1+EP)*MS/(MS+MP);
 const MODES={
   disc:{name:'Disc Pool',start:'Pot all your pucks before the bot does',rule:'Race to pot all nine of your pucks. Pot one of yours and you shoot again. Pot the red queen and you get one more shot to cover it with one of yours. If you miss, it goes back to the centre.'},
-  carrom:{name:'Carrom',start:'Pot the queen, then cover it with one of yours',rule:'Clear your nine pucks first. The queen has to be potted and covered, by potting one of yours straight after, before your last puck goes in.'},
+  carrom:{name:'Carrom',start:'Pot the queen, then cover it with one of yours',rule:'Clear your nine pucks first. The queen has to be potted and covered, by potting one of yours straight after, before your last puck goes in. Potting their last puck while the queen is still in play is a foul.'},
   free:{name:'Freestyle',start:'First to 120 points wins',rule:'Pot any puck. White is worth 20, black 10 and the queen 50 once covered. First to 120 points wins.'}
 };
 const LEVELS={
@@ -788,11 +790,15 @@ function resolve(G,pots,foul){
   }else{
     const mine=colorOf(P),theirs=colorOf(1-P);
     const own=pieces.filter(b=>b.k===mine),opp=pieces.filter(b=>b.k===theirs);
-    if(foul){
+    // in Carrom, potting their last puck while the queen is still in play is a foul, the same as pocketing the striker
+    const lastFoul=!foul&&G.mode==='carrom'&&opp.length>0&&onCount(B,theirs)===0&&G.queen.st!=='covered';
+    if(foul||lastFoul){
+      // a foul costs every puck of yours potted on the shot plus one more as the penalty
       own.forEach(back);
       const pen=B.find(b=>!b.on&&b.k===mine);
       if(pen)back(pen);
-      msgs.push(pen||own.length?'Foul: striker pocketed.\nA puck goes back':'Foul: striker pocketed');
+      const n=own.length+(pen?1:0),cause=lastFoul?"Foul: you can't pot their last puck\nwhile the queen is in play":'Foul: striker pocketed';
+      msgs.push(n?`${cause}.\n${n===1?'One of your pucks goes':['Two','Three','Four','Five'][Math.min(n,5)-2]+' of your pucks go'} back`:cause);
       if(hasQ||pend){back(Q);G.queen={st:'board',by:-1}}
     }else{
       if(hasQ){
@@ -804,13 +810,14 @@ function resolve(G,pots,foul){
       }
       if(own.length)extra=true;
     }
-    if(opp.length&&onCount(B,theirs)===0){back(opp[opp.length-1]);msgs.push("You can't pot their last puck.\nIt goes back")}
+    if(opp.length&&onCount(B,theirs)===0){back(opp[opp.length-1]);if(!lastFoul)msgs.push("You can't pot their last puck.\nIt goes back")}
+    if(lastFoul)foul=true;
     if(!foul&&onCount(B,mine)===0){
       if(G.mode==='carrom'&&G.queen.st!=='covered'){back(own[own.length-1]);extra=false;msgs.push('Cover the queen before\nyour last puck')}
       else winner=P;
     }
   }
-  return {extra:winner===null&&extra,msgs,ret,winner};
+  return {extra:winner===null&&extra,msgs,ret,winner,foul};
 }
 
 // ---------------- computer player ----------------
@@ -880,8 +887,8 @@ function evalShot(G0,P,Gc,res,foul,L){
 function trial(G,tr,L){
   const Gc=cloneG(G),P=G.turn,s=makeStriker(tr.x,baseY(P),tr.a,tr.pw,P);
   Gc.bodies.push(s);const pots=simulate(Gc.bodies);Gc.bodies.pop();
-  const foul=pots.includes(s),res=resolve(Gc,pots.filter(b=>b!==s),foul);
-  return evalShot(G,P,Gc,res,foul,L);
+  const res=resolve(Gc,pots.filter(b=>b!==s),pots.includes(s));
+  return evalShot(G,P,Gc,res,res.foul,L);
 }
 function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r())}
 // a shot's aim error grows with how hard it's hit, and by half again off a cushion
@@ -1417,7 +1424,7 @@ function finishShot(){
   G.retFrom=sb?(sb.on?{x:sb.x,y:sb.y,skin:P,pk:-1}:{x:POCKETS[sb.pk][0],y:POCKETS[sb.pk][1],skin:P,pk:sb.pk}):null;
   G.bodies=G.bodies.filter(b=>b.k!=='s');
   const pots=shot.pots.filter(b=>b.k!=='s'),before=G.scores.slice(),qBefore=G.queen.st;
-  const res=resolve(G,pots,shot.foul);
+  const res=resolve(G,pots,shot.foul);shot.foul=res.foul;
   const now=performance.now();res.ret.forEach(b=>b.pop=now);
   const kept=pots.filter(b=>!b.on&&(G.mode==='free'||b.k===colorOf(P)));
   G.stats[P].pots+=kept.length;if(shot.foul)G.stats[P].fouls++;
@@ -1462,7 +1469,8 @@ function finishShot(){
   const forBot={'Queen potted.\nCover it with your next shot':`Queen potted.\n${bn} has to cover it next shot`,
     "You can't pot their last puck.\nIt goes back":`${bn} can't pot your last puck.\nIt goes back`,
     'Cover the queen before\nyour last puck':`${bn} has to cover the queen\nbefore its last puck`};
-  if(res.msgs.length)toast(res.msgs.map(m=>P===1&&forBot[m]||m).join('\n'),1800);
+  const botSide=m=>forBot[m]||m.replace("you can't pot their last puck",`${bn} can't pot your last puck`).replace(' of your pucks',` of ${bn}'s pucks`);
+  if(res.msgs.length)toast(res.msgs.map(m=>P===1?botSide(m):m).join('\n'),2200);
   if(res.winner!==null){G.winner=res.winner;G.phase='over';hud();store('save',null);hotSave=null;const ep=epoch;setTimeout(()=>{if(ep===epoch)gameOver()},1000);return}
   G.again=res.extra;if(!res.extra)G.turn=1-P;G.shot++;
   G.phase='wait';hud();
@@ -1531,7 +1539,8 @@ function hud(){
   }
   $('scSub').hidden=G.mode!=='free';setText('scSub',`First to ${TARGET}`);
   setText('turnLine',!live?'':G.turn===0?'Your shot':`${nm}'s shot`);
-  setText('hintLine',G.queen.st==='pending'&&G.queen.by===0&&G.turn===0?'Pot one of your own next to cover the queen.':G.turn===0&&stats.shots.length<10?HINT_NEW:GOAL[G.mode]);
+  const lastWait=G.mode==='carrom'&&G.turn===0&&G.queen.st==='board'&&onCount(G.bodies,colorOf(0))===1;
+  setText('hintLine',G.queen.st==='pending'&&G.queen.by===0&&G.turn===0?'Pot one of your own next to cover the queen.':lastWait?'One puck left. Pot the queen and cover it before that last one.':G.turn===0&&stats.shots.length<10?HINT_NEW:GOAL[G.mode]);
   setText('btnSound',settings.sound?'Sound on':'Sound off');$('btnSound').setAttribute('aria-pressed',settings.sound);
   sl0.classList.toggle('on',canPlace());
   sl1.classList.toggle('on',!!G&&G.turn===1&&CPU_PH.includes(G.phase));
