@@ -244,6 +244,8 @@ h1,h2,h3{margin:0;font-weight:400}
 .lg-p{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:var(--crm)}
 .lg-p b{color:var(--cr);font-weight:600}
 .lg-act{margin-top:22px}
+#bkText{display:block;width:100%;height:84px;margin-top:10px;font:13px ui-monospace,monospace;border-radius:4px;border:1px solid var(--hair);padding:8px;background:var(--cgd);color:var(--cr);resize:none}
+#btnRestore{width:100%;margin-top:8px}.bk-row{margin-top:12px}
 #statsJson{width:100%;height:120px;margin-top:10px;font:13px ui-monospace,monospace;border-radius:4px;border:1px solid var(--hair);padding:8px;background:var(--cgd);color:var(--cr)}
 
 /* Settings */
@@ -263,8 +265,14 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 #darts{position:fixed;inset:0;z-index:4;background:var(--cg);display:flex;flex-direction:column;align-items:center;gap:8px;touch-action:none;-webkit-user-select:none;user-select:none;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 #darts>.top,#darts>.bot,#darts>.tools{width:var(--dw,100%)}
 #darts .score{font-size:34px}
+/* the board sits under the scores; the space between the turn line and the buttons is where your dart waits */
+#darts>.top{margin-top:0;width:min(100%,max(var(--dw,100%),440px))}#darts>.bot{margin-bottom:0}
+#dhz{flex:1 1 auto;min-height:104px;width:var(--dw,100%)}
+#darts .hint{min-height:2.7em}
+@media (max-width:389px){#darts .score{font-size:28px}#darts .pn b{font-size:14px}.top .ring{width:44px;height:44px}.top .pl{gap:6px}.top .pn b{white-space:nowrap}}
 #darts .pn b{font-size:16px}
 .dstage{position:relative;flex:none;width:var(--dw,300px);height:var(--dw,300px)}
+#dfx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .dstage canvas{display:block;width:100%;height:100%;border-radius:4px}
 .visit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 70px;gap:6px;align-items:center}
 .vd{height:36px;display:grid;place-items:center;border:1px solid var(--hair);border-radius:4px;font:600 17px/1 var(--sans);color:var(--cr);padding-top:3px}
@@ -466,13 +474,20 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <details>
           <summary>Darts</summary>
           <ul>
-            <li>Put a finger anywhere on the screen and drag to move the sight. It doesn't need to be on the board.</li>
-            <li>Your hand sways. Hold still and the circle shrinks as it steadies. Hold too long and it starts to grow again.</li>
-            <li>Let go to throw. Each turn is three darts.</li>
-            <li>In 501 and 301 your last dart has to land in a double (the thin outer ring) or the bull. Go below zero or leave 1 and that turn's darts don't count.</li>
+            <li>Your dart waits under the board. Put a finger below the board and slide: the ring on the board shows where a clean throw lands.</li>
+            <li>Flick up and let go to throw. A quick, straight flick lands in the ring. Too soft drops low, too hard flies high, and a flick that leans pulls the dart sideways.</li>
+            <li>Let go slowly and nothing is thrown, so you can line up again. Each turn is three darts.</li>
+            <li>In 501 and 301 everyone starts on that number and each dart takes off what it hits. Treble 20, the thin inner ring at the top, is worth 60 and is the best place to score.</li>
+            <li>Your last dart has to land in a double (the thin outer ring) or the bull. Go below zero or leave 1 and that turn's darts don't count.</li>
             <li>When you can finish, the line under the board suggests the darts to aim for.</li>
           </ul>
         </details>
+        <h2 class="set-h">Move your record</h2>
+        <p class="note">Your record, unlocks and honours live inside this copy of the app. To move them to a new Home Screen icon or another phone, copy a backup here, open the other copy, paste it below and restore.</p>
+        <div class="row2 bk-row"><button class="btn-s" id="btnBackup">Copy a backup</button><button class="btn-s" id="btnBackupShare">Share</button></div>
+        <textarea id="bkText" aria-label="Backup" placeholder="Paste a backup here to restore it" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <button class="btn-s" id="btnRestore">Restore this backup</button>
+        <p class="note" id="bkMsg" aria-live="polite"></p>
         <p class="fine">Pocket Club works offline and needs no account. Your record stays on this device.</p>
         <p class="fine" id="verText" hidden></p>
       </section>
@@ -566,6 +581,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
     </div>
   </div>
   <section id="darts" hidden aria-label="Darts">
+    <canvas id="dfx" aria-hidden="true"></canvas>
     <header class="top" id="dtop">
       <div class="pl" id="dpl0"><div class="ring"><div class="ava" id="dava0"></div></div><div class="pn"><b>You</b><span class="cnt" id="dsub0"></span></div></div>
       <div class="score" aria-label="Score"><div><span id="dsc0">501</span><i>:</i><span id="dsc1">501</span></div><small id="dscSub" hidden></small></div>
@@ -578,6 +594,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <p class="turnline" id="dturn" aria-live="polite"></p>
       <p class="hint" id="dhint"></p>
     </footer>
+    <div class="dhand" id="dhz" aria-hidden="true"></div>
     <nav class="tools" id="dtools" aria-label="Game"><button id="dPause">Pause</button><button id="dRules">Rules</button><button id="dSound" aria-pressed="true">Sound on</button></nav>
   </section>
   <div class="ov dim" id="dpause" hidden>
@@ -595,10 +612,10 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <p id="drulesText"></p>
       <h3>Throwing</h3>
       <ul>
-        <li>Put a finger anywhere on the screen and drag to move the sight. It doesn't need to be on the board.</li>
-        <li>Your hand sways. Hold still and the circle shrinks as it steadies. Hold too long and it starts to grow again.</li>
-        <li>Let go to throw. The dart lands close to the centre of the sight.</li>
-        <li>Each turn is three darts. The bot's sight is the dashed one.</li>
+        <li>Your dart waits under the board. Put a finger below the board and slide: the ring on the board shows where a clean throw lands.</li>
+        <li>Flick up and let go to throw. A quick, straight flick lands in the ring. Too soft drops low, too hard flies high, and a flick that leans pulls the dart sideways.</li>
+        <li>Let go slowly and nothing is thrown, so you can line up again.</li>
+        <li>Each turn is three darts. The bot's ring is the dashed one.</li>
       </ul>
       <button class="btn-p" id="drulesClose">Back to the game</button>
     </div>
@@ -982,13 +999,16 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const stats=(()=>{const s=load('stats',null);return s&&s.v===1&&Array.isArray(s.shots)?s:{v:1,since:today(),shots:[],games:[],best:0}})();
 // Rival Bot: sets its own accuracy from your recent pot rate, then eases off or pushes to keep the match close.
 // Accuracy-to-success points measured from computer-vs-computer games (aim error in degrees, power error).
-function playerRate(){const sh=stats.shots.filter(x=>!x.to).slice(-60);return sh.length<10?.45:sh.filter(x=>x.own>0).length/sh.length}
+// Rival reads your form from your last five shots, so a hot or cold spell shows straight away
+const RIVAL_N=5;
+function recentForm(){const sh=stats.shots.filter(x=>!x.to).slice(-RIVAL_N),m=sh.filter(x=>x.own>0).length;return {n:sh.length,m}}
+function playerRate(){const f=recentForm();return (f.m+.45*(RIVAL_N-f.n))/RIVAL_N}
+// your lead in the current game, in pucks (Freestyle: every 20 points counts as one)
+function yourLead(g){return g.mode==='free'?(g.scores[0]-g.scores[1])/20:onCount(g.bodies,colorOf(1))-onCount(g.bodies,colorOf(0))}
 function adaptiveLevel(g,rate){
   let r=rate??playerRate();
-  if(g&&rate==null){
-    if(g.mode==='free'){const d=g.scores[1]-g.scores[0];r+=d>=40?-.12:d<=-40?.1:0}
-    else{const lead=onCount(g.bodies,'w')-onCount(g.bodies,'b');r+=lead>=3?-.12:lead<=-3?.1:0}
-  }
+  // a step harder for every puck you're ahead, a step easier for every puck behind
+  if(g&&rate==null)r+=clamp(.05*yourLead(g),-.15,.15);
   r=clamp(r,.15,.78);
   const P=[[.15,15,.3],[.27,10.5,.24],[.49,4.6,.12],[.66,1.2,.04],[.78,.7,.02]];
   let i=0;while(i<P.length-2&&r>P[i+1][0])i++;
@@ -1185,6 +1205,15 @@ function botReact(ev){
   const lines=BOT_LINES[G.level][ev];if(!lines)return;
   const bub=$('bubble');bub.textContent=pick(lines);bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
   clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2000);
+}
+// Rival tells you when your form moves it up or down a gear
+function rivalSays(t){
+  const was=G.rivalT;G.rivalT=t;if(was==null||Math.abs(t-was)<.1)return;
+  const f=recentForm(),ahead=yourLead(G);
+  const why=t>was?(ahead>=1&&f.m<3?`You're ${G.mode==='free'?'ahead':plural(Math.round(ahead),'puck')+' up'}. Time I pushed.`:`${f.m} of your last ${f.n} went in. Raising my game.`)
+    :(ahead<=-1&&f.m>=2?"You're behind. I'll give you a chance.":`${f.m} of your last ${f.n}. I'll ease off a little.`);
+  const bub=$('bubble');bub.textContent=why;bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
+  lastReact=performance.now();clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2600);
 }
 function setFaces(){const lv=G?G.level:settings.level;faceLv=lv;$('ava0').innerHTML=YOU_FACE;$('ava1').innerHTML=botFace(lv);$('nm1').textContent=LEVELS[lv].name+' Bot'}
 
@@ -1478,7 +1507,8 @@ function finishShot(){
 }
 function cpuTurn(){
   const ep=epoch;G.phase='cpuThink';hud();
-  const t0=performance.now(),gen=planner(G,levelFor(G),Math.random);
+  const LV=levelFor(G);if(G.level==='adaptive')rivalSays(LV.target);
+  const t0=performance.now(),gen=planner(G,LV,Math.random);
   const pump=()=>{
     if(ep!==epoch)return;
     if(paused){setTimeout(pump,120);return}
@@ -1822,7 +1852,7 @@ const BOT_INFO={
   easy:{diff:'Easy difficulty',note:'Easy. It takes its time and leaves you openings.'},
   medium:{diff:'Medium difficulty',note:'Medium. It always plays the safe percentage shot.'},
   hard:{diff:'Hard difficulty',note:'Hard. It cuts thin and hardly ever misses.'},
-  adaptive:{diff:'Matches your level',note:'It changes its level to match yours as you improve.'}};
+  adaptive:{diff:'Matches your form',note:'It reads your last few shots, and pushes harder when you get ahead.'}};
 const LV_ORDER=['easy','medium','hard','adaptive'];
 const botNm=lv=>LEVELS[lv].name+' Bot';
 const leadText=(r,nm)=>!r||!(r.w||r.l||r.d)?`You haven't played ${nm} yet`:(r.w>r.l?`You lead ${r.w}–${r.l}`:r.l>r.w?`${nm} leads ${r.l}–${r.w}`:`All square at ${r.w}–${r.l}`)+(r.d?`, ${r.d} drawn`:'');
@@ -1892,7 +1922,7 @@ function showMenu(){
 function startPlay(){ensureAudio();if(settings.game==='darts'){dNew(settings.dmode,settings.level,0,null);return}if(settings.game==='pool'){if(!NUMM.length)numberMasks();poolNew(settings.level,0)}else newGame(settings.mode,settings.level,0)}
 function renderPause(){
   $('tgSound').setAttribute('aria-pressed',settings.sound);$('tgGuide').setAttribute('aria-pressed',settings.guide);$('tgDeflect').setAttribute('aria-pressed',settings.deflect);$('tgTimer').setAttribute('aria-pressed',settings.timer);
-  const nm=botNm(G.level);$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`;
+  const nm=botNm(G.level),rf=recentForm();$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`+(G.level==='adaptive'&&rf.n?` ${rf.m} of your last ${rf.n} shots went in.`:'');
 }
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 $('btnGear').addEventListener('click',()=>showTab('settings'));
@@ -1949,7 +1979,7 @@ function renderStats(){
       h+=`<p class="lg-p">You've taken <b>${n}</b> shots and potted on <b>${pc(made.length/n)}</b> of them. Your longest streak is <b>${stats.best||0}</b> potting shots in a row.</p>`;
       h+=`<p class="lg-p">${fouls?(fouls===1?"You've fouled <b>once</b>":`You've fouled <b>${fouls}</b> times`):'No fouls so far'}${tos?`, and run out of time on <b>${tos}</b> shot${tos>1?'s':''}`:''}. Your shots average <b>${pc(avg(sh,x=>x.pw))}</b> power: <b>${made.length?pc(avg(made,x=>x.pw)):'–'}</b> when they pot and <b>${miss.length?pc(avg(miss,x=>x.pw)):'–'}</b> when they miss.</p>`;
       h+=`<p class="lg-p">You take <b>${avg(sh,x=>x.t).toFixed(1)} seconds</b> a shot on average. You've made <b>${dbl}</b> double pot${dbl===1?'':'s'} and potted <b>${bank}</b> off a cushion.</p>`;
-      h+=`<p class="lg-p">Rival Bot is set to pot about <b>${pc(adaptiveLevel(null).target)}</b> of its shots, to keep pace with you.</p>`;
+      {const f=recentForm();h+=`<p class="lg-p">Rival Bot reads your last ${RIVAL_N} shots. You potted on <b>${f.m} of ${f.n}</b>, so it's set to pot about <b>${pc(adaptiveLevel(null).target)}</b> of its own, and more if you get ahead.</p>`}
       const kinds=[['Straight shots',x=>x.cut!=null&&x.cut<15],['Angled cuts, 15° to 40°',x=>x.cut!=null&&x.cut>=15&&x.cut<40],['Thin cuts, over 40°',x=>x.cut!=null&&x.cut>=40],['Off a cushion first',x=>x.bk]];
       h+=`<h2 class="sec">Shot types</h2><p class="note">How often each kind of shot pots one of yours.</p><div class="ruled">`+kinds.map(([nm,fn])=>{const a=sh.filter(fn),m=a.filter(x=>x.own>0).length;return `<div class="rr two"><span>${nm}</span><b>${m} of ${a.length}</b></div>`}).join('')+'</div>';
     }
@@ -1965,7 +1995,7 @@ function renderStats(){
       h+=`<h2 class="sec">Your darts</h2>`;
       h+=`<p class="lg-p">In 501 and 301 you've thrown <b>${n}</b> darts and averaged <b>${(v.reduce((a,x)=>a+x.s,0)/n*3).toFixed(1)}</b> a turn. Your best turn is <b>${dstats.best}</b>${dstats.co?` and your highest finish is <b>${dstats.co}</b>`:''}.</p>`;
       const [dt,dh]=dstats.dbl;if(dt)h+=`<p class="lg-p">When you were on a finish, <b>${dh}</b> of your <b>${dt}</b> darts at a double went in (<b>${pc(dh/dt)}</b>).${dstats.t180?` You've thrown <b>${dstats.t180===1?'one 180':dstats.t180+' 180s'}</b>.`:''}</p>`;
-      h+=`<p class="lg-p">Rival Bot is set to average about <b>${(()=>{const T=dAvgFor(),sd=dRivalSd();let a=T[T.length-1][1];for(let i=1;i<T.length;i++)if(T[i][0]>=sd){a=T[i-1][1]+(sd-T[i-1][0])/(T[i][0]-T[i-1][0])*(T[i][1]-T[i-1][1]);break}return a.toFixed(0)})()}</b> a turn, to keep pace with you.</p>`;
+      h+=`<p class="lg-p">Rival Bot is set to average about <b>${(()=>{const T=dAvgFor(),sd=dRivalSd();let a=T[T.length-1][1];for(let i=1;i<T.length;i++)if(T[i][0]>=sd){a=T[i-1][1]+(sd-T[i-1][0])/(T[i][0]-T[i-1][0])*(T[i][1]-T[i-1][1]);break}return a.toFixed(0)})()}</b> a turn. ${(f=>f.n===3?`That follows your last three turns, which averaged <b>${Math.round(f.avg)}</b>`:'It reads your last three turns once you have them')(dForm())}, and it throws sharper when you get ahead.</p>`;
     }
     $('statsSince').textContent=v.length?`Your darts history goes back to ${longDate(dstats.since)} and stays on this device.`:'';
   }else{
@@ -1992,6 +2022,27 @@ function honoursBoard(){
   return h;
 }
 const statsText=()=>JSON.stringify({app:'Pocket Club',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats,precord,pstats,drecord,dstats,cups,honours});
+// ---- backup and restore: everything this copy of the app keeps, as one block of text
+const BK='PocketClub1:';
+function backupText(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS))o[k.slice(LS.length)]=localStorage.getItem(k)}
+  return BK+btoa(unescape(encodeURIComponent(JSON.stringify({at:today(),keys:o}))))}
+function readBackup(t){t=(t||'').replace(/\s+/g,'');const i=t.indexOf(BK);if(i<0)return null;
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(i+BK.length)))));return o&&o.keys&&typeof o.keys==='object'?o:null}catch(e){return null}}
+let restoreArm=0;
+$('btnBackup').addEventListener('click',async()=>{const t=backupText(),ta=$('bkText');
+  try{await navigator.clipboard.writeText(t);$('bkMsg').textContent='Backup copied. Open the other copy of Pocket Club, go to Settings, paste it into the box and tap Restore.'}
+  catch(e){ta.value=t;ta.focus();ta.select();$('bkMsg').textContent='Select all of the text in the box and copy it.'}});
+$('btnBackupShare').hidden=!navigator.share;if(!navigator.share)$('btnBackupShare').parentElement.style.gridTemplateColumns='1fr';
+$('btnBackupShare').addEventListener('click',async()=>{try{await navigator.share({title:'Pocket Club backup',text:backupText()})}catch(e){}});
+$('btnRestore').addEventListener('click',()=>{
+  const o=readBackup($('bkText').value);
+  if(!o){$('bkMsg').textContent="That isn't a Pocket Club backup. Copy it again from the other copy, then paste the whole thing.";return}
+  if(Date.now()-restoreArm>4000){restoreArm=Date.now();$('btnRestore').textContent='Tap again to replace this copy\'s record';
+    $('bkMsg').textContent=`This backup is from ${longDate(o.at)}. Restoring it replaces everything in this copy.`;return}
+  for(const k of Object.keys(localStorage))if(k.startsWith(LS))localStorage.removeItem(k);
+  for(const [k,v] of Object.entries(o.keys))localStorage.setItem(LS+k,v);
+  $('bkMsg').textContent='Restored. Reopening the club';setTimeout(()=>location.reload(),600);
+});
 let resetArm=0;
 $('ledTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ledTab=b.dataset.g;renderStats()});
 $('btnCopyStats').addEventListener('click',async()=>{
@@ -2404,7 +2455,12 @@ const pcv=$('pcv'),pctx=pcv.getContext('2d'),PTW=TL+2*RAILW,PTH=TW+2*RAILW;
 let PK2=1,PBG=null,PBD=40,PGm=null,pIn=null,pBar=null,pWheel=null,pLast=0,pAcc=0,pToastT=0;
 const precord=load('precord',{});
 const pstats=(()=>{const s=load('pstats',null);return s&&s.v===1?s:{v:1,since:today(),shots:[],games:[]}})();
-function poolRate(){const sh=pstats.shots.slice(-60);return sh.length<10?.45:sh.filter(x=>x.own).length/sh.length}
+// 8-Ball Rival works the same way: your last five shots, then a step harder for every ball you're ahead
+function poolForm(){const sh=pstats.shots.slice(-RIVAL_N);return {n:sh.length,m:sh.filter(x=>x.own).length}}
+function poolRate(){const f=poolForm(),S=PGm;let r=(f.m+.45*(RIVAL_N-f.n))/RIVAL_N;
+  if(S&&S.groups&&S.groups[0])r+=clamp(.05*(pcount(S.balls,S.groups[1])-pcount(S.balls,S.groups[0])),-.15,.15);
+  r=clamp(r,.15,.8);if(S&&S.level==='adaptive'){const was=S.rivalT;S.rivalT=r;if(was!=null&&Math.abs(r-was)>=.1)pToast(r>was?`${f.m} of your last ${f.n} went in. Rival Bot raises its game`:`${f.m} of your last ${f.n}. Rival Bot eases off a little`,2200)}
+  return r}
 const portraitPhone=matchMedia('(orientation: portrait) and (max-width: 640px)');
 const pBlocked=()=>portraitPhone.matches;
 const pName=p=>p===0?'You':(LEVELS[PGm.level].name+' Bot');
@@ -2751,7 +2807,7 @@ $('pspin').addEventListener('click',e=>{if(e.target===$('pspin'))$('pspin').hidd
 
 // ---- pause, game over, leaving ----
 function renderPoolPause(){$('ptgSound').setAttribute('aria-pressed',settings.sound);$('ptgGuide').setAttribute('aria-pressed',settings.guide);$('ptgTimer').setAttribute('aria-pressed',settings.timer);
-  $('ppauseInfo').textContent=`8-Ball against ${pName(1)}. ${PGm.turn===0?'Your shot.':pName(1)+"'s shot."}`;$('pRestart').textContent='Restart';pRestartArm=0}
+  const pf=poolForm();$('ppauseInfo').textContent=`8-Ball against ${pName(1)}. ${PGm.turn===0?'Your shot.':pName(1)+"'s shot."}`+(PGm.level==='adaptive'&&pf.n?` ${pf.m} of your last ${pf.n} shots went in.`:'');$('pRestart').textContent='Restart';pRestartArm=0}
 let pRestartArm=0;
 $('pPause').addEventListener('click',()=>{if(!PGm||PGm.phase==='over')return;pIn=pBar=null;if(PGm.phase==='aim')PGm.pw=0;pSetBar(0);renderPoolPause();$('ppause').hidden=false});
 $('pBack').addEventListener('click',()=>{$('ppause').hidden=true});
@@ -2821,11 +2877,11 @@ window.__pool={
 
 // ================= DARTS =================
 // The board is face on, measured in millimetres from the bull with y pointing down, to a real board's sizes.
-// Your hand sways while you aim: hold still and it steadies, hold too long and it tires. Let go to throw.
+// You slide the dart under your target, then flick it: the flick's speed and lean decide how far off the ring it lands.
 const DB={R2o:170,R2i:162,R3o:107,R3i:99,RB:15.9,RBB:6.35,RN:200,RV:214};
 const DNUM=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const DMODES={
-  '501':{name:'501',start:501,rule:"Start on 501 and score your way down to nothing. Your last dart has to land in a double or the bull. Go below zero or leave 1 and that turn's darts don't count."},
+  '501':{name:'501',start:501,rule:"Start on 501 and score your way down to exactly zero. Aim for treble 20, the thin inner ring at the top of the 20: it's worth 60, more than the bull's 50. Your last dart has to land in a double or the bull. Go below zero or leave 1 and that turn's darts don't count."},
   '301':{name:'301',start:301,rule:'Like 501 from a lower start, so a game is quicker. Your last dart has to land in a double or the bull.'},
   clock:{name:'Round the Clock',rule:'Hit 1 to 20 in order, then the bull. A double moves you on two numbers and a treble three. The first to hit the bull wins.'}};
 // how far each bot's darts stray from where it aims (standard deviation in mm) and how long it takes over a dart
@@ -2892,9 +2948,12 @@ function dAvgFor(sd){
     for(let s=5;s<=34;s+=1.5){let t=0;const [tx,ty]=dPoint('T',20);for(let i=0;i<600;i++)t+=dScore(tx+g()*s,ty+g()*s).v;DSDTAB.push([s,t/600*3])}}
   return DSDTAB;
 }
+// Rival reads your last three turns: what you scored, filled out with a 42 average until you've thrown three
+function dForm(){const v=dstats.visits.filter(x=>x.n).slice(-3);return {n:v.length,avg:(v.reduce((a,x)=>a+x.s,0)+42*(3-v.length))/3}}
 function dRivalSd(){
-  const v=dstats.visits.filter(x=>x.n).slice(-60),darts=v.reduce((a,x)=>a+x.n,0);
-  const avg=darts<24?42:v.reduce((a,x)=>a+x.s,0)/darts*3,T=dAvgFor();
+  let avg=dForm().avg;const T=dAvgFor();
+  // then a step sharper for every 40 you're ahead (every two numbers in Round the Clock), a step looser behind
+  if(D&&D.winner===null){const lead=D.mode==='clock'?(D.clk[0]-D.clk[1])/2:(D.rem[1]-D.rem[0])/40;avg+=clamp(7*lead,-21,21)}
   for(let i=1;i<T.length;i++)if(T[i][1]<=avg){const [s0,a0]=T[i-1],[s1,a1]=T[i];return clamp(s0+(avg-a0)/(a1-a0)*(s1-s0),6,30)}
   return 30;
 }
@@ -2941,17 +3000,20 @@ function dStartVisit(){
   if(!D||D.winner!==null)return;
   D.visit={p:D.turn,n:0,pts:0,start:D.rem[D.turn],clk0:D.clk[D.turn],res:[]};D.darts=[];
   dSave();
-  if(D.turn===0){D.phase='aim'}else{D.phase='cpu';dCpuDart()}
+  if(D.turn===0){D.phase='aim'}else{
+    if(D.level==='adaptive'){const was=D.sd;D.sd=dRivalSd();if(Math.abs(D.sd-was)>=2.5){const f=dForm(),up=D.sd<was;
+      dSay(up?`You've averaged ${Math.round(f.avg)} a turn lately. Sharpening up.`:`${Math.round(f.avg)} a turn lately. I'll loosen off.`)}}
+    D.phase='cpu';dCpuDart()}
   dHud();
 }
-function dThrow(x,y){
-  const P=D.turn,from=[P===0?60:-60,DB.RV+150];
-  D.phase='fly';D.fly={x,y,from,t0:performance.now(),dur:300,p:P};dHold=null;dsfxThrow();dHud();
+function dThrow(x,y,from){
+  const P=D.turn,G=dGeom();from=from||dHandTip(G,P);
+  D.phase='fly';D.fly={x,y,from,len:G.len,t0:performance.now(),dur:320,p:P,rot:(Math.random()-.5)*.26};dHold=null;dHand.ox=dHand.oy=0;dsfxThrow();dHud();
 }
 function dLand(){
   const f=D.fly;D.fly=null;const P=f.p,V=D.visit;
   const x=clamp(f.x,-DB.RV+6,DB.RV-6),y=clamp(f.y,-DB.RV+6,DB.RV-6),res=dScore(x,y),pre=D.rem[P];
-  D.darts.push({x,y,p:P,t0:performance.now()});V.res.push(res);V.n++;D.stats[P].darts++;
+  D.darts.push({x,y,p:P,t0:performance.now(),rot:f.rot||0});V.res.push(res);V.n++;D.stats[P].darts++;
   dsfxHit(res.m==='M'?(Math.hypot(x,y)>DB.RN?'wall':'ring'):'board');
   D.calls.push({t:res.s,x,y,t0:performance.now(),small:true});
   let end=false,bust=false,win=false;
@@ -3001,23 +3063,32 @@ function dCpuDart(){
   else tgt=dPlan(D.rem[P],k);
   const [tx,ty]=dPoint(tgt.m,tgt.n),sd=D.sd;
   const land=[tx+gaussD()*sd,ty+gaussD()*sd],from=D.cpuAim||[0,60];
-  D.cpuAim=[tx,ty];D.cpuMove={from,to:[tx,ty],land,t0:performance.now(),dur:DLV[D.level].think*(.85+Math.random()*.3),sd};
+  D.cpuAim=[tx,ty];D.cpuMove={from,to:[tx,ty],land,t0:performance.now(),dur:DLV[D.level].think*(.85+Math.random()*.3)+250,sd};
 }
-// ---- your sight: how far it sways after you've held for t seconds, and where it is now
-const dAmp=t=>Math.min(45,30+20*Math.exp(-t/.35)+Math.max(0,t-2.4)*9);
-function dSway(h,now){
-  const t=(now-h.t0)/1000,a=dAmp(t),ph=h.ph;
-  return [h.ax+a*(.62*Math.sin(5.94*t+ph[0])+.38*Math.sin(10*t+ph[1])),h.ay+a*(.62*Math.sin(7.26*t+ph[2])+.38*Math.sin(11.8*t+ph[3])),a];
+// ---- the dart in your hand: where it rests under the board, and where its point is now
+const dfx=$('dfx'),dfxg=dfx.getContext('2d');let dFxK=1;
+const dHand={ox:0,oy:0,x:null};
+function dGeom(){
+  const z=dZone.getBoundingClientRect(),b=dcv.getBoundingClientRect(),hz=$('dhz').getBoundingClientRect();
+  const s=b.width/(2*DB.RV),top=hz.top-z.top,bot=hz.bottom-z.top,gap=Math.max(70,bot-top),len=clamp(gap*.88,72,150);
+  return {z,b,s,ox:b.left-z.left+b.width/2,oy:b.top-z.top+b.height/2,top,bot,len,tipY:top+Math.max(4,(gap-len*1.0)/2)};
+}
+const dB2S=(G,x,y)=>[G.ox+x*G.s,G.oy+y*G.s];
+// your dart sits under your ring; the bot's under its own
+function dHandTip(G,p){
+  const ax=p===0?(dHold?dHold.ax:dSight[0]):(D&&D.cpuNow?D.cpuNow[0]:0);
+  return [G.ox+ax*G.s+(p===0?dHand.ox:0),G.tipY+(p===0?dHand.oy:0)];
 }
 
 // ---- layout, board art and the frame
 function dLayout(){
   const el=$('darts'),cs=getComputedStyle(el);
   const w=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  const h=el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-$('dtop').offsetHeight-$('dbot').offsetHeight-$('dtools').offsetHeight-28;
+  const h=el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-$('dtop').offsetHeight-$('dbot').offsetHeight-$('dtools').offsetHeight-28-112;
   dW=Math.max(220,Math.floor(Math.min(w,h,640)));el.style.setProperty('--dw',dW+'px');
   const dpr=Math.min(3,window.devicePixelRatio||1);dcv.width=dcv.height=Math.round(dW*dpr);dK=dcv.width/(2*DB.RV);
   dBG=document.createElement('canvas');dBG.width=dBG.height=dcv.width;const g=dBG.getContext('2d');g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);drawDartboard(g,dK);
+  dfx.width=Math.round(el.clientWidth*dpr);dfx.height=Math.round(el.clientHeight*dpr);dFxK=dpr;
 }
 function drawDartboard(g,k){
   const V=DB.RV;
@@ -3043,19 +3114,36 @@ function drawDartboard(g,k){
   for(const rr of [DB.R2o,DB.R2i,DB.R3o,DB.R3i,DB.RB,DB.RBB]){g.beginPath();g.arc(0,0,rr,0,7);g.stroke()}
   for(let i=0;i<20;i++){const a=(i*18-9)*Math.PI/180;g.beginPath();g.moveTo(Math.sin(a)*DB.RB,-Math.cos(a)*DB.RB);g.lineTo(Math.sin(a)*DB.R2o,-Math.cos(a)*DB.R2o);g.stroke()}
 }
-// a dart stuck in the board: the point is at (x,y), the barrel and flights lean back toward the thrower
-function drawDart(g,x,y,p,sc,wob,al){
-  g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(.55+wob);g.scale(sc,sc);
-  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=3;g.beginPath();g.moveTo(1,2);g.lineTo(1,40);g.stroke();
-  g.fillStyle='#2a2a28';g.fillRect(-.7,0,1.4,6);
-  const bg=g.createLinearGradient(-2.4,0,2.4,0);bg.addColorStop(0,'#6d6f6b');bg.addColorStop(.5,'#d9dad4');bg.addColorStop(1,'#5d5f5b');g.fillStyle=bg;g.fillRect(-2.4,6,4.8,15);
-  g.fillStyle='#3a3a37';g.fillRect(-1.1,21,2.2,9);
-  const fc=p===0?'#efe6d2':'#6e1f2a',fe=p===0?'#13201a':'#e8cf9a';
-  g.fillStyle=fc;g.strokeStyle=fe;g.lineWidth=1.1;
-  g.beginPath();g.moveTo(0,28);g.lineTo(-8.5,40);g.lineTo(-7,45);g.lineTo(0,41);g.lineTo(7,45);g.lineTo(8.5,40);g.closePath();g.fill();g.stroke();
-  if(p===1){g.strokeStyle='#e8cf9a';g.lineWidth=1.4;g.beginPath();g.moveTo(-6,41.5);g.lineTo(6,41.5);g.stroke()}
-  g.fillStyle='#111';g.beginPath();g.arc(0,0,1.3,0,7);g.fill();
+// a dart seen from behind the thrower's hand: steel point at (0,0), ringed brass barrel, nylon shaft and standard flights,
+// drawn down the +y axis, L long. Your darts have cream flights, the bot's oxblood.
+const DFL=[{fl:'#efe6d2',fl2:'#c9bb98',edge:'#13201a',pin:'rgba(19,32,26,.35)'},{fl:'#7a2331',fl2:'#4a121b',edge:'#e8cf9a',pin:'rgba(232,207,154,.45)'}];
+function dDartArt(g,L,p,shadow){
+  const c=DFL[p]||DFL[0],u=L/206;g.save();g.scale(u,u);
+  if(shadow){g.save();g.translate(10,150);g.scale(.45,1);const sg=g.createRadialGradient(0,0,2,0,0,62);sg.addColorStop(0,'rgba(0,0,0,.22)');sg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sg;g.beginPath();g.arc(0,0,62,0,7);g.fill();g.restore()}
+  let gr=g.createLinearGradient(-3,0,3,0);gr.addColorStop(0,'#7c8285');gr.addColorStop(.45,'#f4f6f5');gr.addColorStop(.6,'#c9cdcc');gr.addColorStop(1,'#5b6062');
+  g.fillStyle=gr;g.beginPath();g.moveTo(0,0);g.lineTo(2.3,34);g.lineTo(-2.3,34);g.closePath();g.fill();
+  const bt=34,bb=104;
+  gr=g.createLinearGradient(-9,0,9,0);gr.addColorStop(0,'#4a3617');gr.addColorStop(.22,'#a7843f');gr.addColorStop(.42,'#f6e2ad');gr.addColorStop(.55,'#d6b46c');gr.addColorStop(.8,'#8c6a2e');gr.addColorStop(1,'#3e2c12');
+  g.fillStyle=gr;g.beginPath();g.moveTo(-4.2,bt);g.quadraticCurveTo(-7.4,bt+8,-7.6,bt+18);g.lineTo(-8.6,bb-10);g.quadraticCurveTo(-8.6,bb-2,-5.4,bb);g.lineTo(5.4,bb);g.quadraticCurveTo(8.6,bb-2,8.6,bb-10);g.lineTo(7.6,bt+18);g.quadraticCurveTo(7.4,bt+8,4.2,bt);g.closePath();g.fill();
+  if(L>40)for(let y=bt+22;y<bb-14;y+=4.2){const w=7.7+(y-bt)/(bb-bt);g.fillStyle='rgba(40,26,8,.55)';g.fillRect(-w,y,2*w,1.5);g.fillStyle='rgba(255,240,200,.35)';g.fillRect(-w*.6,y+1.6,w*.5,.9)}
+  else{g.fillStyle='rgba(40,26,8,.45)';for(let y=bt+24;y<bb-14;y+=9)g.fillRect(-8,y,16,3)}
+  gr=g.createLinearGradient(-4,0,4,0);gr.addColorStop(0,'#0c0d0c');gr.addColorStop(.4,'#4a4d4a');gr.addColorStop(1,'#0e0f0e');
+  g.fillStyle=gr;g.beginPath();g.moveTo(-3.6,bb);g.lineTo(-4.4,140);g.lineTo(4.4,140);g.lineTo(3.6,bb);g.closePath();g.fill();
+  g.fillStyle='#b8935a';g.fillRect(-4.1,bb+12,8.2,2);
+  const wing=s=>{g.beginPath();g.moveTo(s*1.5,128);g.lineTo(s*31,166);g.quadraticCurveTo(s*33.5,169,s*33.6,173);g.lineTo(s*35,201);g.quadraticCurveTo(s*35,205,s*31,205);g.lineTo(s*1.5,205);g.closePath()};
+  for(const s of [-1,1]){gr=g.createLinearGradient(0,128,s*40,205);gr.addColorStop(0,c.fl2);gr.addColorStop(.55,c.fl);gr.addColorStop(1,c.fl2);
+    wing(s);g.fillStyle=gr;g.fill();g.lineWidth=L>40?2.2:4;g.strokeStyle=c.edge;g.stroke();
+    if(L>40){g.save();wing(s);g.clip();g.strokeStyle=c.pin;g.lineWidth=1.2;g.beginPath();g.moveTo(s*5,146);g.lineTo(s*27,174);g.lineTo(s*28,199);g.stroke();g.restore()}}
+  gr=g.createLinearGradient(-3,0,3,0);gr.addColorStop(0,c.fl2);gr.addColorStop(.5,c.fl);gr.addColorStop(1,c.fl2);
+  g.fillStyle=gr;g.beginPath();g.moveTo(-1.6,126);g.lineTo(-2.4,206);g.lineTo(2.4,206);g.lineTo(1.6,126);g.closePath();g.fill();g.strokeStyle=c.edge;g.lineWidth=L>40?1:2.5;g.stroke();
   g.restore();
+}
+// a dart stuck in the board, point at (x,y), in board units
+const DSTUCK=50;
+function drawDart(g,x,y,p,sc,wob,al,rot){
+  g.save();g.globalAlpha=al;g.translate(x,y);g.rotate((rot||0)+wob);
+  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(.6,.6,1.6,0,7);g.fill();
+  dDartArt(g,DSTUCK*sc,p,false);g.restore();
 }
 function drawSight(g,x,y,rad,bot,al){
   g.save();g.globalAlpha=al;g.lineWidth=3.2;g.strokeStyle='rgba(10,14,12,.8)';
@@ -3065,26 +3153,22 @@ function drawSight(g,x,y,rad,bot,al){
 }
 function dFrame(t,dt){
   if(!D)return;
-  const g=dctx,now=performance.now();
+  const g=dctx,now=performance.now(),live=$('dpause').hidden;
   g.setTransform(1,0,0,1,0,0);g.drawImage(dBG,0,0);g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);
-  // bot aiming
-  if(D.phase==='cpu'&&D.cpuMove&&$('dpause').hidden){
-    const m=D.cpuMove,e=Math.min(1,(now-m.t0)/m.dur),w=Math.max(0,(e-.65)/.35),ease2=1-(1-Math.min(1,e/.65))**3;
-    const bx=m.from[0]+(m.to[0]-m.from[0])*ease2,by=m.from[1]+(m.to[1]-m.from[1])*ease2,sw=m.sd*.55*(1-w),tt=now/1000;
-    const sx=bx+(m.land[0]-m.to[0])*w+sw*Math.sin(tt*5.1),sy=by+(m.land[1]-m.to[1])*w+sw*Math.sin(tt*6.3+1);
-    drawSight(g,sx,sy,Math.max(5,m.sd*.7*(1-w)+4),true,.95);
+  // the bot eases its ring over its target, slides its dart under it, then flicks
+  D.cpuOy=0;
+  if(D.phase==='cpu'&&D.cpuMove&&live){
+    const m=D.cpuMove,e=Math.min(1,(now-m.t0)/m.dur),w=Math.max(0,(e-.65)/.3),ease2=1-(1-Math.min(1,e/.65))**3;
+    const bx=m.from[0]+(m.to[0]-m.from[0])*ease2,by=m.from[1]+(m.to[1]-m.from[1])*ease2,sw=m.sd*.55*(1-Math.min(1,w)),tt=now/1000;
+    const sx=bx+sw*Math.sin(tt*5.1),sy=by+sw*Math.sin(tt*6.3+1);
+    D.cpuNow=[sx,sy];D.cpuOy=-46*Math.max(0,(e-.86)/.14)**2;
+    drawSight(g,sx,sy,9,true,.95);
     if(e>=1){D.cpuMove=null;dThrow(m.land[0],m.land[1])}
-  }else if(D.phase==='cpu'&&D.cpuMove&&!$('dpause').hidden){D.cpuMove.t0+=dt*1000}
+  }else if(D.phase==='cpu'&&D.cpuMove&&!live){D.cpuMove.t0+=dt*1000}
   // darts in the board
-  for(const d of D.darts){const age=(now-d.t0)/1000,wob=age<.45?Math.sin(age*38)*.09*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDart(g,d.x,d.y,d.p,1,wob,al)}
-  // a dart in flight: it comes up from the thrower's hand, shrinking as it travels away
-  if(D.fly){const f=D.fly,e=Math.min(1,(now-f.t0)/f.dur),ee=1-(1-e)*(1-e),x=f.from[0]+(f.x-f.from[0])*ee,y=f.from[1]+(f.y-f.from[1])*ee-Math.sin(e*Math.PI)*40;
-    drawDart(g,x,y,f.p,1+1.6*(1-ee),-.25*(1-ee),1);if(e>=1)dLand()}
-  // your sight
-  if(D.phase==='aim'&&$('dpause').hidden){
-    if(dHold){const [x,y,a]=dSway(dHold,now);dHold.cur=[x,y];drawSight(g,x,y,a,false,1)}
-    else drawSight(g,dSight[0],dSight[1],9,false,.7);
-  }
+  for(const d of D.darts){const age=(now-d.t0)/1000,wob=age<.45?Math.sin(age*38)*.07*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDart(g,d.x,d.y,d.p,1,wob,al,d.rot)}
+  // your ring: where a clean flick lands
+  if(D.phase==='aim'&&live){const [x,y]=dHold?[dHold.ax,dHold.ay]:dSight;drawSight(g,x,y,9,false,1)}
   // what each dart scored, and the turn's total
   D.calls=D.calls.filter(c=>now-c.t0<(c.small?900:1300));
   g.textAlign='center';g.textBaseline='middle';
@@ -3092,6 +3176,26 @@ function dFrame(t,dt){
     if(c.small){const y=c.y-30-a*14;g.font='600 17px Hind, sans-serif';const w=g.measureText(c.t).width+14;g.fillStyle='rgba(19,32,26,.88)';rrect(g,c.x-w/2,y-12,w,24,4);g.fill();g.fillStyle='#efe6d2';g.fillText(c.t,c.x,y+1)}
     else{g.font='400 56px "Rozha One", Georgia, serif';g.lineWidth=6;g.strokeStyle='rgba(19,32,26,.9)';g.strokeText(c.t,0,DB.RN*.55);g.fillStyle=c.t==='Bust'?'#f2a097':'#efe6d2';g.fillText(c.t,0,DB.RN*.55)}
     g.globalAlpha=1}
+  dFx(now,dt,live);
+}
+// the layer over the whole screen: the dart in hand, the dart in flight, and a word on how the flick went
+function dFx(now,dt,live){
+  const x=dfxg,G=dGeom(),pw=Math.round(dZone.clientWidth*dFxK),ph=Math.round(dZone.clientHeight*dFxK);
+  if(dfx.width!==pw||dfx.height!==ph){dfx.width=pw;dfx.height=ph}
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,dfx.width,dfx.height);x.setTransform(dFxK,0,0,dFxK,0,0);
+  if(!live)return;
+  // let go without a flick and the dart drifts back to rest
+  if(!dHold){const k=1-Math.exp(-dt*14);dHand.ox-=dHand.ox*k;dHand.oy-=dHand.oy*k}
+  const hand=D.phase==='aim'&&D.turn===0?0:D.phase==='cpu'?1:-1;
+  if(hand>=0){const [tx,ty]=dHandTip(G,hand);const ty2=hand===1?ty+D.cpuOy:ty;
+    x.save();x.translate(tx,ty2);dDartArt(x,G.len,hand,true);x.restore()}
+  if(D.fly){const f=D.fly,e=Math.min(1,(now-f.t0)/f.dur),ee=1-(1-e)**2.2,[lx,ly]=dB2S(G,f.x,f.y);
+    const px=f.from[0]+(lx-f.from[0])*ee,py=f.from[1]+(ly-f.from[1])*ee-Math.sin(e*Math.PI)*.12*Math.hypot(lx-f.from[0],ly-f.from[1]);
+    const L=f.len+(DSTUCK*G.s-f.len)*ee;x.save();x.translate(px,py);x.rotate(f.rot*ee);dDartArt(x,L,f.p,false);x.restore();
+    if(e>=1)dLand()}
+  if(dFlickNote&&now-dFlickNote.t0<1300){const a=(now-dFlickNote.t0)/1300,al=a<.7?1:1-(a-.7)/.3;
+    x.globalAlpha=al;x.font='600 15px Hind, sans-serif';x.textAlign='center';x.textBaseline='middle';const w=x.measureText(dFlickNote.t).width+16,y=G.tipY-14-a*8;
+    x.fillStyle='rgba(19,32,26,.9)';rrect(x,dFlickNote.x-w/2,y-12,w,24,4);x.fill();x.fillStyle='#efe6d2';x.fillText(dFlickNote.t,dFlickNote.x,y+1);x.globalAlpha=1}
 }
 
 // ---- heads-up display
@@ -3113,38 +3217,66 @@ function dHud(){
   $('dturn').textContent=!live?'':done?tally:D.phase==='wait'?(D.turn===0?'Your turn':`${dName(1)}'s turn`):D.turn===0?`Your throw, dart ${Math.min(3,(V?V.n:0)+1)} of 3`:`${dName(1)} is throwing`;
   let hint='';
   if(live&&D.turn===0&&D.phase!=='wait'){
-    if(dstats.visits.length+(dstats.games.length*8)<6)hint='Drag anywhere to move the sight. Hold steady, then let go to throw.';
+    if(dstats.visits.length+(dstats.games.length*8)<6)hint='Slide to put the ring on your target, then flick the dart up.';
     else if(D.mode==='clock')hint=D.clk[0]===21?'Hit the bull, or the green ring around it, to win.':`Hit the ${D.clk[0]}. A double moves you on two numbers, a treble three.`;
     else{const k=3-(V?V.n:0),r=D.rem[0],rt=dRoute(r,k);hint=rt?`${r} left. Finish with ${rt.map(dLab).join(', ')}.`:r<=170&&dRoute(r,3)?`${r} left. That takes three darts, so set it up for next turn.`:'Score down to zero and finish on a double.'}
   }
   $('dhint').textContent=hint;
   $('dSound').textContent=settings.sound?'Sound on':'Sound off';$('dSound').setAttribute('aria-pressed',settings.sound);
 }
+function dSay(t){const bub=$('dbubble');bub.textContent=t;bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2600)}
 function dReact(ev){
   if(!ev||!D)return;const lines=DLINES[D.level][ev];if(!lines||Math.random()>.7)return;
   const bub=$('dbubble');bub.textContent=pick(lines);bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
   clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2200);
 }
 
-// ---- input: drag anywhere to move the sight, hold to steady it, let go to throw
+// ---- input: slide to line the dart up under your target, flick up to throw. Let go slowly and nothing is thrown.
+// How a flick lands: speed is measured in board widths a second. Inside the band around DIDEAL it lands in the ring;
+// softer drops low, harder flies high; a flick that leans left or right pulls the dart that way.
+const DIDEAL=4.2,DBAND=.25,DFLICK=1.5,DSD_YOU=8;
+let dFlickNote=null;
 const dZone=$('darts');
 dZone.addEventListener('pointerdown',e=>{
   if(!D||D.phase!=='aim'||D.turn!==0||!$('dpause').hidden||!$('drules').hidden)return;
   if(e.target.closest('button,.tools,.sheet'))return;
   e.preventDefault();ensureAudio();try{dZone.setPointerCapture(e.pointerId)}catch(_){}
-  dHold={id:e.pointerId,t0:performance.now(),px:e.clientX,py:e.clientY,sx:dSight[0],sy:dSight[1],ax:dSight[0],ay:dSight[1],ph:[0,1,2,3].map(()=>Math.random()*6.283),moved:0};
+  const now=performance.now();
+  dHold={id:e.pointerId,t0:now,lx:e.clientX,ly:e.clientY,lt:now,ax:dSight[0],ay:dSight[1],hist:[[now,e.clientX,e.clientY,dSight[0],dSight[1]]]};
 });
 dZone.addEventListener('pointermove',e=>{
   if(!dHold||e.pointerId!==dHold.id)return;
-  const s=dW/(2*DB.RV),dx=(e.clientX-dHold.px)/s*.9,dy=(e.clientY-dHold.py)/s*.9;
-  dHold.ax=clamp(dHold.sx+dx,-DB.RV+8,DB.RV-8);dHold.ay=clamp(dHold.sy+dy,-DB.RV+8,DB.RV-8);dHold.moved=Math.max(dHold.moved,Math.hypot(dx,dy));
+  const G=dGeom(),s=G.s,now=performance.now(),dx=e.clientX-dHold.lx,dy=e.clientY-dHold.ly,ds=clamp(now-dHold.lt,8,34)/1000;
+  dHold.lx=e.clientX;dHold.ly=e.clientY;dHold.lt=now;
+  // slow moves steer the ring; once the finger whips upward the ring holds still and only the dart moves
+  const ax0=dHold.ax,ay0=dHold.ay;
+  if(-dy/ds/G.b.width<DFLICK*.8){dHold.ax=clamp(ax0+dx/s*.9,-DB.RV+8,DB.RV-8);dHold.ay=clamp(ay0+dy/s*.9,-DB.RV+8,DB.RV-8)}
+  // the dart follows your finger, and stays under the ring while you steer
+  dHand.ox=clamp(dHand.ox+dx-(dHold.ax-ax0)*s,-40,40);dHand.oy=clamp(dHand.oy+dy-(dHold.ay-ay0)*s,-(G.tipY-G.top)-G.len*.6,24);
+  const h=dHold.hist;h.push([now,e.clientX,e.clientY,dHold.ax,dHold.ay]);while(h.length>2&&now-h[0][0]>500)h.shift();
 });
+// read the last stretch of the movement: was it a flick, how fast, and which way did it lean
+function dReadFlick(h,W){
+  if(h.length<2)return null;const end=h[h.length-1];let i=h.length-2;
+  while(i>0&&end[0]-h[i][0]<70)i--;
+  const a=h[i],dt=Math.max(16,end[0]-a[0])/1000,vx=(end[1]-a[1])/dt,vy=(end[2]-a[2])/dt;
+  if(-vy/W<DFLICK||a[2]-end[2]<W*.05)return null;
+  // the ring stays where it was before the flick began
+  let k=h.length-1;while(k>0){const p=h[k-1],q=h[k],d=clamp(q[0]-p[0],8,34)/1000;if((p[2]-q[2])/d/W<DFLICK*.8)break;k--}
+  return {v:Math.hypot(vx,vy)/W,th:Math.atan2(vx,-vy),ax:h[k][3],ay:h[k][4]};
+}
 const dUp=(e,cancel)=>{
   if(!dHold||e.pointerId!==dHold.id)return;
-  const h=dHold;dHold=null;dSight=[h.ax,h.ay];
-  if(cancel||!D||D.phase!=='aim')return;
-  if(performance.now()-h.t0<140)return;
-  const [x,y]=dSway(h,performance.now());dThrow(x+gaussD()*2.5,y+gaussD()*2.5);
+  const h=dHold,G=dGeom();
+  if(cancel||!D||D.phase!=='aim'){dHold=null;dSight=[h.ax,h.ay];return}
+  const fl=dReadFlick(h.hist,G.b.width);window.__dlastFlick={fl,n:h.hist.length,span:h.hist.length?h.hist[h.hist.length-1][0]-h.hist[0][0]:0,tail:h.hist.slice(-6).map(q=>[Math.round(q[0]),Math.round(q[2])])};
+  if(!fl){dHold=null;dSight=[h.ax,h.ay];return}
+  const rel=fl.v/DIDEAL-1,eff=Math.sign(rel)*Math.max(0,Math.abs(rel)-DBAND),eth=Math.sign(fl.th)*Math.max(0,Math.abs(fl.th)-.05);
+  const x=fl.ax+clamp(130*Math.sin(eth),-80,80)+gaussD()*DSD_YOU,y=fl.ay-clamp(eff*48,-70,70)+gaussD()*DSD_YOU;
+  const from=dHandTip(G,0);dSight=[fl.ax,fl.ay];
+  const words=[eff<-.04?'Too soft':eff>.04?'Too hard':'',eth<-.03?'pulled left':eth>.03?'pulled right':''].filter(Boolean);
+  dFlickNote=words.length?{t:words.map((w,i)=>i?w:w[0].toUpperCase()+w.slice(1)).join(', '),x:from[0],t0:performance.now()}:null;
+  dThrow(x,y,from);
 };
 dZone.addEventListener('pointerup',e=>dUp(e,false));
 dZone.addEventListener('pointercancel',e=>dUp(e,true));
@@ -3212,10 +3344,13 @@ function dartsHero(){if(dHero)return dHero;const c=document.createElement('canva
 window.__darts={
   state:()=>D,
   aim:()=>dHold?[dHold.ax,dHold.ay]:dSight.slice(),
-  sight:()=>dHold&&dHold.cur?{x:dHold.cur[0],y:dHold.cur[1],amp:dAmp((performance.now()-dHold.t0)/1000)}:null,
+  // where things are on screen, in page coordinates: a board point, and the point of the dart in your hand
+  b2c(x,y){const G=dGeom(),[sx,sy]=dB2S(G,x,y);return [G.z.left+sx,G.z.top+sy]},
+  hand(){const G=dGeom(),[tx,ty]=dHandTip(G,0);return {x:G.z.left+tx,y:G.z.top+ty,len:G.len,w:G.b.width,ideal:DIDEAL,band:DBAND}},
+  note:()=>dFlickNote&&dFlickNote.t,
   start(mode='501',level='medium',first=0){ensureAudio();dNew(mode,level,first,null)},
   throwAt(x,y){if(D&&D.phase==='aim'&&D.turn===0){dThrow(x,y);return true}return false},
-  score:dScore,route:dRoute,plan:dPlan,point:dPoint,avgTable:()=>dAvgFor(),sway:(t)=>dAmp(t),
+  score:dScore,route:dRoute,plan:dPlan,point:dPoint,avgTable:()=>dAvgFor(),
   endNow(w=0){if(!D)return false;D.winner=w;D.phase='over';D.co=D.mode==='clock'?null:{v:40,lab:'Double 20'};dOver();return true},
   // a whole game between two bots without drawing, for tuning
   selfPlay(mode='501',sa=14.5,sb=14.5){const rem=[DMODES[mode]?.start||501,DMODES[mode]?.start||501],clk=[1,1],darts=[0,0],pts=[0,0];let turn=0;
