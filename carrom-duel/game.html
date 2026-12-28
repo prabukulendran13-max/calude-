@@ -259,6 +259,22 @@ h1,h2,h3{margin:0;font-weight:400}
 
 /* 8-Ball: its own screen, laid out sideways like a real table */
 body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #toolBar{visibility:hidden}
+body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #toolBar{visibility:hidden}
+#darts{position:fixed;inset:0;z-index:4;background:var(--cg);display:flex;flex-direction:column;align-items:center;gap:8px;touch-action:none;-webkit-user-select:none;user-select:none;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#darts>.top,#darts>.bot,#darts>.tools{width:var(--dw,100%)}
+#darts .score{font-size:34px}
+#darts .pn b{font-size:16px}
+.dstage{position:relative;flex:none;width:var(--dw,300px);height:var(--dw,300px)}
+.dstage canvas{display:block;width:100%;height:100%;border-radius:4px}
+.visit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 70px;gap:6px;align-items:center}
+.vd{height:36px;display:grid;place-items:center;border:1px solid var(--hair);border-radius:4px;font:600 17px/1 var(--sans);color:var(--cr);padding-top:3px}
+.vd.vnow{box-shadow:inset 0 0 0 1.5px var(--brt)}
+.vd.vb{color:#e8cf9a}
+#vtot{font:400 26px/1 var(--serif);text-align:right;color:var(--brt);padding-top:4px}
+#menu .room-d{display:none}#menu.darts .room-c,#menu.darts .room-p{display:none}#menu.darts .room-d{display:block}
+.hm-hero{position:relative}
+.hm-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#segDMode{grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.4fr)}
 #pool{position:fixed;inset:0;z-index:4;background:var(--cg);display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:max(6px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
 .phud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;min-height:54px}
 .pp{display:flex;align-items:center;gap:10px}
@@ -303,7 +319,7 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
 .spinball i{width:24px;height:24px}
 .prot,.rotup{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:24px;text-align:center;background:var(--cg)}
 .rotup{position:fixed;z-index:6}
-#menu:not([hidden])~.rotup,#over:not([hidden])~.rotup{display:none!important}
+#menu:not([hidden])~.rotup,#over:not([hidden])~.rotup,#dover:not([hidden])~.rotup{display:none!important}
 .prot p.big2,.rotup p.big2{margin:20px 0 0;font:400 28px/1.15 var(--serif)}
 .prot p.note{margin-top:6px}
 .prot .btn-s{width:auto;padding:4px 24px 2px;margin-top:20px}
@@ -357,10 +373,12 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
       <section class="scr" id="scr-play" aria-label="Play">
         <header class="hm-head"><svg class="hm-mark" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="100" cy="100" r="93.00" fill="#efe6d2" stroke="#b8935a" stroke-width="14.00"/><circle cx="100" cy="100" r="66.00" fill="none" stroke="#b8935a" stroke-width="3.50"/><path transform="translate(55.62 122.76)" d="M18.72 -42.12V-16.692Q25.116 -16.692 27.456 -19.461Q29.796 -22.23 29.796 -29.171999999999997Q29.796 -36.114 27.456 -39.117Q25.116 -42.12 18.72 -42.12ZM22.62 -1.56V0.0H3.12V-1.56H7.02V-42.12H3.12V-43.68H18.642Q41.574 -44.772 41.574 -28.938Q41.574 -21.918 35.802 -18.252Q30.03 -14.586 18.72 -15.132V-1.56ZM84.864 -26.286H83.304Q83.304 -32.526 79.326 -37.83Q75.348 -43.134 67.938 -43.134Q63.804 -43.134 61.113 -38.298Q58.422 -33.462 58.422 -21.762Q58.422 -10.062 61.113 -5.226Q63.804 -0.39 69.537 -0.39Q75.27000000000001 -0.39 79.209 -3.9779999999999998Q83.148 -7.566 84.084 -14.118H85.644Q84.55199999999999 -6.396 80.223 -2.613Q75.894 1.17 69.888 1.17Q58.266000000000005 1.17 52.065000000000005 -4.407Q45.864000000000004 -9.984 45.864000000000004 -21.879Q45.864000000000004 -33.774 51.909000000000006 -39.234Q57.954 -44.694 67.938 -44.694Q73.32 -44.694 78.39 -41.808Q80.02799999999999 -40.794 81.08099999999999 -40.794Q82.134 -40.794 82.75800000000001 -41.769Q83.382 -42.744 83.382 -43.68H84.864Z" fill="#1f3a2e"/></svg><span class="hm-name">Pocket Club</span><button class="gear" id="btnGear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.00 10.01 L22.00 13.99 L19.45 13.48 L18.32 16.22 L20.48 17.67 L17.67 20.48 L16.22 18.32 L13.48 19.45 L13.99 22.00 L10.01 22.00 L10.52 19.45 L7.78 18.32 L6.33 20.48 L3.52 17.67 L5.68 16.22 L4.55 13.48 L2.00 13.99 L2.00 10.01 L4.55 10.52 L5.68 7.78 L3.52 6.33 L6.33 3.52 L7.78 5.68 L10.52 4.55 L10.01 2.00 L13.99 2.00 L13.48 4.55 L16.22 5.68 L17.67 3.52 L20.48 6.33 L18.32 7.78 L19.45 10.52Z M15.2 12a3.2 3.2 0 1 0-6.4 0 3.2 3.2 0 1 0 6.4 0Z" fill="currentColor" fill-rule="evenodd"/></svg></button></header>
         <div class="flyers" id="flyers" hidden></div>
-        <div class="hm-tabs" id="segGame" role="group" aria-label="Game"><button data-v="carrom">Carrom</button><button data-v="pool">8-Ball</button></div>
-        <div class="hm-hero"><svg class="room-c" viewBox="-44 -44 828 828" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><filter id="mc_lt" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 -.15"/></filter></defs><rect x="-40" y="-40" width="820" height="820" rx="10" fill="#1f3a2e"/><rect x="-26" y="-26" width="792" height="792" fill="none" stroke="#b8935a" stroke-width="4" stroke-dasharray="0.1 18" stroke-linecap="round"/><rect x="-10" y="-10" width="760" height="760" fill="none" stroke="#b8935a" stroke-width="2"/><rect width="740" height="740" fill="#a88a5c"/><rect width="740" height="740" filter="url(#mc_lt)" opacity=".35"/><rect x="14" y="14" width="712" height="712" fill="none" stroke="#7d6640" stroke-width="2" stroke-dasharray="6 5"/><g fill="none" stroke="#13201a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ><path d="M167 97H573M167 137H573 M167 603H573M167 643H573 M97 167V573M137 167V573 M603 167V573M643 167V573 M245 245L100 100M105.6 119.2L100 100L119.2 105.6 M495 245L640 100M620.8 105.6L640 100L634.4 119.2 M245 495L100 640M119.2 634.4L100 640L105.6 620.8 M495 495L640 640M634.4 620.8L640 640L620.8 634.4"/><circle cx="233" cy="233" r="9"/><circle cx="507" cy="233" r="9"/><circle cx="233" cy="507" r="9"/><circle cx="507" cy="507" r="9"/><circle cx="370" cy="370" r="86"/><circle cx="370" cy="370" r="22"/></g><circle cx="167" cy="117" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="573" cy="117" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="167" cy="623" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="573" cy="623" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="117" cy="167" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="117" cy="573" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="623" cy="167" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="623" cy="573" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="44" cy="44" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="696" cy="44" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="44" cy="696" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="696" cy="696" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><g transform="translate(370 370)"><circle r="19" fill="#6e1f2a" stroke="#b8935a" stroke-width="3"/></g><g transform="translate(410.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(390.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(350.0 404.6)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(330.0 370.0)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(350.0 335.4)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(390.0 335.4)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(450.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(430.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(410.0 439.3)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(370.0 439.3)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(330.0 439.3)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(310.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(290.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(310.0 335.4)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(330.0 300.7)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(370.0 300.7)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(410.0 300.7)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(430.0 335.3)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><circle cx="370" cy="623" r="26.97" fill="#efe6d2" stroke="#b8935a" stroke-width="4.06"/><circle cx="370" cy="623" r="19.14" fill="none" stroke="#b8935a" stroke-width="1.02"/><path transform="translate(357.13 629.60)" d="M5.428800000000001 -12.2148V-4.84068Q7.28364 -4.84068 7.96224 -5.64369Q8.64084 -6.446700000000001 8.64084 -8.45988Q8.64084 -10.47306 7.96224 -11.34393Q7.28364 -12.2148 5.428800000000001 -12.2148ZM6.5598 -0.4524V0.0H0.9048V-0.4524H2.0358V-12.2148H0.9048V-12.667200000000001H5.40618Q12.056460000000001 -12.983880000000001 12.056460000000001 -8.39202Q12.056460000000001 -6.35622 10.38258 -5.29308Q8.7087 -4.22994 5.428800000000001 -4.38828V-0.4524ZM24.61056 -7.622940000000001H24.158160000000002Q24.158160000000002 -9.432540000000001 23.004540000000002 -10.9707Q21.850920000000002 -12.50886 19.70202 -12.50886Q18.50316 -12.50886 17.72277 -11.10642Q16.94238 -9.703980000000001 16.94238 -6.310980000000001Q16.94238 -2.91798 17.72277 -1.51554Q18.50316 -0.1131 20.16573 -0.1131Q21.8283 -0.1131 22.97061 -1.15362Q24.112920000000003 -2.19414 24.38436 -4.09422H24.83676Q24.52008 -1.85484 23.264670000000002 -0.75777Q22.00926 0.33930000000000005 20.26752 0.33930000000000005Q16.89714 0.33930000000000005 15.09885 -1.27803Q13.30056 -2.89536 13.30056 -6.3449100000000005Q13.30056 -9.79446 15.05361 -11.377860000000002Q16.80666 -12.961260000000001 19.70202 -12.961260000000001Q21.2628 -12.961260000000001 22.7331 -12.12432Q23.20812 -11.83026 23.51349 -11.83026Q23.81886 -11.83026 23.99982 -12.113010000000001Q24.180780000000002 -12.395760000000001 24.180780000000002 -12.667200000000001H24.61056Z" fill="#1f3a2e"/></svg><svg class="room-p" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="640" height="340" rx="20" fill="#5a3720"/><rect x="4" y="4" width="632" height="332" rx="17" fill="none" stroke="#b8935a" stroke-width="1.5" opacity=".7"/><rect x="20" y="20" width="600" height="300" rx="4" fill="#285c42"/><rect x="26" y="26" width="588" height="288" fill="#2f6a4c"/><path d="M173.0 26V314" stroke="#fff" stroke-opacity=".18"/><path transform="translate(99.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(99.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(173.0 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(173.0 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(246.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(246.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(393.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(393.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(467.0 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(467.0 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(540.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(540.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 98.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 98.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 170.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 170.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 242.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 242.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><circle cx="26" cy="26" r="15" fill="#b8935a"/><circle cx="26" cy="26" r="12.5" fill="#0b0f0c"/><circle cx="320.0" cy="24" r="15" fill="#b8935a"/><circle cx="320.0" cy="24" r="12.5" fill="#0b0f0c"/><circle cx="614" cy="26" r="15" fill="#b8935a"/><circle cx="614" cy="26" r="12.5" fill="#0b0f0c"/><circle cx="26" cy="314" r="15" fill="#b8935a"/><circle cx="26" cy="314" r="12.5" fill="#0b0f0c"/><circle cx="320.0" cy="316" r="15" fill="#b8935a"/><circle cx="320.0" cy="316" r="12.5" fill="#0b0f0c"/><circle cx="614" cy="314" r="15" fill="#b8935a"/><circle cx="614" cy="314" r="12.5" fill="#0b0f0c"/><g transform="translate(449.4 170.0)"><circle r="11" fill="#f2c12e"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-1.31 2.81)" d="M0.11154000000000001 -3.66366V-4.736160000000001L1.5958800000000002 -5.611320000000001H2.50536V0.0H1.4843400000000002V-4.495920000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(468.6 158.9)"><clipPath id="clp9"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#f2c12e" clip-path="url(#clp9)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.19 2.81)" d="M2.1707400000000003 -2.8314000000000004Q2.76276 -2.8314000000000004 3.12312 -3.2861400000000005Q3.0888000000000004 -4.0068600000000005 2.8356900000000005 -4.380090000000001Q2.58258 -4.75332 2.1535800000000003 -4.75332Q1.7589000000000001 -4.75332 1.5229500000000002 -4.49592Q1.2870000000000001 -4.23852 1.2870000000000001 -3.7923600000000004Q1.2870000000000001 -3.3547800000000003 1.5272400000000002 -3.09309Q1.7674800000000002 -2.8314000000000004 2.1707400000000003 -2.8314000000000004ZM0.56628 -0.09438V-1.08108Q1.01244 -0.87516 1.4757600000000002 -0.87516Q2.88288 -0.87516 3.0888000000000004 -2.4024Q2.7027 -1.9734000000000003 1.9133400000000003 -1.9734000000000003Q1.1840400000000002 -1.9734000000000003 0.7035600000000001 -2.46675Q0.22308000000000003 -2.9601 0.22308000000000003 -3.7752000000000003Q0.22308000000000003 -4.59888 0.7293000000000001 -5.1437100000000004Q1.2355200000000002 -5.688540000000001 2.1021 -5.688540000000001Q3.0888000000000004 -5.688540000000001 3.6207600000000006 -4.972110000000001Q4.15272 -4.255680000000001 4.15272 -3.0716400000000004Q4.15272 -1.5358200000000002 3.4706100000000006 -0.7335900000000001Q2.7885000000000004 0.06864 1.57014 0.06864Q1.01244 0.06864 0.56628 -0.09438Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(468.6 181.1)"><circle r="11" fill="#2457a8"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.11 2.84)" d="M1.7074200000000002 -0.8837400000000001H3.9468000000000005V0.0H0.28314V-0.8236800000000001Q1.2870000000000001 -1.5358200000000002 2.0163 -2.34663Q2.7456000000000005 -3.1574400000000002 2.7456000000000005 -3.8095200000000005Q2.7456000000000005 -4.23852 2.49678 -4.47876Q2.2479600000000004 -4.719 1.7760600000000002 -4.719Q1.0639200000000002 -4.719 0.41184000000000004 -4.1870400000000005V-5.1909Q0.69498 -5.4054 1.1154000000000002 -5.542680000000001Q1.5358200000000002 -5.67996 1.9562400000000002 -5.67996Q2.77992 -5.67996 3.29901 -5.22951Q3.8181000000000003 -4.77906 3.8181000000000003 -3.9639600000000006Q3.8181000000000003 -2.43672 1.7074200000000002 -0.8837400000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 147.8)"><clipPath id="clp10"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#2457a8" clip-path="url(#clp10)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.19 2.39)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM2.87496 -2.3958000000000004Q2.87496 -3.5211000000000006 3.31782 -4.17813Q3.7606800000000007 -4.83516 4.5738 -4.83516Q5.39418 -4.83516 5.84067 -4.17813Q6.28716 -3.5211000000000006 6.28716 -2.3958000000000004Q6.28716 -1.2777600000000002 5.84793 -0.6098400000000002Q5.4087000000000005 0.05808000000000001 4.5738 0.05808000000000001Q3.7606800000000007 0.05808000000000001 3.31782 -0.6098400000000002Q2.87496 -1.2777600000000002 2.87496 -2.3958000000000004ZM4.5738 -0.7332600000000001Q4.96584 -0.7332600000000001 5.18001 -1.1616000000000002Q5.39418 -1.5899400000000001 5.39418 -2.3958000000000004Q5.39418 -3.2016600000000004 5.172750000000001 -3.6227400000000003Q4.951320000000001 -4.04382 4.5738 -4.04382Q4.20354 -4.04382 3.9857400000000003 -3.61911Q3.7679400000000003 -3.1944000000000004 3.7679400000000003 -2.3958000000000004Q3.7679400000000003 -1.5972000000000002 3.9821100000000005 -1.1652300000000002Q4.196280000000001 -0.7332600000000001 4.5738 -0.7332600000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 170.0)"><circle r="11" fill="#111111"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.32 2.81)" d="M2.3080200000000004 -0.7636200000000001Q2.7713400000000004 -0.7636200000000001 3.0115800000000004 -0.9952800000000002Q3.2518200000000004 -1.2269400000000001 3.2518200000000004 -1.5529800000000002Q3.2518200000000004 -1.8961800000000002 3.0072900000000002 -2.12784Q2.76276 -2.3595 2.3080200000000004 -2.3595Q1.8532800000000003 -2.3509200000000003 1.62162 -2.10639Q1.38996 -1.86186 1.38996 -1.5186600000000001Q1.38996 -1.2012 1.62162 -0.98241Q1.8532800000000003 -0.7636200000000001 2.3080200000000004 -0.7636200000000001ZM2.29944 -4.856280000000001Q1.9047600000000002 -4.856280000000001 1.6945500000000002 -4.628910000000001Q1.4843400000000002 -4.401540000000001 1.4843400000000002 -4.075500000000001Q1.4843400000000002 -3.6894000000000005 1.7245800000000002 -3.48348Q1.9648200000000002 -3.2775600000000003 2.32518 -3.2775600000000003Q2.6769600000000002 -3.2775600000000003 2.91291 -3.48348Q3.1488600000000004 -3.6894000000000005 3.1488600000000004 -4.075500000000001Q3.1488600000000004 -4.4187 2.9515200000000004 -4.637490000000001Q2.7541800000000003 -4.856280000000001 2.29944 -4.856280000000001ZM3.4148400000000003 -2.83998Q4.29 -2.49678 4.29 -1.5272400000000002Q4.29 -0.8065200000000001 3.7323000000000004 -0.36465000000000003Q3.1746000000000003 0.07722000000000001 2.29944 0.07722000000000001Q1.4242800000000002 0.07722000000000001 0.8880300000000001 -0.34320000000000006Q0.35178000000000004 -0.7636200000000001 0.35178000000000004 -1.4843400000000002Q0.35178000000000004 -2.4281400000000004 1.2355200000000002 -2.8142400000000003Q0.43758 -3.2175000000000002 0.43758 -4.05834Q0.43758 -4.83054 0.9738300000000001 -5.2638300000000005Q1.51008 -5.697120000000001 2.29944 -5.697120000000001Q3.12312 -5.697120000000001 3.6550800000000003 -5.28528Q4.1870400000000005 -4.87344 4.1870400000000005 -4.05834Q4.1870400000000005 -3.24324 3.4148400000000003 -2.83998Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 192.2)"><circle r="11" fill="#d23b2f"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.01 2.82)" d="M0.48906000000000005 -4.39296V-5.362500000000001Q1.0725 -5.67996 1.7160000000000002 -5.67996Q2.59974 -5.67996 3.1016700000000004 -5.250960000000001Q3.6036 -4.821960000000001 3.6036 -4.15272Q3.6036 -3.18318 2.71986 -2.8314000000000004Q3.20034 -2.7112800000000004 3.4663200000000005 -2.3809500000000003Q3.7323000000000004 -2.0506200000000003 3.7323000000000004 -1.5444000000000002Q3.7323000000000004 -0.84084 3.21321 -0.39897Q2.6941200000000003 0.04290000000000001 1.7589000000000001 0.04290000000000001Q0.8923200000000001 0.04290000000000001 0.28314 -0.24024V-1.2441000000000002Q0.9523800000000001 -0.8837400000000001 1.69026 -0.8837400000000001Q2.1535800000000003 -0.8837400000000001 2.4152700000000005 -1.10253Q2.6769600000000002 -1.32132 2.6769600000000002 -1.6645200000000002Q2.6769600000000002 -2.4109800000000003 1.4671800000000002 -2.4109800000000003H1.14114V-3.2775600000000003H1.4671800000000002Q1.92192 -3.2775600000000003 2.2308000000000003 -3.4749000000000003Q2.53968 -3.6722400000000004 2.53968 -4.0326Q2.53968 -4.75332 1.6559400000000002 -4.75332Q1.0725 -4.75332 0.48906000000000005 -4.39296Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 136.7)"><clipPath id="clp11"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#d23b2f" clip-path="url(#clp11)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.41 2.37)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM2.6934600000000004 -3.10002V-4.00752L3.9494400000000005 -4.7480400000000005H4.719V0.0H3.8550600000000004V-3.8042400000000005Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 158.9)"><circle r="11" fill="#7d2a22"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.01 2.81)" d="M0.14586000000000002 -5.6199H3.8781600000000003V-4.727580000000001L1.6473600000000002 0.0H0.54912L2.7885000000000004 -4.727580000000001H0.14586000000000002Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 181.1)"><clipPath id="clp14"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#2b8a4b" clip-path="url(#clp14)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.28 2.38)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.7171200000000004 -1.8150000000000002H4.96584V-4.20354ZM6.461400000000001 -1.8150000000000002V-1.06722H5.83704V0.0H4.96584V-1.06722H2.8531800000000005V-1.8150000000000002L4.435860000000001 -4.755300000000001H5.83704V-1.8150000000000002Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 203.3)"><circle r="11" fill="#6a3f9c"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.43 2.81)" d="M1.32132 -2.145H2.7970800000000002V-4.967820000000001ZM4.56456 -2.145V-1.26126H3.8266800000000005V0.0H2.7970800000000002V-1.26126H0.3003V-2.145L2.1707400000000003 -5.6199H3.8266800000000005V-2.145Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 125.6)"><circle r="11" fill="#ef7d22"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.20 2.78)" d="M1.6473600000000002 -4.736160000000001V-3.50064Q1.8961800000000002 -3.5521200000000004 2.1278400000000004 -3.5521200000000004Q3.0287400000000004 -3.5521200000000004 3.5220900000000004 -3.0888Q4.015440000000001 -2.62548 4.015440000000001 -1.8275400000000002Q4.015440000000001 -0.9695400000000001 3.4491600000000004 -0.45474000000000003Q2.88288 0.06006 1.86186 0.06006Q0.9781200000000001 0.06006 0.37752 -0.24024V-1.2269400000000001Q0.9438000000000001 -0.8837400000000001 1.69026 -0.8837400000000001Q2.9515200000000004 -0.8837400000000001 2.9515200000000004 -1.8532800000000003Q2.9515200000000004 -2.2308000000000003 2.6812500000000004 -2.4453000000000005Q2.4109800000000003 -2.6598 1.9133400000000003 -2.6598Q1.26126 -2.6598 0.63492 -2.3680800000000004V-5.6199H3.6550800000000003V-4.736160000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 147.8)"><clipPath id="clp13"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#ef7d22" clip-path="url(#clp13)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.93 2.38)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.0129 -3.7171200000000004V-4.5375000000000005Q3.5065800000000005 -4.806120000000001 4.051080000000001 -4.806120000000001Q4.79886 -4.806120000000001 5.2235700000000005 -4.44312Q5.648280000000001 -4.080120000000001 5.648280000000001 -3.5138400000000005Q5.648280000000001 -2.6934600000000004 4.900500000000001 -2.3958000000000004Q5.307060000000001 -2.29416 5.532120000000001 -2.01465Q5.757180000000001 -1.7351400000000001 5.757180000000001 -1.3068000000000002Q5.757180000000001 -0.7114800000000001 5.317950000000001 -0.33759000000000006Q4.87872 0.036300000000000006 4.0873800000000005 0.036300000000000006Q3.3541200000000004 0.036300000000000006 2.8386600000000004 -0.20328000000000002V-1.0527000000000002Q3.4049400000000003 -0.7477800000000001 4.029300000000001 -0.7477800000000001Q4.421340000000001 -0.7477800000000001 4.6427700000000005 -0.9329100000000001Q4.8642 -1.1180400000000001 4.8642 -1.4084400000000001Q4.8642 -2.0400600000000004 3.8405400000000007 -2.0400600000000004H3.5646600000000004V-2.7733200000000005H3.8405400000000007Q4.22532 -2.7733200000000005 4.48668 -2.9403000000000006Q4.7480400000000005 -3.1072800000000003 4.7480400000000005 -3.4122000000000003Q4.7480400000000005 -4.0220400000000005 4.000260000000001 -4.0220400000000005Q3.5065800000000005 -4.0220400000000005 3.0129 -3.7171200000000004Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 170.0)"><clipPath id="clp15"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#7d2a22" clip-path="url(#clp15)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.05 2.35)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.9930000000000003 -4.00752V-2.9620800000000003Q4.20354 -3.0056400000000005 4.399560000000001 -3.0056400000000005Q5.161860000000001 -3.0056400000000005 5.57931 -2.6136000000000004Q5.99676 -2.22156 5.99676 -1.54638Q5.99676 -0.8203800000000001 5.5176 -0.38478000000000007Q5.0384400000000005 0.050820000000000004 4.1745 0.050820000000000004Q3.4267200000000004 0.050820000000000004 2.9185200000000004 -0.20328000000000002V-1.03818Q3.3976800000000003 -0.7477800000000001 4.029300000000001 -0.7477800000000001Q5.09652 -0.7477800000000001 5.09652 -1.5681600000000002Q5.09652 -1.8876000000000002 4.8678300000000005 -2.0691Q4.639140000000001 -2.2506000000000004 4.21806 -2.2506000000000004Q3.6663000000000006 -2.2506000000000004 3.1363200000000004 -2.00376V-4.755300000000001H5.691840000000001V-4.00752Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 192.2)"><circle r="11" fill="#2b8a4b"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.34 2.80)" d="M2.41956 -0.7893600000000001Q2.8056600000000005 -0.7893600000000001 3.03303 -1.06821Q3.2604 -1.3470600000000001 3.2604 -1.81038Q3.2604 -2.2308000000000003 3.0373200000000002 -2.4796200000000006Q2.8142400000000003 -2.7284400000000004 2.4281400000000004 -2.7284400000000004Q1.87044 -2.7284400000000004 1.4157000000000002 -2.25654Q1.4671800000000002 -1.5015 1.7374500000000004 -1.1454300000000002Q2.0077200000000004 -0.7893600000000001 2.41956 -0.7893600000000001ZM3.8953200000000003 -5.602740000000001V-4.6332Q3.5607 -4.8048 3.12312 -4.8048Q2.43672 -4.8048 2.00772 -4.341480000000001Q1.5787200000000001 -3.8781600000000003 1.4586000000000001 -3.1488600000000004Q1.9734000000000003 -3.62076 2.6769600000000002 -3.62076Q3.42342 -3.62076 3.87387 -3.1317000000000004Q4.32432 -2.64264 4.32432 -1.8189600000000001Q4.32432 -0.9695400000000001 3.80952 -0.41613Q3.2947200000000003 0.13728 2.4109800000000003 0.13728Q1.4071200000000001 0.13728 0.8837400000000001 -0.59631Q0.36036 -1.3299 0.36036 -2.5568400000000002Q0.36036 -3.98112 1.1068200000000001 -4.86057Q1.8532800000000003 -5.74002 3.0544800000000003 -5.74002Q3.5178000000000003 -5.74002 3.8953200000000003 -5.602740000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 214.4)"><clipPath id="clp12"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#6a3f9c" clip-path="url(#clp12)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.02 2.40)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM4.04382 -0.7477800000000001H5.938680000000001V0.0H2.8386600000000004V-0.69696Q3.6880800000000002 -1.2995400000000001 4.30518 -1.9856100000000003Q4.922280000000001 -2.6716800000000003 4.922280000000001 -3.2234400000000005Q4.922280000000001 -3.5864400000000005 4.711740000000001 -3.7897200000000004Q4.501200000000001 -3.9930000000000003 4.1019000000000005 -3.9930000000000003Q3.4993200000000004 -3.9930000000000003 2.94756 -3.5428800000000003V-4.3923000000000005Q3.1871400000000003 -4.5738 3.5428800000000003 -4.689960000000001Q3.89862 -4.806120000000001 4.25436 -4.806120000000001Q4.951320000000001 -4.806120000000001 5.390550000000001 -4.42497Q5.829780000000001 -4.04382 5.829780000000001 -3.3541200000000004Q5.829780000000001 -2.06184 4.04382 -0.7477800000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(173.0 170.0)"><circle r="11" fill="#fbf8ef"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g></svg></div>
+        <div class="hm-tabs" id="segGame" role="group" aria-label="Game"><button data-v="carrom">Carrom</button><button data-v="pool">8-Ball</button><button data-v="darts">Darts</button></div>
+        <div class="hm-hero"><img class="room-d" id="heroD" alt=""><svg class="room-c" viewBox="-44 -44 828 828" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><filter id="mc_lt" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 -.15"/></filter></defs><rect x="-40" y="-40" width="820" height="820" rx="10" fill="#1f3a2e"/><rect x="-26" y="-26" width="792" height="792" fill="none" stroke="#b8935a" stroke-width="4" stroke-dasharray="0.1 18" stroke-linecap="round"/><rect x="-10" y="-10" width="760" height="760" fill="none" stroke="#b8935a" stroke-width="2"/><rect width="740" height="740" fill="#a88a5c"/><rect width="740" height="740" filter="url(#mc_lt)" opacity=".35"/><rect x="14" y="14" width="712" height="712" fill="none" stroke="#7d6640" stroke-width="2" stroke-dasharray="6 5"/><g fill="none" stroke="#13201a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ><path d="M167 97H573M167 137H573 M167 603H573M167 643H573 M97 167V573M137 167V573 M603 167V573M643 167V573 M245 245L100 100M105.6 119.2L100 100L119.2 105.6 M495 245L640 100M620.8 105.6L640 100L634.4 119.2 M245 495L100 640M119.2 634.4L100 640L105.6 620.8 M495 495L640 640M634.4 620.8L640 640L620.8 634.4"/><circle cx="233" cy="233" r="9"/><circle cx="507" cy="233" r="9"/><circle cx="233" cy="507" r="9"/><circle cx="507" cy="507" r="9"/><circle cx="370" cy="370" r="86"/><circle cx="370" cy="370" r="22"/></g><circle cx="167" cy="117" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="573" cy="117" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="167" cy="623" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="573" cy="623" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="117" cy="167" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="117" cy="573" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="623" cy="167" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="623" cy="573" r="20" fill="#6e1f2a" stroke="#13201a" stroke-width="3" /><circle cx="44" cy="44" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="696" cy="44" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="44" cy="696" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><circle cx="696" cy="696" r="31" fill="#13201a" stroke="#b8935a" stroke-width="3"/><g transform="translate(370 370)"><circle r="19" fill="#6e1f2a" stroke="#b8935a" stroke-width="3"/></g><g transform="translate(410.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(390.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(350.0 404.6)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(330.0 370.0)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(350.0 335.4)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(390.0 335.4)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(450.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(430.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(410.0 439.3)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(370.0 439.3)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(330.0 439.3)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(310.0 404.6)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(290.0 370.0)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(310.0 335.4)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(330.0 300.7)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(370.0 300.7)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><g transform="translate(410.0 300.7)"><circle r="19.5" fill="#fffaf0" stroke="#13201a" stroke-width="1.5"/><circle r="12" fill="none" stroke="#d9cdb3" stroke-width="1.5"/></g><g transform="translate(430.0 335.3)"><circle r="19.5" fill="#13201a"/><circle r="12" fill="none" stroke="#3d5246" stroke-width="1.5"/></g><circle cx="370" cy="623" r="26.97" fill="#efe6d2" stroke="#b8935a" stroke-width="4.06"/><circle cx="370" cy="623" r="19.14" fill="none" stroke="#b8935a" stroke-width="1.02"/><path transform="translate(357.13 629.60)" d="M5.428800000000001 -12.2148V-4.84068Q7.28364 -4.84068 7.96224 -5.64369Q8.64084 -6.446700000000001 8.64084 -8.45988Q8.64084 -10.47306 7.96224 -11.34393Q7.28364 -12.2148 5.428800000000001 -12.2148ZM6.5598 -0.4524V0.0H0.9048V-0.4524H2.0358V-12.2148H0.9048V-12.667200000000001H5.40618Q12.056460000000001 -12.983880000000001 12.056460000000001 -8.39202Q12.056460000000001 -6.35622 10.38258 -5.29308Q8.7087 -4.22994 5.428800000000001 -4.38828V-0.4524ZM24.61056 -7.622940000000001H24.158160000000002Q24.158160000000002 -9.432540000000001 23.004540000000002 -10.9707Q21.850920000000002 -12.50886 19.70202 -12.50886Q18.50316 -12.50886 17.72277 -11.10642Q16.94238 -9.703980000000001 16.94238 -6.310980000000001Q16.94238 -2.91798 17.72277 -1.51554Q18.50316 -0.1131 20.16573 -0.1131Q21.8283 -0.1131 22.97061 -1.15362Q24.112920000000003 -2.19414 24.38436 -4.09422H24.83676Q24.52008 -1.85484 23.264670000000002 -0.75777Q22.00926 0.33930000000000005 20.26752 0.33930000000000005Q16.89714 0.33930000000000005 15.09885 -1.27803Q13.30056 -2.89536 13.30056 -6.3449100000000005Q13.30056 -9.79446 15.05361 -11.377860000000002Q16.80666 -12.961260000000001 19.70202 -12.961260000000001Q21.2628 -12.961260000000001 22.7331 -12.12432Q23.20812 -11.83026 23.51349 -11.83026Q23.81886 -11.83026 23.99982 -12.113010000000001Q24.180780000000002 -12.395760000000001 24.180780000000002 -12.667200000000001H24.61056Z" fill="#1f3a2e"/></svg><svg class="room-p" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="640" height="340" rx="20" fill="#5a3720"/><rect x="4" y="4" width="632" height="332" rx="17" fill="none" stroke="#b8935a" stroke-width="1.5" opacity=".7"/><rect x="20" y="20" width="600" height="300" rx="4" fill="#285c42"/><rect x="26" y="26" width="588" height="288" fill="#2f6a4c"/><path d="M173.0 26V314" stroke="#fff" stroke-opacity=".18"/><path transform="translate(99.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(99.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(173.0 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(173.0 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(246.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(246.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(393.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(393.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(467.0 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(467.0 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(540.5 13.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(540.5 327.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 98.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 98.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 170.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 170.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(13.0 242.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><path transform="translate(627.0 242.0) rotate(45)" d="M-2.6-2.6h5.2v5.2h-5.2z" fill="#efe6d2" opacity=".85"/><circle cx="26" cy="26" r="15" fill="#b8935a"/><circle cx="26" cy="26" r="12.5" fill="#0b0f0c"/><circle cx="320.0" cy="24" r="15" fill="#b8935a"/><circle cx="320.0" cy="24" r="12.5" fill="#0b0f0c"/><circle cx="614" cy="26" r="15" fill="#b8935a"/><circle cx="614" cy="26" r="12.5" fill="#0b0f0c"/><circle cx="26" cy="314" r="15" fill="#b8935a"/><circle cx="26" cy="314" r="12.5" fill="#0b0f0c"/><circle cx="320.0" cy="316" r="15" fill="#b8935a"/><circle cx="320.0" cy="316" r="12.5" fill="#0b0f0c"/><circle cx="614" cy="314" r="15" fill="#b8935a"/><circle cx="614" cy="314" r="12.5" fill="#0b0f0c"/><g transform="translate(449.4 170.0)"><circle r="11" fill="#f2c12e"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-1.31 2.81)" d="M0.11154000000000001 -3.66366V-4.736160000000001L1.5958800000000002 -5.611320000000001H2.50536V0.0H1.4843400000000002V-4.495920000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(468.6 158.9)"><clipPath id="clp9"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#f2c12e" clip-path="url(#clp9)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.19 2.81)" d="M2.1707400000000003 -2.8314000000000004Q2.76276 -2.8314000000000004 3.12312 -3.2861400000000005Q3.0888000000000004 -4.0068600000000005 2.8356900000000005 -4.380090000000001Q2.58258 -4.75332 2.1535800000000003 -4.75332Q1.7589000000000001 -4.75332 1.5229500000000002 -4.49592Q1.2870000000000001 -4.23852 1.2870000000000001 -3.7923600000000004Q1.2870000000000001 -3.3547800000000003 1.5272400000000002 -3.09309Q1.7674800000000002 -2.8314000000000004 2.1707400000000003 -2.8314000000000004ZM0.56628 -0.09438V-1.08108Q1.01244 -0.87516 1.4757600000000002 -0.87516Q2.88288 -0.87516 3.0888000000000004 -2.4024Q2.7027 -1.9734000000000003 1.9133400000000003 -1.9734000000000003Q1.1840400000000002 -1.9734000000000003 0.7035600000000001 -2.46675Q0.22308000000000003 -2.9601 0.22308000000000003 -3.7752000000000003Q0.22308000000000003 -4.59888 0.7293000000000001 -5.1437100000000004Q1.2355200000000002 -5.688540000000001 2.1021 -5.688540000000001Q3.0888000000000004 -5.688540000000001 3.6207600000000006 -4.972110000000001Q4.15272 -4.255680000000001 4.15272 -3.0716400000000004Q4.15272 -1.5358200000000002 3.4706100000000006 -0.7335900000000001Q2.7885000000000004 0.06864 1.57014 0.06864Q1.01244 0.06864 0.56628 -0.09438Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(468.6 181.1)"><circle r="11" fill="#2457a8"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.11 2.84)" d="M1.7074200000000002 -0.8837400000000001H3.9468000000000005V0.0H0.28314V-0.8236800000000001Q1.2870000000000001 -1.5358200000000002 2.0163 -2.34663Q2.7456000000000005 -3.1574400000000002 2.7456000000000005 -3.8095200000000005Q2.7456000000000005 -4.23852 2.49678 -4.47876Q2.2479600000000004 -4.719 1.7760600000000002 -4.719Q1.0639200000000002 -4.719 0.41184000000000004 -4.1870400000000005V-5.1909Q0.69498 -5.4054 1.1154000000000002 -5.542680000000001Q1.5358200000000002 -5.67996 1.9562400000000002 -5.67996Q2.77992 -5.67996 3.29901 -5.22951Q3.8181000000000003 -4.77906 3.8181000000000003 -3.9639600000000006Q3.8181000000000003 -2.43672 1.7074200000000002 -0.8837400000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 147.8)"><clipPath id="clp10"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#2457a8" clip-path="url(#clp10)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.19 2.39)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM2.87496 -2.3958000000000004Q2.87496 -3.5211000000000006 3.31782 -4.17813Q3.7606800000000007 -4.83516 4.5738 -4.83516Q5.39418 -4.83516 5.84067 -4.17813Q6.28716 -3.5211000000000006 6.28716 -2.3958000000000004Q6.28716 -1.2777600000000002 5.84793 -0.6098400000000002Q5.4087000000000005 0.05808000000000001 4.5738 0.05808000000000001Q3.7606800000000007 0.05808000000000001 3.31782 -0.6098400000000002Q2.87496 -1.2777600000000002 2.87496 -2.3958000000000004ZM4.5738 -0.7332600000000001Q4.96584 -0.7332600000000001 5.18001 -1.1616000000000002Q5.39418 -1.5899400000000001 5.39418 -2.3958000000000004Q5.39418 -3.2016600000000004 5.172750000000001 -3.6227400000000003Q4.951320000000001 -4.04382 4.5738 -4.04382Q4.20354 -4.04382 3.9857400000000003 -3.61911Q3.7679400000000003 -3.1944000000000004 3.7679400000000003 -2.3958000000000004Q3.7679400000000003 -1.5972000000000002 3.9821100000000005 -1.1652300000000002Q4.196280000000001 -0.7332600000000001 4.5738 -0.7332600000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 170.0)"><circle r="11" fill="#111111"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.32 2.81)" d="M2.3080200000000004 -0.7636200000000001Q2.7713400000000004 -0.7636200000000001 3.0115800000000004 -0.9952800000000002Q3.2518200000000004 -1.2269400000000001 3.2518200000000004 -1.5529800000000002Q3.2518200000000004 -1.8961800000000002 3.0072900000000002 -2.12784Q2.76276 -2.3595 2.3080200000000004 -2.3595Q1.8532800000000003 -2.3509200000000003 1.62162 -2.10639Q1.38996 -1.86186 1.38996 -1.5186600000000001Q1.38996 -1.2012 1.62162 -0.98241Q1.8532800000000003 -0.7636200000000001 2.3080200000000004 -0.7636200000000001ZM2.29944 -4.856280000000001Q1.9047600000000002 -4.856280000000001 1.6945500000000002 -4.628910000000001Q1.4843400000000002 -4.401540000000001 1.4843400000000002 -4.075500000000001Q1.4843400000000002 -3.6894000000000005 1.7245800000000002 -3.48348Q1.9648200000000002 -3.2775600000000003 2.32518 -3.2775600000000003Q2.6769600000000002 -3.2775600000000003 2.91291 -3.48348Q3.1488600000000004 -3.6894000000000005 3.1488600000000004 -4.075500000000001Q3.1488600000000004 -4.4187 2.9515200000000004 -4.637490000000001Q2.7541800000000003 -4.856280000000001 2.29944 -4.856280000000001ZM3.4148400000000003 -2.83998Q4.29 -2.49678 4.29 -1.5272400000000002Q4.29 -0.8065200000000001 3.7323000000000004 -0.36465000000000003Q3.1746000000000003 0.07722000000000001 2.29944 0.07722000000000001Q1.4242800000000002 0.07722000000000001 0.8880300000000001 -0.34320000000000006Q0.35178000000000004 -0.7636200000000001 0.35178000000000004 -1.4843400000000002Q0.35178000000000004 -2.4281400000000004 1.2355200000000002 -2.8142400000000003Q0.43758 -3.2175000000000002 0.43758 -4.05834Q0.43758 -4.83054 0.9738300000000001 -5.2638300000000005Q1.51008 -5.697120000000001 2.29944 -5.697120000000001Q3.12312 -5.697120000000001 3.6550800000000003 -5.28528Q4.1870400000000005 -4.87344 4.1870400000000005 -4.05834Q4.1870400000000005 -3.24324 3.4148400000000003 -2.83998Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(487.9 192.2)"><circle r="11" fill="#d23b2f"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.01 2.82)" d="M0.48906000000000005 -4.39296V-5.362500000000001Q1.0725 -5.67996 1.7160000000000002 -5.67996Q2.59974 -5.67996 3.1016700000000004 -5.250960000000001Q3.6036 -4.821960000000001 3.6036 -4.15272Q3.6036 -3.18318 2.71986 -2.8314000000000004Q3.20034 -2.7112800000000004 3.4663200000000005 -2.3809500000000003Q3.7323000000000004 -2.0506200000000003 3.7323000000000004 -1.5444000000000002Q3.7323000000000004 -0.84084 3.21321 -0.39897Q2.6941200000000003 0.04290000000000001 1.7589000000000001 0.04290000000000001Q0.8923200000000001 0.04290000000000001 0.28314 -0.24024V-1.2441000000000002Q0.9523800000000001 -0.8837400000000001 1.69026 -0.8837400000000001Q2.1535800000000003 -0.8837400000000001 2.4152700000000005 -1.10253Q2.6769600000000002 -1.32132 2.6769600000000002 -1.6645200000000002Q2.6769600000000002 -2.4109800000000003 1.4671800000000002 -2.4109800000000003H1.14114V-3.2775600000000003H1.4671800000000002Q1.92192 -3.2775600000000003 2.2308000000000003 -3.4749000000000003Q2.53968 -3.6722400000000004 2.53968 -4.0326Q2.53968 -4.75332 1.6559400000000002 -4.75332Q1.0725 -4.75332 0.48906000000000005 -4.39296Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 136.7)"><clipPath id="clp11"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#d23b2f" clip-path="url(#clp11)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.41 2.37)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM2.6934600000000004 -3.10002V-4.00752L3.9494400000000005 -4.7480400000000005H4.719V0.0H3.8550600000000004V-3.8042400000000005Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 158.9)"><circle r="11" fill="#7d2a22"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.01 2.81)" d="M0.14586000000000002 -5.6199H3.8781600000000003V-4.727580000000001L1.6473600000000002 0.0H0.54912L2.7885000000000004 -4.727580000000001H0.14586000000000002Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 181.1)"><clipPath id="clp14"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#2b8a4b" clip-path="url(#clp14)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.28 2.38)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.7171200000000004 -1.8150000000000002H4.96584V-4.20354ZM6.461400000000001 -1.8150000000000002V-1.06722H5.83704V0.0H4.96584V-1.06722H2.8531800000000005V-1.8150000000000002L4.435860000000001 -4.755300000000001H5.83704V-1.8150000000000002Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(507.1 203.3)"><circle r="11" fill="#6a3f9c"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.43 2.81)" d="M1.32132 -2.145H2.7970800000000002V-4.967820000000001ZM4.56456 -2.145V-1.26126H3.8266800000000005V0.0H2.7970800000000002V-1.26126H0.3003V-2.145L2.1707400000000003 -5.6199H3.8266800000000005V-2.145Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 125.6)"><circle r="11" fill="#ef7d22"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.20 2.78)" d="M1.6473600000000002 -4.736160000000001V-3.50064Q1.8961800000000002 -3.5521200000000004 2.1278400000000004 -3.5521200000000004Q3.0287400000000004 -3.5521200000000004 3.5220900000000004 -3.0888Q4.015440000000001 -2.62548 4.015440000000001 -1.8275400000000002Q4.015440000000001 -0.9695400000000001 3.4491600000000004 -0.45474000000000003Q2.88288 0.06006 1.86186 0.06006Q0.9781200000000001 0.06006 0.37752 -0.24024V-1.2269400000000001Q0.9438000000000001 -0.8837400000000001 1.69026 -0.8837400000000001Q2.9515200000000004 -0.8837400000000001 2.9515200000000004 -1.8532800000000003Q2.9515200000000004 -2.2308000000000003 2.6812500000000004 -2.4453000000000005Q2.4109800000000003 -2.6598 1.9133400000000003 -2.6598Q1.26126 -2.6598 0.63492 -2.3680800000000004V-5.6199H3.6550800000000003V-4.736160000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 147.8)"><clipPath id="clp13"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#ef7d22" clip-path="url(#clp13)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.93 2.38)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.0129 -3.7171200000000004V-4.5375000000000005Q3.5065800000000005 -4.806120000000001 4.051080000000001 -4.806120000000001Q4.79886 -4.806120000000001 5.2235700000000005 -4.44312Q5.648280000000001 -4.080120000000001 5.648280000000001 -3.5138400000000005Q5.648280000000001 -2.6934600000000004 4.900500000000001 -2.3958000000000004Q5.307060000000001 -2.29416 5.532120000000001 -2.01465Q5.757180000000001 -1.7351400000000001 5.757180000000001 -1.3068000000000002Q5.757180000000001 -0.7114800000000001 5.317950000000001 -0.33759000000000006Q4.87872 0.036300000000000006 4.0873800000000005 0.036300000000000006Q3.3541200000000004 0.036300000000000006 2.8386600000000004 -0.20328000000000002V-1.0527000000000002Q3.4049400000000003 -0.7477800000000001 4.029300000000001 -0.7477800000000001Q4.421340000000001 -0.7477800000000001 4.6427700000000005 -0.9329100000000001Q4.8642 -1.1180400000000001 4.8642 -1.4084400000000001Q4.8642 -2.0400600000000004 3.8405400000000007 -2.0400600000000004H3.5646600000000004V-2.7733200000000005H3.8405400000000007Q4.22532 -2.7733200000000005 4.48668 -2.9403000000000006Q4.7480400000000005 -3.1072800000000003 4.7480400000000005 -3.4122000000000003Q4.7480400000000005 -4.0220400000000005 4.000260000000001 -4.0220400000000005Q3.5065800000000005 -4.0220400000000005 3.0129 -3.7171200000000004Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 170.0)"><clipPath id="clp15"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#7d2a22" clip-path="url(#clp15)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.05 2.35)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM3.9930000000000003 -4.00752V-2.9620800000000003Q4.20354 -3.0056400000000005 4.399560000000001 -3.0056400000000005Q5.161860000000001 -3.0056400000000005 5.57931 -2.6136000000000004Q5.99676 -2.22156 5.99676 -1.54638Q5.99676 -0.8203800000000001 5.5176 -0.38478000000000007Q5.0384400000000005 0.050820000000000004 4.1745 0.050820000000000004Q3.4267200000000004 0.050820000000000004 2.9185200000000004 -0.20328000000000002V-1.03818Q3.3976800000000003 -0.7477800000000001 4.029300000000001 -0.7477800000000001Q5.09652 -0.7477800000000001 5.09652 -1.5681600000000002Q5.09652 -1.8876000000000002 4.8678300000000005 -2.0691Q4.639140000000001 -2.2506000000000004 4.21806 -2.2506000000000004Q3.6663000000000006 -2.2506000000000004 3.1363200000000004 -2.00376V-4.755300000000001H5.691840000000001V-4.00752Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 192.2)"><circle r="11" fill="#2b8a4b"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-2.34 2.80)" d="M2.41956 -0.7893600000000001Q2.8056600000000005 -0.7893600000000001 3.03303 -1.06821Q3.2604 -1.3470600000000001 3.2604 -1.81038Q3.2604 -2.2308000000000003 3.0373200000000002 -2.4796200000000006Q2.8142400000000003 -2.7284400000000004 2.4281400000000004 -2.7284400000000004Q1.87044 -2.7284400000000004 1.4157000000000002 -2.25654Q1.4671800000000002 -1.5015 1.7374500000000004 -1.1454300000000002Q2.0077200000000004 -0.7893600000000001 2.41956 -0.7893600000000001ZM3.8953200000000003 -5.602740000000001V-4.6332Q3.5607 -4.8048 3.12312 -4.8048Q2.43672 -4.8048 2.00772 -4.341480000000001Q1.5787200000000001 -3.8781600000000003 1.4586000000000001 -3.1488600000000004Q1.9734000000000003 -3.62076 2.6769600000000002 -3.62076Q3.42342 -3.62076 3.87387 -3.1317000000000004Q4.32432 -2.64264 4.32432 -1.8189600000000001Q4.32432 -0.9695400000000001 3.80952 -0.41613Q3.2947200000000003 0.13728 2.4109800000000003 0.13728Q1.4071200000000001 0.13728 0.8837400000000001 -0.59631Q0.36036 -1.3299 0.36036 -2.5568400000000002Q0.36036 -3.98112 1.1068200000000001 -4.86057Q1.8532800000000003 -5.74002 3.0544800000000003 -5.74002Q3.5178000000000003 -5.74002 3.8953200000000003 -5.602740000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(526.4 214.4)"><clipPath id="clp12"><circle r="11"/></clipPath><circle r="11" fill="#fbf8ef"/><rect x="-11" y="-6.16" width="22" height="12.32" fill="#6a3f9c" clip-path="url(#clp12)"/><circle r="5.72" fill="#fbf8ef"/><path transform="translate(-3.02 2.40)" d="M0.09438 -3.10002V-4.00752L1.3503600000000002 -4.7480400000000005H2.11992V0.0H1.25598V-3.8042400000000005ZM4.04382 -0.7477800000000001H5.938680000000001V0.0H2.8386600000000004V-0.69696Q3.6880800000000002 -1.2995400000000001 4.30518 -1.9856100000000003Q4.922280000000001 -2.6716800000000003 4.922280000000001 -3.2234400000000005Q4.922280000000001 -3.5864400000000005 4.711740000000001 -3.7897200000000004Q4.501200000000001 -3.9930000000000003 4.1019000000000005 -3.9930000000000003Q3.4993200000000004 -3.9930000000000003 2.94756 -3.5428800000000003V-4.3923000000000005Q3.1871400000000003 -4.5738 3.5428800000000003 -4.689960000000001Q3.89862 -4.806120000000001 4.25436 -4.806120000000001Q4.951320000000001 -4.806120000000001 5.390550000000001 -4.42497Q5.829780000000001 -4.04382 5.829780000000001 -3.3541200000000004Q5.829780000000001 -2.06184 4.04382 -0.7477800000000001Z" fill="#111"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g><g transform="translate(173.0 170.0)"><circle r="11" fill="#fbf8ef"/><circle r="10.50" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/></g></svg></div>
         <div class="hm-modes" id="segMode" role="group" aria-label="Rules"><button data-v="disc">Disc Pool</button><button data-v="carrom">Carrom</button><button data-v="free">Freestyle</button></div>
         <p class="hm-rule" id="ruleText"></p>
+        <div class="hm-modes" id="segDMode" role="group" aria-label="Darts game" hidden><button data-v="501">501</button><button data-v="301">301</button><button data-v="clock">Round the Clock</button></div>
+        <p class="hm-rule" id="dartsRule" hidden></p>
         <p class="hm-rule" id="poolRule" hidden>Break, then sink all your solids (1 to 7) or stripes (9 to 15). Call a pocket and sink the 8 there to win. You play with your phone sideways.</p>
         <button class="opp" id="btnOpp" aria-label="Change opponent"><span class="face" id="oppFace"></span><span class="opp-t"><b id="oppName">Pro Bot</b><span id="oppDiff"></span><em id="recText" aria-live="polite"></em></span><span class="opp-c">Change</span></button>
         <button class="btn-p hm-play" id="btnPlay">Play</button>
@@ -395,7 +413,7 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
 
       <section class="scr" id="scr-ledger" aria-label="Ledger" hidden>
         <h1>Ledger</h1>
-        <div class="subtabs" id="ledTabs" role="group" aria-label="Game"><button data-g="carrom">Carrom</button><button data-g="pool">8-Ball</button><button data-g="honours">Honours</button></div>
+        <div class="subtabs" id="ledTabs" role="group" aria-label="Game"><button data-g="carrom">Carrom</button><button data-g="pool">8-Ball</button><button data-g="darts">Darts</button><button data-g="honours">Honours</button></div>
         <div id="statsBody"></div>
         <div class="lg-act" id="ledAct">
           <div class="row2"><button class="btn-s" id="btnCopyStats">Copy my stats</button><button class="btn-s" id="btnShareStats">Share</button></div>
@@ -440,6 +458,16 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
             <li>The first ball you sink after the break makes you solids (1 to 7) or stripes (9 to 15). Hit one of yours first on every shot.</li>
             <li>A foul (sinking the white, hitting the wrong ball first, or no ball reaching a cushion) gives the other player ball in hand: they can put the white anywhere.</li>
             <li>When yours are all gone, tap a pocket to call it, then sink the 8 there. Sink it early or in the wrong pocket and you lose.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Darts</summary>
+          <ul>
+            <li>Put a finger anywhere on the screen and drag to move the sight. It doesn't need to be on the board.</li>
+            <li>Your hand sways. Hold still and the circle shrinks as it steadies. Hold too long and it starts to grow again.</li>
+            <li>Let go to throw. Each turn is three darts.</li>
+            <li>In 501 and 301 your last dart has to land in a double (the thin outer ring) or the bull. Go below zero or leave 1 and that turn's darts don't count.</li>
+            <li>When you can finish, the line under the board suggests the darts to aim for.</li>
           </ul>
         </details>
         <p class="fine">Pocket Club works offline and needs no account. Your record stays on this device.</p>
@@ -534,7 +562,57 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
       <div class="res-act"><button class="btn-p" id="pRematch">Rematch</button><button class="lnk" id="pMenu2">Back to the club</button></div>
     </div>
   </div>
-  <div class="rotup" id="rotUp"><div class="phone up" aria-hidden="true"></div><p class="big2">Turn your phone upright for carrom</p></div>
+  <section id="darts" hidden aria-label="Darts">
+    <header class="top" id="dtop">
+      <div class="pl" id="dpl0"><div class="ring"><div class="ava" id="dava0"></div></div><div class="pn"><b>You</b><span class="cnt" id="dsub0"></span></div></div>
+      <div class="score" aria-label="Score"><div><span id="dsc0">501</span><i>:</i><span id="dsc1">501</span></div><small id="dscSub" hidden></small></div>
+      <div class="pl r" id="dpl1"><div class="pn"><b id="dnm1">Pro Bot</b><span class="cnt" id="dsub1"></span></div><div class="ring"><div class="ava" id="dava1"></div></div></div>
+      <div class="bubble" id="dbubble" hidden></div>
+    </header>
+    <div class="dstage"><canvas id="dcv" aria-label="Dartboard"></canvas></div>
+    <footer class="bot" id="dbot">
+      <div class="visit" aria-label="This turn"><span class="vd" id="vd0"></span><span class="vd" id="vd1"></span><span class="vd" id="vd2"></span><b id="vtot"></b></div>
+      <p class="turnline" id="dturn" aria-live="polite"></p>
+      <p class="hint" id="dhint"></p>
+    </footer>
+    <nav class="tools" id="dtools" aria-label="Game"><button id="dPause">Pause</button><button id="dRules">Rules</button><button id="dSound" aria-pressed="true">Sound on</button></nav>
+  </section>
+  <div class="ov dim" id="dpause" hidden>
+    <div class="sheet">
+      <h2>Paused</h2>
+      <p class="sub" id="dpauseInfo"></p>
+      <div class="tgl"><button class="tg" id="dtgSound" aria-pressed="true"><span>Sound</span><i></i></button></div>
+      <button class="btn-p" id="dBack">Resume</button>
+      <div class="row2"><button class="btn-s" id="dRestart">Restart</button><button class="btn-s" id="dMenu">Back to the club</button></div>
+    </div>
+  </div>
+  <div class="ov dim" id="drules" hidden>
+    <div class="sheet">
+      <h2 id="drulesTitle">501</h2>
+      <p id="drulesText"></p>
+      <h3>Throwing</h3>
+      <ul>
+        <li>Put a finger anywhere on the screen and drag to move the sight. It doesn't need to be on the board.</li>
+        <li>Your hand sways. Hold still and the circle shrinks as it steadies. Hold too long and it starts to grow again.</li>
+        <li>Let go to throw. The dart lands close to the centre of the sight.</li>
+        <li>Each turn is three darts. The bot's sight is the dashed one.</li>
+      </ul>
+      <button class="btn-p" id="drulesClose">Back to the game</button>
+    </div>
+  </div>
+  <div class="ov res" id="dover" hidden>
+    <div class="col">
+      <p class="res-k" id="doverKicker"></p>
+      <h2 id="doverTitle">You won</h2>
+      <p class="res-score" id="doverScore"></p>
+      <div class="res-board"><img id="doverBoard" alt="The board at the end of the game"></div>
+      <div class="res-bot"><span class="face" id="doverFace"></span><p class="say" id="doverSay"></p></div>
+      <p class="res-facts" id="doverInfo"></p>
+      <p class="res-unl" id="doverUnl" hidden></p>
+      <div class="res-act"><button class="btn-p" id="dRematch">Rematch</button><button class="lnk" id="dMenu2">Back to the club</button></div>
+    </div>
+  </div>
+  <div class="rotup" id="rotUp"><div class="phone up" aria-hidden="true"></div><p class="big2" id="rotUpText">Turn your phone upright for carrom</p></div>
   <canvas class="fx" id="fx" aria-hidden="true"></canvas>
   <button class="upd" id="updBar" hidden>New version ready. Tap to update.</button>
 </div>
@@ -876,7 +954,7 @@ function* planner(G,L,rnd){
 const LS='carromDuel.v1.';
 const load=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};
 const store=(k,v)=>{try{v===null?localStorage.removeItem(LS+k):localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const settings=Object.assign({sound:true,vibe:true,guide:true,deflect:false,timer:true,mode:'disc',level:'medium',game:'carrom'},load('settings',{}));
+const settings=Object.assign({sound:true,vibe:true,guide:true,deflect:false,timer:true,mode:'disc',dmode:'501',level:'medium',game:'carrom'},load('settings',{}));
 if(!MODES[settings.mode])settings.mode='disc';
 if(!LEVELS[settings.level])settings.level='medium';
 const record=load('record',{});
@@ -963,14 +1041,14 @@ const FIRSTS={beastC:'A carrom win over Beast Bot',clean:'A carrom win before th
   beastP:'An 8-Ball win over Beast Bot',run7:'All seven of your balls in one visit',streakP:'Five 8-Ball wins in a row'};
 let newFirsts=[];
 function addFirst(id){if(honours.firsts[id])return;honours.firsts[id]=today();store('honours',honours);newFirsts.push(FIRSTS[id])}
-const cupKey=()=>settings.game==='pool'?'pool':settings.mode;
-const cupName=k=>(k==='pool'?'8-Ball':MODES[k].name)+' Cup';
+const cupKey=()=>settings.game==='pool'?'pool':settings.game==='darts'?'darts-'+settings.dmode:settings.mode;
+const cupName=k=>(k==='pool'?'8-Ball':k.startsWith('darts-')?DMODES[k.slice(6)].name:MODES[k].name)+' Cup';
 const cupWins=k=>honours.cups.filter(c=>c.k===k).length;
 const trailing=a=>{let n=0;for(let i=a.length-1;i>=0&&a[i];i--)n++;return n};
 function cupStart(k){
   const c=cups.act[k]||(cups.act[k]={r:0,res:[]});store('cups',cups);
   const cup={k,r:c.r},lv=CUP_LV[c.r];ensureAudio();
-  if(k==='pool'){if(!NUMM.length)numberMasks();poolNew(lv,0,cup)}else newGame(k,lv,0,cup);
+  if(k==='pool'){if(!NUMM.length)numberMasks();poolNew(lv,0,cup)}else if(k.startsWith('darts-'))dNew(k.slice(6),lv,0,cup);else newGame(k,lv,0,cup);
 }
 // settles a cup round when its game ends: w is the winner (0 you, 1 the bot, null a draw), sc the score to keep
 function cupSettle(cup,w,sc){
@@ -993,7 +1071,7 @@ function cupOver(cup,o,nm,scoreTxt){
   if(o.cup){
     const vs=['Chill Bot','Pro Bot','Beast Bot'],rs=o.res.map((x,i)=>x?`${x[0]}–${x[1]} against ${vs[i]}`:'');
     const all=o.res.every(x=>x)?`You won all three rounds: ${rs[0]}, ${rs[1]} and ${rs[2].replace(' against Beast Bot',' in the final')}.`:'You beat Chill Bot, Pro Bot and then Beast Bot in the final.';
-    return {kick,title:'You won the cup',more:' '+all+' It goes on your honours board in the Ledger.',say:pick(CUP_LINES),btn:'See the honours board',go:()=>{ledTab='honours';if(PL.on){PL.on=false;PGm=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('pover').hidden=true}G=null;showMenu();showTab('ledger')}};
+    return {kick,title:'You won the cup',more:' '+all+' It goes on your honours board in the Ledger.',say:pick(CUP_LINES),btn:'See the honours board',go:()=>{ledTab='honours';if(PL.on){PL.on=false;PGm=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('pover').hidden=true}if(DL.on){DL.on=false;D=null;document.body.classList.remove('darts-on');$('darts').hidden=true;$('dover').hidden=true}G=null;showMenu();showTab('ledger')}};
   }
   return {kick,title:r===0?'Through to the semi-final':'Through to the final',more:` Next is the ${CUP_RD[r+1]} against ${botNm(CUP_LV[r+1])}.`,btn:`Play the ${CUP_RD[r+1]}`,go:()=>cupStart(k)};
 }
@@ -1551,6 +1629,7 @@ function frame(t){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,last?(t-last)/1000:0);last=t;
   if(PL.on){poolFrame(t,dt);return}
+  if(DL.on){dFrame(t,dt);return}
   if(G&&!paused&&landPhone.matches&&inGame()&&$('pause').hidden){paused=true;aim=drag=null;sdrag=null;renderPause();$('pause').hidden=false;hud()}
   if(G&&!paused){
     if(G.winner===null&&(G.phase==='place'||CPU_PH.includes(G.phase))){
@@ -1735,26 +1814,30 @@ function showTab(t){
   $('clubScroll').scrollTop=0;
 }
 function renderMenu(){
-  const pool=settings.game==='pool';
+  const pool=settings.game==='pool',darts=settings.game==='darts';
   for(const b of $('segGame').children){b.classList.toggle('sel',b.dataset.v===settings.game);b.setAttribute('aria-pressed',b.dataset.v===settings.game)}
-  $('menu').classList.toggle('pool',pool);
-  $('segMode').hidden=$('ruleText').hidden=pool;$('poolRule').hidden=!pool;
+  $('menu').classList.toggle('pool',pool);$('menu').classList.toggle('darts',darts);
+  $('segMode').hidden=$('ruleText').hidden=pool||darts;$('poolRule').hidden=!pool;$('segDMode').hidden=$('dartsRule').hidden=!darts;
+  if(darts){$('heroD').src=dartsHero();$('dartsRule').textContent=DMODES[settings.dmode].rule;for(const b of $('segDMode').children){b.classList.toggle('sel',b.dataset.v===settings.dmode);b.setAttribute('aria-pressed',b.dataset.v===settings.dmode)}}
   for(const b of $('segMode').children){b.classList.toggle('sel',b.dataset.v===settings.mode);b.setAttribute('aria-pressed',b.dataset.v===settings.mode)}
   $('ruleText').textContent=MODES[settings.mode].rule;
   const lv=settings.level,nm=botNm(lv);
-  $('oppFace').innerHTML=botFace(lv);$('oppName').textContent=nm;$('oppDiff').textContent=BOT_INFO[lv].diff;$('recText').textContent=leadText((pool?precord:record)[lv],nm);
+  $('oppFace').innerHTML=botFace(lv);$('oppName').textContent=nm;$('oppDiff').textContent=BOT_INFO[lv].diff;$('recText').textContent=leadText((pool?precord:darts?drecord:record)[lv],nm);
   const s=hotSave||load('save',null);
-  const sg=!pool&&fromSave(s);$('btnResume').hidden=!sg;
+  const sg=!pool&&!darts&&fromSave(s),ds=darts&&dFromSave(load('dsave',null));$('btnResume').hidden=!sg&&!ds;
+  if(ds)$('btnResume').textContent=ds.cup?`Resume your ${cupName(ds.cup.k)} ${CUP_RD[ds.cup.r]} against ${botNm(ds.level)}`:`Resume your ${DMODES[ds.mode].name} game against ${botNm(ds.level)}`;
   if(sg)$('btnResume').textContent=sg.cup?`Resume your ${cupName(sg.cup.k)} ${CUP_RD[sg.cup.r]} against ${botNm(s.level)}`:`Resume your ${MODES[s.mode].name} game against ${botNm(s.level)}`;
   const ck=cupKey(),ca=cups.act[ck],cw=cupWins(ck);
   $('cupRowName').textContent=cupName(ck);
   $('cupRowLine').textContent=ca&&ca.r?`You're through to the ${CUP_RD[ca.r]} against ${botNm(CUP_LV[ca.r])}.`:`Three rounds, each against a stronger bot. Lose once and you're out.`;
   $('cupRowWon').textContent=cw?`You've won it ${cw===1?'once':cw===2?'twice':cw+' times'}`:'';$('cupRowWon').hidden=!cw;
   $('cupRowGo').textContent=ca&&ca.r?'Continue':'Enter';
-  const nx=nextUnlock(pool?['cue','table']:['striker','board']);
+  const nx=darts?null:nextUnlock(pool?['cue','table']:['striker','board']);
   $('nextUnl').hidden=!nx;if(nx)$('nextUnl').innerHTML=`${unlockSentence(nx)} <button class="lnk" data-go="locker">See the Locker</button>`;
 }
-function cupSave(k){const g=fromSave(hotSave||load('save',null)),c=cups.act[k];return g&&g.cup&&c&&g.cup.k===k&&g.cup.r===c.r?g:null}
+function cupSave(k){const c=cups.act[k];if(!c)return null;
+  if(k.startsWith('darts-')){const s=dFromSave(load('dsave',null));return s&&s.cup&&s.cup.k===k&&s.cup.r===c.r?()=>dResume(s):null}
+  const g=fromSave(hotSave||load('save',null));return g&&g.cup&&g.cup.k===k&&g.cup.r===c.r?()=>{ensureAudio();epoch++;G=g;beginGame()}:null}
 function renderCup(){
   const k=cupKey(),c=cups.act[k]||{r:0,res:[]},pool=k==='pool',last=cups.last[k],cw=cupWins(k);
   $('cupTitle').textContent=cupName(k);
@@ -1767,7 +1850,7 @@ function renderCup(){
   $('btnCupPlay').textContent=`${cupSave(k)?'Resume':'Play'} ${theRd(c.r)}`;
 }
 function renderOpp(){
-  const rec=settings.game==='pool'?precord:record;
+  const rec=settings.game==='pool'?precord:settings.game==='darts'?drecord:record;
   $('segLevel').innerHTML=LV_ORDER.map(lv=>{const nm=botNm(lv),sel=lv===settings.level;
     return `<button class="orow${sel?' sel':''}" data-v="${lv}" aria-pressed="${sel}"><span class="face">${botFace(lv)}</span><span class="opp-t"><b>${nm}</b><span>${BOT_INFO[lv].note}</span><em>${leadText(rec[lv],nm)}</em></span></button>`}).join('');
   $('btnPlayOpp').textContent=`Play ${botNm(settings.level)}`;
@@ -1778,7 +1861,7 @@ function showMenu(){
   if(!G||G.phase!=='menu'){G=freshG(settings.mode,settings.level,0);ST.y=baseY(0);ST.x=S/2}
   $('pause').hidden=$('over').hidden=$('rulesOv').hidden=true;$('menu').hidden=false;showTab('play');hud();placeKnob();
 }
-function startPlay(){ensureAudio();if(settings.game==='pool'){if(!NUMM.length)numberMasks();poolNew(settings.level,0)}else newGame(settings.mode,settings.level,0)}
+function startPlay(){ensureAudio();if(settings.game==='darts'){dNew(settings.dmode,settings.level,0,null);return}if(settings.game==='pool'){if(!NUMM.length)numberMasks();poolNew(settings.level,0)}else newGame(settings.mode,settings.level,0)}
 function renderPause(){
   $('tgSound').setAttribute('aria-pressed',settings.sound);$('tgGuide').setAttribute('aria-pressed',settings.guide);$('tgDeflect').setAttribute('aria-pressed',settings.deflect);$('tgTimer').setAttribute('aria-pressed',settings.timer);
   const nm=botNm(G.level);$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`;
@@ -1789,12 +1872,13 @@ $('nextUnl').addEventListener('click',e=>{const b=e.target.closest('[data-go]');
 $('btnOpp').addEventListener('click',()=>showTab('opp'));
 $('btnCup').addEventListener('click',()=>showTab('cup'));
 $('btnCupBack').addEventListener('click',()=>showTab('play'));
-$('btnCupPlay').addEventListener('click',()=>{const k=cupKey(),g=cupSave(k);if(g){ensureAudio();epoch++;G=g;beginGame()}else cupStart(k)});
+$('btnCupPlay').addEventListener('click',()=>{const k=cupKey(),go=cupSave(k);if(go)go();else cupStart(k)});
 $('btnOppBack').addEventListener('click',()=>showTab('play'));
 $('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.mode=b.dataset.v;store('settings',settings);G=freshG(settings.mode,settings.level,0);renderMenu();hud()});
 $('segLevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.level=b.dataset.v;store('settings',settings);if(G&&G.phase==='menu')G.level=settings.level;renderOpp();hud()});
 $('btnPlay').addEventListener('click',startPlay);
 $('btnPlayOpp').addEventListener('click',startPlay);
+$('segDMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.dmode=b.dataset.v;store('settings',settings);renderMenu()});
 $('segGame').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.game=b.dataset.v;store('settings',settings);renderMenu()});
 
 // ---- Ledger ----
@@ -1842,6 +1926,20 @@ function renderStats(){
       h+=`<h2 class="sec">Shot types</h2><p class="note">How often each kind of shot pots one of yours.</p><div class="ruled">`+kinds.map(([nm,fn])=>{const a=sh.filter(fn),m=a.filter(x=>x.own>0).length;return `<div class="rr two"><span>${nm}</span><b>${m} of ${a.length}</b></div>`}).join('')+'</div>';
     }
     $('statsSince').textContent=stats.shots.length?`Your carrom shot history goes back to ${longDate(stats.since)} and stays on this device.`:'';
+  }else if(ledTab==='darts'){
+    h+=headline(drecord,'darts');
+    const run=bestRun(dstats.games.map(g=>g.won));if(run>=2)h+=`<p class="note">Your best run is ${run} wins in a row.</p>`;
+    h+=vsRows(drecord);
+    const rec=dstats.games.slice(-5).reverse();
+    if(rec.length)h+=`<h2 class="sec">Recent games</h2><div class="ruled">`+rec.map(g=>`<div class="rr"><span>${dayLabel(g.d)}</span><span>${botNm(g.lv)}<small>${DMODES[g.m]?DMODES[g.m].name:''}</small></span><b>${g.won?'Won':'Lost'}</b></div>`).join('')+'</div>';
+    const v=dstats.visits,n=v.reduce((a,x)=>a+x.n,0);
+    if(n){
+      h+=`<h2 class="sec">Your darts</h2>`;
+      h+=`<p class="lg-p">In 501 and 301 you've thrown <b>${n}</b> darts and averaged <b>${(v.reduce((a,x)=>a+x.s,0)/n*3).toFixed(1)}</b> a turn. Your best turn is <b>${dstats.best}</b>${dstats.co?` and your highest finish is <b>${dstats.co}</b>`:''}.</p>`;
+      const [dt,dh]=dstats.dbl;if(dt)h+=`<p class="lg-p">When you were on a finish, <b>${dh}</b> of your <b>${dt}</b> darts at a double went in (<b>${pc(dh/dt)}</b>).${dstats.t180?` You've thrown <b>${dstats.t180===1?'one 180':dstats.t180+' 180s'}</b>.`:''}</p>`;
+      h+=`<p class="lg-p">Rival Bot is set to average about <b>${(()=>{const T=dAvgFor(),sd=dRivalSd();let a=T[T.length-1][1];for(let i=1;i<T.length;i++)if(T[i][0]>=sd){a=T[i-1][1]+(sd-T[i-1][0])/(T[i][0]-T[i-1][0])*(T[i][1]-T[i-1][1]);break}return a.toFixed(0)})()}</b> a turn, to keep pace with you.</p>`;
+    }
+    $('statsSince').textContent=v.length?`Your darts history goes back to ${longDate(dstats.since)} and stays on this device.`:'';
   }else{
     h+=headline(precord,'8-Ball');
     const run=bestRun(pstats.games.map(g=>g.won));if(run>=2)h+=`<p class="note">Your best run is ${run} wins in a row.</p>`;
@@ -1854,7 +1952,7 @@ function renderStats(){
   }
   $('statsBody').innerHTML=h;
   $('btnShareStats').hidden=!navigator.share;$('btnShareStats').parentElement.style.gridTemplateColumns=navigator.share?'':'1fr';
-  $('statsMsg').textContent='';$('statsJson').hidden=true;resetArm=0;$('btnStatsReset').textContent='Erase shot history';$('btnStatsReset').hidden=!(ledTab==='pool'?pstats.shots.length:stats.shots.length);
+  $('statsMsg').textContent='';$('statsJson').hidden=true;resetArm=0;$('btnStatsReset').textContent='Erase shot history';$('btnStatsReset').hidden=!(ledTab==='pool'?pstats.shots.length:ledTab==='darts'?dstats.visits.length:stats.shots.length);
 }
 function honoursBoard(){
   const cs=honours.cups.slice().reverse(),fs=Object.keys(FIRSTS).filter(id=>honours.firsts[id]).sort((a,b)=>honours.firsts[b]<honours.firsts[a]?-1:1);
@@ -1865,7 +1963,7 @@ function honoursBoard(){
   h+=cs.length||fs.length?'<p class="note">Every cup you win and every first goes up here with its date.</p>':'<p class="note">Win a cup from the Play tab and it goes up here with the date. So do firsts, like your first win over Beast Bot.</p>';
   return h;
 }
-const statsText=()=>JSON.stringify({app:'Pocket Club',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats,precord,pstats,cups,honours});
+const statsText=()=>JSON.stringify({app:'Pocket Club',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats,precord,pstats,drecord,dstats,cups,honours});
 let resetArm=0;
 $('ledTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ledTab=b.dataset.g;renderStats()});
 $('btnCopyStats').addEventListener('click',async()=>{
@@ -1875,9 +1973,9 @@ $('btnCopyStats').addEventListener('click',async()=>{
 });
 $('btnShareStats').addEventListener('click',async()=>{try{await navigator.share({title:'My Pocket Club stats',text:statsText()})}catch(e){}});
 $('btnStatsReset').addEventListener('click',()=>{
-  const what=ledTab==='carrom'?'carrom':'8-Ball';
+  const what=ledTab==='carrom'?'carrom':ledTab==='darts'?'darts':'8-Ball';
   if(Date.now()-resetArm>3000){resetArm=Date.now();$('btnStatsReset').textContent=`Tap again to erase your ${what} shot history`;return}
-  if(ledTab==='carrom'){stats.shots=[];stats.games=[];stats.best=0;stats.since=today();store('stats',stats)}else{pstats.shots=[];pstats.games=[];pstats.since=today();store('pstats',pstats)}
+  if(ledTab==='carrom'){stats.shots=[];stats.games=[];stats.best=0;stats.since=today();store('stats',stats)}else if(ledTab==='darts'){Object.assign(dstats,{visits:[],games:[],best:0,co:0,t180:0,dbl:[0,0],since:today()});store('dstats',dstats)}else{pstats.shots=[];pstats.games=[];pstats.since=today();store('pstats',pstats)}
   renderStats();$('statsMsg').textContent='Shot history erased. Your win and loss record is kept.';
 });
 
@@ -1922,7 +2020,7 @@ function renderSettings(){for(const [id,k] of ST_KEYS)$(id).setAttribute('aria-p
 for(const [id,k] of ST_KEYS)$(id).addEventListener('click',()=>{settings[k]=!settings[k];store('settings',settings);if(k==='sound'&&settings.sound)ensureAudio();renderSettings()});
 
 // ---- in the game ----
-$('btnResume').addEventListener('click',()=>{ensureAudio();const g=fromSave(hotSave||load('save',null));if(!g)return;epoch++;G=g;beginGame()});
+$('btnResume').addEventListener('click',()=>{ensureAudio();if(settings.game==='darts'){const s=dFromSave(load('dsave',null));if(s)dResume(s);return}const g=fromSave(hotSave||load('save',null));if(!g)return;epoch++;G=g;beginGame()});
 const canPauseC=()=>G&&$('menu').hidden&&$('over').hidden&&G.phase!=='menu';
 $('btnPause').addEventListener('click',()=>{if(!canPauseC())return;paused=true;aim=drag=null;renderPause();$('pause').hidden=false;hud()});
 $('btnRules').addEventListener('click',()=>{if(!canPauseC())return;paused=true;aim=drag=null;$('rulesTitle').textContent=MODES[G.mode].name;$('rulesText').textContent=MODES[G.mode].rule;$('rulesOv').hidden=false});
@@ -1941,7 +2039,7 @@ $('btnMenu2').addEventListener('click',()=>{G=null;showMenu()});
 
 // ---------------- app behaviour: pause when the app is put away, keep the screen awake during a match ----------------
 let lock=null;
-const inGame=()=>(PL.on&&!!PGm&&PGm.phase!=='over')||(!PL.on&&!!G&&G.winner===null&&G.phase!=='menu'&&G.phase!=='over');
+const inGame=()=>(DL.on&&!!D&&D.phase!=='over')||(PL.on&&!!PGm&&PGm.phase!=='over')||(!PL.on&&!DL.on&&!!G&&G.winner===null&&G.phase!=='menu'&&G.phase!=='over');
 async function wake(on){
   try{
     if(on&&!lock&&navigator.wakeLock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
@@ -1949,7 +2047,7 @@ async function wake(on){
   }catch(e){lock=null}
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){if(!PL.on&&inGame()&&!paused&&$('pause').hidden){paused=true;aim=drag=null;sdrag=null;renderPause();$('pause').hidden=false;hud()}}
+  if(document.visibilityState==='hidden'){if(!PL.on&&!DL.on&&inGame()&&!paused&&$('pause').hidden){paused=true;aim=drag=null;sdrag=null;renderPause();$('pause').hidden=false;hud()}}
   else wake(inGame());
 });
 
@@ -2676,6 +2774,409 @@ window.__pool={
       if(res.foul){S.turn=1-S.turn;inHand=true;kitchen=false;if(!cue.on){cue.on=true;cue.x=HEADX;cue.y=TW/2}}else{inHand=false;if(!res.extra)S.turn=1-S.turn}}
     return {winner:-1,shots,st,ms:Math.round(performance.now()-t0)};
   }
+};
+
+// ================= DARTS =================
+// The board is face on, measured in millimetres from the bull with y pointing down, to a real board's sizes.
+// Your hand sways while you aim: hold still and it steadies, hold too long and it tires. Let go to throw.
+const DB={R2o:170,R2i:162,R3o:107,R3i:99,RB:15.9,RBB:6.35,RN:200,RV:214};
+const DNUM=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const DMODES={
+  '501':{name:'501',start:501,rule:"Start on 501 and score your way down to nothing. Your last dart has to land in a double or the bull. Go below zero or leave 1 and that turn's darts don't count."},
+  '301':{name:'301',start:301,rule:'Like 501 from a lower start, so a game is quicker. Your last dart has to land in a double or the bull.'},
+  clock:{name:'Round the Clock',rule:'Hit 1 to 20 in order, then the bull. A double moves you on two numbers and a treble three. The first to hit the bull wins.'}};
+// how far each bot's darts stray from where it aims (standard deviation in mm) and how long it takes over a dart
+const DLV={easy:{sd:24,think:950},medium:{sd:14.5,think:800},hard:{sd:8.2,think:650},adaptive:{sd:14.5,think:800}};
+const DLINES={
+  easy:{you100:['Goodness, that was a lot.','How do you throw like that?'],bot100:['Oh. All three went in the good bit.'],youBust:['Happens to me all the time.'],botBust:['I counted wrong. Sorry.']},
+  medium:{you100:['A strong turn.','Good grouping.'],bot100:['Right on the numbers.','As practised.'],youBust:['Count before you throw.'],botBust:['A rare miscount.']},
+  adaptive:{you100:["Noted. I'll match that."],bot100:['Keeping up with you.'],youBust:['Easy to do.'],botBust:['My mistake.']},
+  hard:{you100:['Fine.','Lucky grouping.'],bot100:['Naturally.','Next.'],youBust:['Thank you.'],botBust:['The board is crooked.']}};
+
+function dScore(x,y){
+  const r=Math.hypot(x,y);
+  if(r<=DB.RBB)return {v:50,m:'B',n:25,d:true,s:'Bull',l:'Bull'};
+  if(r<=DB.RB)return {v:25,m:'O',n:25,d:false,s:'25',l:'25'};
+  if(r>DB.R2o)return {v:0,m:'M',n:0,d:false,s:'Miss',l:'Miss'};
+  const a=(Math.atan2(x,-y)*180/Math.PI+369)%360,n=DNUM[Math.floor(a/18)%20];
+  if(r>DB.R2i)return {v:2*n,m:'D',n,d:true,s:'D'+n,l:'Double '+n};
+  if(r>DB.R3i&&r<=DB.R3o)return {v:3*n,m:'T',n,d:false,s:'T'+n,l:'Treble '+n};
+  return {v:n,m:'S',n,d:false,s:String(n),l:String(n)};
+}
+// the middle of a bed: singles aim at the wide outer single
+function dPoint(m,n){
+  if(m==='B'||m==='O')return [0,0];
+  const a=DNUM.indexOf(n)*Math.PI/10,r=m==='D'?(DB.R2i+DB.R2o)/2:m==='T'?(DB.R3i+DB.R3o)/2:(DB.R3o+DB.R2i)/2;
+  return [Math.sin(a)*r,-Math.cos(a)*r];
+}
+// ---- finishes: the best way to check out on any score from 2 to 170 with 1, 2 or 3 darts
+const DOPTS=(()=>{const o=[];for(let n=20;n>=1;n--)o.push({m:'T',n,v:3*n},{m:'S',n,v:n},{m:'D',n,v:2*n});o.push({m:'O',n:25,v:25},{m:'B',n:25,v:50});return o})();
+const dLab=d=>d.m==='T'?'T'+d.n:d.m==='D'?'D'+d.n:d.m==='B'?'Bull':d.m==='O'?'25':String(d.n);
+const DPREF=[20,16,8,18,12,10,4,2,14,6,9,5,19,17,15,13,11,7,3,1];
+const finCost=d=>d.m==='B'?25:DPREF.indexOf(d.n);
+const setCost=d=>d.m==='S'?0:d.m==='T'?2+(20-d.n)*.05:d.m==='O'?4:d.m==='B'?7:6;
+const DCHK=(()=>{
+  const fins=DOPTS.filter(d=>d.m==='D'||d.m==='B'),one={},pair={},R=[null,{},{},{}];
+  for(const a of DOPTS){const c=setCost(a);if(!one[a.v]||c<one[a.v].c)one[a.v]={c,p:[a]}}
+  for(const a of DOPTS)for(const b of DOPTS){if(b.v>a.v)continue;const s=a.v+b.v,c=setCost(a)+setCost(b)+.01;if(!pair[s]||c<pair[s].c)pair[s]={c,p:[a,b]}}
+  for(let r=2;r<=170;r++){
+    for(const f of fins){
+      const fc=finCost(f);
+      if(f.v===r&&(!R[1][r]||fc<R[1][r].c))R[1][r]={c:fc,p:[f]};
+      const s=r-f.v;
+      if(one[s]){const c=one[s].c+fc;if(!R[2][r]||c<R[2][r].c)R[2][r]={c,p:[...one[s].p,f]}}
+      if(pair[s]){const c=pair[s].c+fc;if(!R[3][r]||c<R[3][r].c)R[3][r]={c,p:[...pair[s].p,f]}}
+    }
+  }
+  return R;
+})();
+function dRoute(r,k){for(let n=1;n<=k;n++)if(DCHK[n][r])return DCHK[n][r].p;return null}
+// where a bot aims its next dart: finish if it can, else leave itself a finish, else score
+function dPlan(rem,k){
+  if(rem>170)return {m:'T',n:20,v:60};
+  const rt=dRoute(rem,k);if(rt)return rt[0];
+  if(k>=2)for(const x of DOPTS.filter(d=>d.m!=='D'))if(rem-x.v>=2&&dRoute(rem-x.v,k-1))return x;
+  for(const lv of [40,32,36,24,16,20,8,12,30,28,26,22,18,10,6,4,2]){const s=rem-lv;if(s>=1&&s<=20)return {m:'S',n:s,v:s}}
+  if(rem-60>=2)return {m:'T',n:20,v:60};
+  const s=Math.min(20,rem-2);return {m:'S',n:Math.max(1,s),v:Math.max(1,s)};
+}
+const gaussD=()=>Math.sqrt(-2*Math.log(Math.random()+1e-12))*Math.cos(2*Math.PI*Math.random());
+// a bot's three-dart average at each level of accuracy, worked out once by throwing at the treble 20
+let DSDTAB=null;
+function dAvgFor(sd){
+  if(!DSDTAB){DSDTAB=[];let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const g=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+    for(let s=5;s<=34;s+=1.5){let t=0;const [tx,ty]=dPoint('T',20);for(let i=0;i<600;i++)t+=dScore(tx+g()*s,ty+g()*s).v;DSDTAB.push([s,t/600*3])}}
+  return DSDTAB;
+}
+function dRivalSd(){
+  const v=dstats.visits.filter(x=>x.n).slice(-60),darts=v.reduce((a,x)=>a+x.n,0);
+  const avg=darts<24?42:v.reduce((a,x)=>a+x.s,0)/darts*3,T=dAvgFor();
+  for(let i=1;i<T.length;i++)if(T[i][1]<=avg){const [s0,a0]=T[i-1],[s1,a1]=T[i];return clamp(s0+(avg-a0)/(a1-a0)*(s1-s0),6,30)}
+  return 30;
+}
+
+// ---- state, records and stats
+const DL={on:false};
+if(!DMODES[settings.dmode])settings.dmode='501';
+const dcv=$('dcv'),dctx=dcv.getContext('2d');
+let D=null,dK=1,dW=300,dBG=null,dHold=null,dSight=[0,0],dLast=0,dOverGo=null;
+const drecord=load('drecord',{});
+const dstats=(()=>{const s=load('dstats',null);return s&&s.v===1?s:{v:1,since:today(),visits:[],games:[],best:0,co:0,t180:0,dbl:[0,0]}})();
+const dName=p=>p===0?'You':LEVELS[D.level].name+' Bot';
+FIRSTS.beastD='A darts win over Beast Bot';FIRSTS.d180='A 180';FIRSTS.dton='A finish of 100 or more';
+function dNew(mode,level,first,cup){
+  newFirsts=[];
+  D={mode,level,first,turn:first,cup:cup||null,rem:[0,0],clk:[1,1],visit:null,darts:[],phase:'wait',winner:null,last:['',''],
+    stats:[{darts:0,pts:0,best:0},{darts:0,pts:0,best:0}],t0:Date.now(),fly:null,calls:[],sd:level==='adaptive'?dRivalSd():DLV[level].sd,co:null};
+  if(mode!=='clock')D.rem=[DMODES[mode].start,DMODES[mode].start];
+  if(!cup){settings.dmode=mode;settings.level=level;store('settings',settings)}
+  dSight=[0,0];dEnter();
+  setTimeout(()=>{if(D&&D.phase==='wait')dStartVisit()},450);
+}
+function dEnter(){
+  DL.on=true;document.body.classList.add('darts-on');$('darts').hidden=false;$('menu').hidden=true;$('dover').hidden=$('dpause').hidden=$('drules').hidden=true;
+  $('rotUpText').textContent='Turn your phone upright for darts';
+  $('dava0').innerHTML=YOU_FACE;$('dava1').innerHTML=botFace(D.level);$('dnm1').textContent=dName(1);
+  dLayout();wake(true);dHud();
+}
+function dLeave(){DL.on=false;D=null;dHold=null;document.body.classList.remove('darts-on');$('darts').hidden=true;$('dover').hidden=$('dpause').hidden=$('drules').hidden=true;$('rotUpText').textContent='Turn your phone upright for carrom';showMenu()}
+function dSave(){if(!D||D.winner!==null)return;store('dsave',{v:1,mode:D.mode,level:D.level,first:D.first,turn:D.turn,cup:D.cup,rem:D.rem,clk:D.clk,last:D.last,stats:D.stats,t0:D.t0,sd:D.sd})}
+function dFromSave(s){
+  if(!s||s.v!==1||!DMODES[s.mode]||!LEVELS[s.level])return null;
+  if(s.cup&&!(cups.act[s.cup.k]&&cups.act[s.cup.k].r===s.cup.r))s.cup=null;
+  return s;
+}
+function dResume(s){
+  newFirsts=[];
+  D={mode:s.mode,level:s.level,first:s.first,turn:s.turn,cup:s.cup,rem:s.rem,clk:s.clk,visit:null,darts:[],phase:'wait',winner:null,last:s.last||['',''],stats:s.stats,t0:s.t0||Date.now(),fly:null,calls:[],sd:s.sd||DLV[s.level].sd,co:null};
+  dSight=[0,0];dEnter();setTimeout(()=>{if(D&&D.phase==='wait')dStartVisit()},450);
+}
+
+// ---- a turn of three darts
+function dStartVisit(){
+  if(!D||D.winner!==null)return;
+  D.visit={p:D.turn,n:0,pts:0,start:D.rem[D.turn],clk0:D.clk[D.turn],res:[]};D.darts=[];
+  dSave();
+  if(D.turn===0){D.phase='aim'}else{D.phase='cpu';dCpuDart()}
+  dHud();
+}
+function dThrow(x,y){
+  const P=D.turn,from=[P===0?60:-60,DB.RV+150];
+  D.phase='fly';D.fly={x,y,from,t0:performance.now(),dur:300,p:P};dHold=null;dsfxThrow();dHud();
+}
+function dLand(){
+  const f=D.fly;D.fly=null;const P=f.p,V=D.visit;
+  const x=clamp(f.x,-DB.RV+6,DB.RV-6),y=clamp(f.y,-DB.RV+6,DB.RV-6),res=dScore(x,y),pre=D.rem[P];
+  D.darts.push({x,y,p:P,t0:performance.now()});V.res.push(res);V.n++;D.stats[P].darts++;
+  dsfxHit(res.m==='M'?(Math.hypot(x,y)>DB.RN?'wall':'ring'):'board');
+  D.calls.push({t:res.s,x,y,t0:performance.now(),small:true});
+  let end=false,bust=false,win=false;
+  if(D.mode==='clock'){
+    const t=D.clk[P];
+    if(t===21?(res.m==='B'||res.m==='O'):res.n===t&&res.m!=='O'&&res.m!=='B'){
+      D.clk[P]=t===21?22:Math.min(21,t+(res.m==='T'?3:res.m==='D'?2:1));
+      if(D.clk[P]===22)win=true;
+    }
+    if(V.n===3)end=true;
+  }else{
+    const left=D.rem[P]-res.v;
+    if(left<0||left===1||(left===0&&!res.d)){bust=true;end=true;D.rem[P]=V.start;V.bust=true}
+    else{D.rem[P]=left;V.pts+=res.v;if(left===0){win=true;D.co={v:V.start,lab:res.l}}else if(V.n===3)end=true}
+    if(P===0&&(pre<=40&&pre%2===0||pre===50))dstats.dbl[0]++;
+  }
+  if(win){D.phase='over';D.winner=P;if(P===0&&D.mode!=='clock')dstats.dbl[1]++;dEndVisit(false);dHud();const keep=D;setTimeout(()=>{if(D===keep)dOver()},1300);return}
+  if(end){dEndVisit(bust);return}
+  dHud();
+  if(P===0)D.phase='aim';else{D.phase='cpu';setTimeout(()=>{if(D&&D.phase==='cpu')dCpuDart()},120)}
+}
+function dEndVisit(bust){
+  const P=D.turn,V=D.visit,pts=bust?0:V.pts;
+  if(D.mode!=='clock'){
+    D.stats[P].pts+=pts;if(pts>D.stats[P].best)D.stats[P].best=pts;
+    D.last[P]=bust?'Bust':`Last ${pts}`;
+    if(P===0){dstats.visits.push({s:pts,n:V.n,b:bust?1:0});if(dstats.visits.length>400)dstats.visits.splice(0,dstats.visits.length-400);
+      if(pts>dstats.best)dstats.best=pts;if(pts===180){dstats.t180++;addFirst('d180')}store('dstats',dstats)}
+    if(D.winner===null)D.calls.push({t:bust?'Bust':String(pts),t0:performance.now()});
+    if(pts===180)sfxCheer(6);else if(pts>=100)sfxCheer(3);
+    dReact(bust?(P===0?'youBust':'botBust'):pts>=100?(P===0?'you100':'bot100'):'');
+  }else{
+    const t=D.clk[P];D.last[P]=t>21?'':t===21?'On the bull':`On ${t}`;
+    const moved=t-V.clk0;if(D.winner===null)D.calls.push({t:moved?`On to ${t===21?'the bull':t}`:'No change',t0:performance.now()});
+  }
+  if(D.winner!==null)return;
+  D.phase='wait';dHud();
+  const keep=D;setTimeout(()=>{if(D!==keep||D.phase!=='wait')return;D.darts.forEach(d=>d.out=performance.now());
+    setTimeout(()=>{if(D!==keep||D.phase!=='wait')return;D.turn=1-D.turn;dStartVisit()},260)},1100);
+}
+// ---- the bot: picks its bed, eases its sight over, and lets go
+function dCpuDart(){
+  if(!D||D.phase!=='cpu')return;
+  const P=1,k=3-D.visit.n;let tgt;
+  if(D.mode==='clock'){const t=D.clk[P];tgt=t===21?{m:'B',n:25}:{m:D.sd<11&&t<=18?'T':'S',n:t}}
+  else tgt=dPlan(D.rem[P],k);
+  const [tx,ty]=dPoint(tgt.m,tgt.n),sd=D.sd;
+  const land=[tx+gaussD()*sd,ty+gaussD()*sd],from=D.cpuAim||[0,60];
+  D.cpuAim=[tx,ty];D.cpuMove={from,to:[tx,ty],land,t0:performance.now(),dur:DLV[D.level].think*(.85+Math.random()*.3),sd};
+}
+// ---- your sight: how far it sways after you've held for t seconds, and where it is now
+const dAmp=t=>Math.min(45,30+20*Math.exp(-t/.35)+Math.max(0,t-2.4)*9);
+function dSway(h,now){
+  const t=(now-h.t0)/1000,a=dAmp(t),ph=h.ph;
+  return [h.ax+a*(.62*Math.sin(5.94*t+ph[0])+.38*Math.sin(10*t+ph[1])),h.ay+a*(.62*Math.sin(7.26*t+ph[2])+.38*Math.sin(11.8*t+ph[3])),a];
+}
+
+// ---- layout, board art and the frame
+function dLayout(){
+  const el=$('darts'),cs=getComputedStyle(el);
+  const w=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const h=el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-$('dtop').offsetHeight-$('dbot').offsetHeight-$('dtools').offsetHeight-28;
+  dW=Math.max(220,Math.floor(Math.min(w,h,640)));el.style.setProperty('--dw',dW+'px');
+  const dpr=Math.min(3,window.devicePixelRatio||1);dcv.width=dcv.height=Math.round(dW*dpr);dK=dcv.width/(2*DB.RV);
+  dBG=document.createElement('canvas');dBG.width=dBG.height=dcv.width;const g=dBG.getContext('2d');g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);drawDartboard(g,dK);
+}
+function drawDartboard(g,k){
+  const V=DB.RV;
+  // the cabinet: walnut, with the board hung in the middle
+  let gr=g.createLinearGradient(-V,-V,V,V);gr.addColorStop(0,'#6b4428');gr.addColorStop(1,'#4a2c19');g.fillStyle=gr;g.fillRect(-V,-V,2*V,2*V);
+  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1.2;for(let i=0;i<26;i++){const y=-V+i*17+((i*37)%11);g.beginPath();g.moveTo(-V,y);g.bezierCurveTo(-V/3,y+6,V/3,y-5,V,y+3);g.stroke()}
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(3,5,DB.RN+3,0,7);g.fill();
+  // number ring
+  g.fillStyle='#161816';g.beginPath();g.arc(0,0,DB.RN,0,7);g.fill();
+  g.strokeStyle='#b8935a';g.lineWidth=1.6;g.beginPath();g.arc(0,0,DB.RN-1,0,7);g.stroke();
+  g.fillStyle='#efe6d2';g.font=`600 ${19}px Hind, sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  DNUM.forEach((n,i)=>{const a=i*Math.PI/10;g.save();g.translate(Math.sin(a)*185,-Math.cos(a)*185+1);g.fillText(String(n),0,0);g.restore()});
+  // beds
+  const dark='#1b1d1a',light='#e9dcbd',red='#c8483a',green='#2f6b4f';
+  const ring=(r0,r1,cA,cB)=>{for(let i=0;i<20;i++){const a0=(i*18-9-90)*Math.PI/180,a1=a0+Math.PI/10;g.fillStyle=i%2?cB:cA;g.beginPath();g.arc(0,0,r1,a0,a1);g.arc(0,0,r0,a1,a0,true);g.closePath();g.fill()}};
+  ring(DB.R2i,DB.R2o,red,green);ring(DB.R3o,DB.R2i,dark,light);ring(DB.R3i,DB.R3o,red,green);ring(DB.RB,DB.R3i,dark,light);
+  g.fillStyle=green;g.beginPath();g.arc(0,0,DB.RB,0,7);g.fill();g.fillStyle=red;g.beginPath();g.arc(0,0,DB.RBB,0,7);g.fill();
+  // sisal: a fine speckle
+  let seed=3;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<2600;i++){const a=r()*6.283,d=Math.sqrt(r())*DB.R2o;g.fillStyle=r()<.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.08)';g.fillRect(Math.cos(a)*d,Math.sin(a)*d,.9,.9)}
+  // wires
+  g.strokeStyle='#cfc4a8';g.lineWidth=Math.max(.6,.9/k*1.2);
+  for(const rr of [DB.R2o,DB.R2i,DB.R3o,DB.R3i,DB.RB,DB.RBB]){g.beginPath();g.arc(0,0,rr,0,7);g.stroke()}
+  for(let i=0;i<20;i++){const a=(i*18-9)*Math.PI/180;g.beginPath();g.moveTo(Math.sin(a)*DB.RB,-Math.cos(a)*DB.RB);g.lineTo(Math.sin(a)*DB.R2o,-Math.cos(a)*DB.R2o);g.stroke()}
+}
+// a dart stuck in the board: the point is at (x,y), the barrel and flights lean back toward the thrower
+function drawDart(g,x,y,p,sc,wob,al){
+  g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(.55+wob);g.scale(sc,sc);
+  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=3;g.beginPath();g.moveTo(1,2);g.lineTo(1,40);g.stroke();
+  g.fillStyle='#2a2a28';g.fillRect(-.7,0,1.4,6);
+  const bg=g.createLinearGradient(-2.4,0,2.4,0);bg.addColorStop(0,'#6d6f6b');bg.addColorStop(.5,'#d9dad4');bg.addColorStop(1,'#5d5f5b');g.fillStyle=bg;g.fillRect(-2.4,6,4.8,15);
+  g.fillStyle='#3a3a37';g.fillRect(-1.1,21,2.2,9);
+  const fc=p===0?'#efe6d2':'#6e1f2a',fe=p===0?'#13201a':'#e8cf9a';
+  g.fillStyle=fc;g.strokeStyle=fe;g.lineWidth=1.1;
+  g.beginPath();g.moveTo(0,28);g.lineTo(-8.5,40);g.lineTo(-7,45);g.lineTo(0,41);g.lineTo(7,45);g.lineTo(8.5,40);g.closePath();g.fill();g.stroke();
+  if(p===1){g.strokeStyle='#e8cf9a';g.lineWidth=1.4;g.beginPath();g.moveTo(-6,41.5);g.lineTo(6,41.5);g.stroke()}
+  g.fillStyle='#111';g.beginPath();g.arc(0,0,1.3,0,7);g.fill();
+  g.restore();
+}
+function drawSight(g,x,y,rad,bot,al){
+  g.save();g.globalAlpha=al;g.lineWidth=3.2;g.strokeStyle='rgba(10,14,12,.8)';
+  const ring=()=>{g.beginPath();g.arc(x,y,rad,0,7);g.stroke();g.beginPath();g.moveTo(x-rad-5,y);g.lineTo(x-2.5,y);g.moveTo(x+2.5,y);g.lineTo(x+rad+5,y);g.moveTo(x,y-rad-5);g.lineTo(x,y-2.5);g.moveTo(x,y+2.5);g.lineTo(x,y+rad+5);g.stroke()};
+  if(bot)g.setLineDash([4,3]);ring();g.lineWidth=1.5;g.strokeStyle=bot?'#f0c9c2':'#fffaf0';ring();g.setLineDash([]);
+  g.fillStyle=bot?'#f0c9c2':'#fffaf0';g.beginPath();g.arc(x,y,1.3,0,7);g.fill();g.restore();
+}
+function dFrame(t,dt){
+  if(!D)return;
+  const g=dctx,now=performance.now();
+  g.setTransform(1,0,0,1,0,0);g.drawImage(dBG,0,0);g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);
+  // bot aiming
+  if(D.phase==='cpu'&&D.cpuMove&&$('dpause').hidden){
+    const m=D.cpuMove,e=Math.min(1,(now-m.t0)/m.dur),w=Math.max(0,(e-.65)/.35),ease2=1-(1-Math.min(1,e/.65))**3;
+    const bx=m.from[0]+(m.to[0]-m.from[0])*ease2,by=m.from[1]+(m.to[1]-m.from[1])*ease2,sw=m.sd*.55*(1-w),tt=now/1000;
+    const sx=bx+(m.land[0]-m.to[0])*w+sw*Math.sin(tt*5.1),sy=by+(m.land[1]-m.to[1])*w+sw*Math.sin(tt*6.3+1);
+    drawSight(g,sx,sy,Math.max(5,m.sd*.7*(1-w)+4),true,.95);
+    if(e>=1){D.cpuMove=null;dThrow(m.land[0],m.land[1])}
+  }else if(D.phase==='cpu'&&D.cpuMove&&!$('dpause').hidden){D.cpuMove.t0+=dt*1000}
+  // darts in the board
+  for(const d of D.darts){const age=(now-d.t0)/1000,wob=age<.45?Math.sin(age*38)*.09*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDart(g,d.x,d.y,d.p,1,wob,al)}
+  // a dart in flight: it comes up from the thrower's hand, shrinking as it travels away
+  if(D.fly){const f=D.fly,e=Math.min(1,(now-f.t0)/f.dur),ee=1-(1-e)*(1-e),x=f.from[0]+(f.x-f.from[0])*ee,y=f.from[1]+(f.y-f.from[1])*ee-Math.sin(e*Math.PI)*40;
+    drawDart(g,x,y,f.p,1+1.6*(1-ee),-.25*(1-ee),1);if(e>=1)dLand()}
+  // your sight
+  if(D.phase==='aim'&&$('dpause').hidden){
+    if(dHold){const [x,y,a]=dSway(dHold,now);dHold.cur=[x,y];drawSight(g,x,y,a,false,1)}
+    else drawSight(g,dSight[0],dSight[1],9,false,.7);
+  }
+  // what each dart scored, and the turn's total
+  D.calls=D.calls.filter(c=>now-c.t0<(c.small?900:1300));
+  g.textAlign='center';g.textBaseline='middle';
+  for(const c of D.calls){const a=(now-c.t0)/(c.small?900:1300),al=a<.75?1:1-(a-.75)/.25;g.globalAlpha=al;
+    if(c.small){const y=c.y-30-a*14;g.font='600 17px Hind, sans-serif';const w=g.measureText(c.t).width+14;g.fillStyle='rgba(19,32,26,.88)';rrect(g,c.x-w/2,y-12,w,24,4);g.fill();g.fillStyle='#efe6d2';g.fillText(c.t,c.x,y+1)}
+    else{g.font='400 56px "Rozha One", Georgia, serif';g.lineWidth=6;g.strokeStyle='rgba(19,32,26,.9)';g.strokeText(c.t,0,DB.RN*.55);g.fillStyle=c.t==='Bust'?'#f2a097':'#efe6d2';g.fillText(c.t,0,DB.RN*.55)}
+    g.globalAlpha=1}
+}
+
+// ---- heads-up display
+function dHud(){
+  if(!D)return;
+  const live=D.winner===null&&D.phase!=='over';
+  for(const p of [0,1]){
+    $('dpl'+p).classList.toggle('on',live&&D.turn===p);
+    const v=D.mode==='clock'?String(Math.min(21,D.clk[p])-1):String(D.rem[p]);if($('dsc'+p).textContent!==v)$('dsc'+p).textContent=v;
+    $('dsub'+p).textContent=D.mode==='clock'?(D.clk[p]>21?'':D.clk[p]===21?'Next: bull':`Next: ${D.clk[p]}`):D.last[p];
+  }
+  $('dscSub').hidden=D.mode!=='clock';$('dscSub').textContent='Numbers hit';
+  const V=D.visit;
+  for(let i=0;i<3;i++){const el=$('vd'+i),r=V&&V.p===D.turn?V.res[i]:null;el.textContent=r?r.s:'';el.classList.toggle('vnow',live&&!!V&&V.n===i&&D.phase!=='wait');el.classList.toggle('vb',!!V&&V.p===1)}
+  $('vtot').textContent=V&&V.n&&D.mode!=='clock'?(V.bust?'Bust':String(V.pts)):'';
+  $('dturn').textContent=!live?'':D.phase==='wait'?(D.turn===0?'Your turn':`${dName(1)}'s turn`):D.turn===0?`Your throw, dart ${Math.min(3,(V?V.n:0)+1)} of 3`:`${dName(1)} is throwing`;
+  let hint='';
+  if(live&&D.turn===0){
+    if(dstats.visits.length+(dstats.games.length*8)<6)hint='Drag anywhere to move the sight. Hold steady, then let go to throw.';
+    else if(D.mode==='clock')hint=D.clk[0]===21?'Hit the bull, or the green ring around it, to win.':`Hit the ${D.clk[0]}. A double moves you on two numbers, a treble three.`;
+    else{const k=3-(V?V.n:0),r=D.rem[0],rt=dRoute(r,k);hint=rt?`${r} left. Finish with ${rt.map(dLab).join(', ')}.`:r<=170&&dRoute(r,3)?`${r} left. That takes three darts, so set it up for next turn.`:'Score down to zero and finish on a double.'}
+  }
+  $('dhint').textContent=hint;
+  $('dSound').textContent=settings.sound?'Sound on':'Sound off';$('dSound').setAttribute('aria-pressed',settings.sound);
+}
+function dReact(ev){
+  if(!ev||!D)return;const lines=DLINES[D.level][ev];if(!lines||Math.random()>.7)return;
+  const bub=$('dbubble');bub.textContent=pick(lines);bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
+  clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2200);
+}
+
+// ---- input: drag anywhere to move the sight, hold to steady it, let go to throw
+const dZone=$('darts');
+dZone.addEventListener('pointerdown',e=>{
+  if(!D||D.phase!=='aim'||D.turn!==0||!$('dpause').hidden||!$('drules').hidden)return;
+  if(e.target.closest('button,.tools,.sheet'))return;
+  e.preventDefault();ensureAudio();try{dZone.setPointerCapture(e.pointerId)}catch(_){}
+  dHold={id:e.pointerId,t0:performance.now(),px:e.clientX,py:e.clientY,sx:dSight[0],sy:dSight[1],ax:dSight[0],ay:dSight[1],ph:[0,1,2,3].map(()=>Math.random()*6.283),moved:0};
+});
+dZone.addEventListener('pointermove',e=>{
+  if(!dHold||e.pointerId!==dHold.id)return;
+  const s=dW/(2*DB.RV),dx=(e.clientX-dHold.px)/s*.9,dy=(e.clientY-dHold.py)/s*.9;
+  dHold.ax=clamp(dHold.sx+dx,-DB.RV+8,DB.RV-8);dHold.ay=clamp(dHold.sy+dy,-DB.RV+8,DB.RV-8);dHold.moved=Math.max(dHold.moved,Math.hypot(dx,dy));
+});
+const dUp=(e,cancel)=>{
+  if(!dHold||e.pointerId!==dHold.id)return;
+  const h=dHold;dHold=null;dSight=[h.ax,h.ay];
+  if(cancel||!D||D.phase!=='aim')return;
+  if(performance.now()-h.t0<140)return;
+  const [x,y]=dSway(h,performance.now());dThrow(x+gaussD()*2.5,y+gaussD()*2.5);
+};
+dZone.addEventListener('pointerup',e=>dUp(e,false));
+dZone.addEventListener('pointercancel',e=>dUp(e,true));
+{const noHold=e=>{if(e.cancelable&&!e.target.closest('button'))e.preventDefault()};dZone.addEventListener('touchstart',noHold,{passive:false});dZone.addEventListener('touchmove',noHold,{passive:false})}
+
+// ---- the end of a game
+function dOver(){
+  wake(false);
+  const w=D.winner,won=w===0,L=D.level,nm=dName(1),r=drecord[L]||(drecord[L]={w:0,l:0}),secs=Math.round((Date.now()-D.t0)/1000),st=D.stats[0];
+  won?r.w++:r.l++;store('drecord',drecord);store('dsave',null);
+  const avg=st.darts?st.pts/st.darts*3:0;
+  dstats.games.push({lv:L,m:D.mode,won,darts:st.darts,avg:+avg.toFixed(1),co:won&&D.co?D.co.v:0,d:today()});if(dstats.games.length>100)dstats.games.shift();
+  if(won&&D.co){if(D.co.v>dstats.co)dstats.co=D.co.v;if(D.co.v>=100)addFirst('dton')}
+  store('dstats',dstats);
+  if(won&&L==='hard')addFirst('beastD');
+  const co=D.cup&&cupSettle(D.cup,w,null),cu=co&&cupOver(D.cup,co,nm);
+  $('doverKicker').textContent=cu?cu.kick:`${DMODES[D.mode].name} against ${nm}`;
+  $('doverTitle').textContent=cu?cu.title:won?'You won':`${nm} won`;
+  $('doverScore').textContent=D.mode==='clock'?(won?'You reached the bull first':`${nm} reached the bull first`):D.co?(won?`Finished on ${D.co.v} with the ${D.co.lab.toLowerCase().replace('bull','bull')}`:`${nm} finished on ${D.co.v}`):'';
+  $('doverBoard').src=boardShot(dcv,480);
+  $('doverFace').innerHTML=botFace(L);$('doverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);
+  const facts=D.mode==='clock'?`You threw ${plural(st.darts,'dart')}, and the game took ${dur(secs*1000)}.`:
+    `You threw ${plural(st.darts,'dart')} and averaged ${avg.toFixed(1)} a turn. Your best turn was ${st.best}, and the game took ${dur(secs*1000)}.`;
+  $('doverInfo').textContent=facts+(cu?cu.more:' '+recLine(r,nm,' at darts'));
+  const nu=checkUnlocks();$('doverUnl').textContent=unlockNote(nu);$('doverUnl').hidden=!$('doverUnl').textContent;
+  $('dRematch').textContent=cu?cu.btn:'Rematch';dOverGo=cu?cu.go:null;
+  won?sfxWin():sfxLose();$('dover').hidden=false;$('dover').scrollTop=0;
+}
+$('dRematch').addEventListener('click',()=>{ensureAudio();if(dOverGo){const f=dOverGo;dOverGo=null;$('dover').hidden=true;f()}else dNew(D.mode,D.level,1-D.first,null)});
+$('dMenu2').addEventListener('click',()=>dLeave());
+
+// ---- pause and rules
+function renderDPause(){
+  $('dtgSound').setAttribute('aria-pressed',settings.sound);
+  const nm=dName(1);$('dpauseInfo').textContent=D.mode==='clock'?`Round the Clock against ${nm}. You're on ${D.clk[0]>20?'the bull':D.clk[0]}, ${nm} is on ${D.clk[1]>20?'the bull':D.clk[1]}.`:`${DMODES[D.mode].name} against ${nm}. You need ${D.rem[0]}, ${nm} needs ${D.rem[1]}.`;
+  $('dRestart').textContent='Restart';dRestartArm=0;
+}
+let dRestartArm=0;
+const dPauseNow=()=>{if(!D||D.phase==='over'||!$('dover').hidden)return;dHold=null;renderDPause();$('dpause').hidden=false};
+$('dPause').addEventListener('click',dPauseNow);
+$('dBack').addEventListener('click',()=>{$('dpause').hidden=true});
+$('dRestart').addEventListener('click',()=>{if(!dRestartArm){dRestartArm=1;$('dRestart').textContent='Tap again to restart';return}dNew(D.mode,D.level,D.first,D.cup)});
+$('dMenu').addEventListener('click',()=>{dSave();dLeave()});
+$('dtgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);renderDPause();dHud();if(SL)slideLevel(0)});
+$('dSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);dHud()});
+$('dRules').addEventListener('click',()=>{if(!D)return;dHold=null;$('drulesTitle').textContent=DMODES[D.mode].name;$('drulesText').textContent=DMODES[D.mode].rule;$('drules').hidden=false});
+$('drulesClose').addEventListener('click',()=>{$('drules').hidden=true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DL.on)dPauseNow()});
+new ResizeObserver(()=>{if(DL.on)dLayout()}).observe($('darts'));
+
+// ---- sounds: a soft whoosh as it leaves your hand, a thud into sisal, a knock on the cabinet
+function dsfxThrow(){if(!AC||!settings.sound)return;const t=AC.currentTime;try{nz(t,1400,.7,.2,.06,MG,'bandpass')}catch(e){}}
+function dsfxHit(kind){if(!AC||!settings.sound)return;const t=AC.currentTime;try{
+  if(kind==='board'){nz(t,700,.8,.06,.32,MG,'lowpass');ping(t,170*jit(),.07,.22,MG,'triangle')}
+  else if(kind==='ring'){nz(t,900,1,.05,.22,MG,'lowpass');ping(t,240*jit(),.05,.14,MG,'triangle')}
+  else{nz(t,380,1,.1,.3,MG,'lowpass');ping(t,95*jit(),.14,.28,MG)}
+}catch(e){}}
+
+// ---- the menu's picture of a dartboard
+let dHero=null;
+function dartsHero(){if(dHero)return dHero;const c=document.createElement('canvas'),s=600;c.width=c.height=s;const g=c.getContext('2d'),k=s/(2*DB.RV);g.setTransform(k,0,0,k,s/2,s/2);drawDartboard(g,k);
+  [[3,-103,0],[-9,-98,0],[14,-110,1]].forEach(([x,y,p])=>drawDart(g,x,y,p,1,0,1));dHero=c.toDataURL('image/jpeg',.88);return dHero}
+
+// ---- test hook
+window.__darts={
+  state:()=>D,
+  start(mode='501',level='medium',first=0){ensureAudio();dNew(mode,level,first,null)},
+  throwAt(x,y){if(D&&D.phase==='aim'&&D.turn===0){dThrow(x,y);return true}return false},
+  score:dScore,route:dRoute,plan:dPlan,point:dPoint,avgTable:()=>dAvgFor(),sway:(t)=>dAmp(t),
+  endNow(w=0){if(!D)return false;D.winner=w;D.phase='over';D.co=D.mode==='clock'?null:{v:40,lab:'Double 20'};dOver();return true},
+  // a whole game between two bots without drawing, for tuning
+  selfPlay(mode='501',sa=14.5,sb=14.5){const rem=[DMODES[mode]?.start||501,DMODES[mode]?.start||501],clk=[1,1],darts=[0,0],pts=[0,0];let turn=0;
+    for(let v=0;v<400;v++){const P=turn,start=rem[P];let n=0,vp=0;
+      for(;n<3;){const sd=P?sb:sa;let tg;if(mode==='clock'){const t=clk[P];tg=t===21?{m:'B',n:25}:{m:sd<11&&t<=18?'T':'S',n:t}}else tg=dPlan(rem[P],3-n);
+        const [tx,ty]=dPoint(tg.m,tg.n),r=dScore(tx+gaussD()*sd,ty+gaussD()*sd);n++;darts[P]++;
+        if(mode==='clock'){const t=clk[P];if(t===21?(r.m==='B'||r.m==='O'):r.n===t&&r.m!=='O'&&r.m!=='B'){clk[P]=t===21?22:Math.min(21,t+(r.m==='T'?3:r.m==='D'?2:1));if(clk[P]===22)return {winner:P,darts}}}
+        else{const left=rem[P]-r.v;if(left<0||left===1||(left===0&&!r.d)){rem[P]=start;vp=0;break}rem[P]=left;vp+=r.v;if(left===0){pts[P]+=vp;return {winner:P,darts,avg:[pts[0]/darts[0]*3,pts[1]/darts[1]*3]}}}}
+      pts[P]+=vp;turn=1-turn}
+    return {winner:-1,darts}}
 };
 
 // The iPhone shows a magnifier, text selection or a callout when a finger rests on the screen.
