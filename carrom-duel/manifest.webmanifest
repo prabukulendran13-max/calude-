@@ -1,7 +1,7 @@
 {
   "name": "Pocket Club",
   "short_name": "Pocket Club",
-  "description": "Carrom and 8-Ball against four club bots. Plays offline, no account.",
+  "description": "Carrom, 8-Ball and darts against four club bots. Plays offline, no account.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
