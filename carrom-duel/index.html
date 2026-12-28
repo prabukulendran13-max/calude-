@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="e5643a89"</script>
+<script>window.APP_BUILD="88d4e6ab"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301 and Round the Clock. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3288,9 +3288,10 @@ dZone.addEventListener('pointermove',e=>{
 });
 // read the last stretch of the movement: was it a flick, how fast, and which way did it lean
 function dReadFlick(h,W){
-  if(h.length<2)return null;const end=h[h.length-1];let i=h.length-2;
-  while(i>0&&end[0]-h[i][0]<70)i--;
-  const a=h[i],dt=Math.max(16,end[0]-a[0])/1000,vx=(end[1]-a[1])/dt,vy=(end[2]-a[2])/dt;
+  if(h.length<2)return null;const end=h[h.length-1];
+  // time the last 70 ms or so of movement; a pause before the flick counts as one short step, so a quick flick from a still finger isn't read as slow
+  let i=h.length-1,T=0;while(i>0&&T<70){T+=clamp(h[i][0]-h[i-1][0],8,34);i--}
+  const a=h[i],dt=Math.max(16,T)/1000,vx=(end[1]-a[1])/dt,vy=(end[2]-a[2])/dt;
   if(-vy/W<DFLICK||a[2]-end[2]<W*.05)return null;
   // the ring stays where it was before the flick began
   let k=h.length-1;while(k>0){const p=h[k-1],q=h[k],d=clamp(q[0]-p[0],8,34)/1000;if((p[2]-q[2])/d/W<DFLICK*.8)break;k--}
@@ -3300,7 +3301,7 @@ const dUp=(e,cancel)=>{
   if(!dHold||e.pointerId!==dHold.id)return;
   const h=dHold,G=dGeom();
   if(cancel||!D||D.phase!=='aim'){dHold=null;dSight=[h.ax,h.ay];return}
-  const fl=dReadFlick(h.hist,G.b.width);window.__dlastFlick={fl,n:h.hist.length,span:h.hist.length?h.hist[h.hist.length-1][0]-h.hist[0][0]:0,tail:h.hist.slice(-6).map(q=>[Math.round(q[0]),Math.round(q[2])])};
+  const fl=dReadFlick(h.hist,G.b.width);
   if(!fl){dHold=null;dSight=[h.ax,h.ay];return}
   const rel=fl.v/DIDEAL-1,eff=Math.sign(rel)*Math.max(0,Math.abs(rel)-DBAND),eth=Math.sign(fl.th)*Math.max(0,Math.abs(fl.th)-.05);
   const x=fl.ax+clamp(130*Math.sin(eth),-80,80)+gaussD()*DSD_YOU,y=fl.ay-clamp(eff*48,-70,70)+gaussD()*DSD_YOU;
