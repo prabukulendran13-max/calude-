@@ -365,7 +365,8 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 /* short phones: a smaller end-of-game picture keeps Rematch on screen */
 @media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
 @media (max-height:700px) and (orientation:portrait){.res-board{width:min(52%,26vh);margin-top:10px}.res h2{font-size:44px}.res-bot{margin-top:12px}.res-facts{margin-top:10px;line-height:1.4}}
-@media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}}
+/* sideways on a phone: with a game to resume, the rules line gives way so Resume sits above the tab bar */
+@media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}#scr-play:has(#btnResume:not([hidden])) .hm-rule{display:none}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}}
 </style>
 
 <div id="app">
