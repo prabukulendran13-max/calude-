@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="c48d193d"</script>
+<script>window.APP_BUILD="a3864a5e"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom and 8-Ball pool game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, or play 8-Ball on a sideways table. Disc Pool, Carrom and Freestyle rules, four bots, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -200,6 +200,26 @@ h1,h2,h3{margin:0;font-weight:400}
 .orow.sel::after{content:"";position:absolute;right:22px;top:50%;width:22px;height:22px;margin-top:-11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23efe6d2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .orow .opp-t span{margin-top:2px}
 .orow .opp-t em{margin-top:5px}
+.cup-row .opp-t span{font-size:14.5px}
+.draw{margin-top:18px;background:var(--cr);color:var(--cg);border-radius:3px;padding:14px 16px 4px;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.draw h2{font:400 25px/1.1 var(--serif);margin:2px 0 8px}
+.dr{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:8px;padding:11px 0;border-top:1px solid rgba(31,58,46,.28)}
+.dr .rd{font:500 14.5px/1.2 var(--sans);color:#3d5a4c;padding-top:4px}
+.dr .vs{display:flex;align-items:center;gap:10px;font:600 16.5px/1.2 var(--sans)}
+.dr .vs .face{width:34px;height:34px;box-shadow:0 0 0 1.5px var(--br)}
+.dr .vs .face svg{display:block;width:100%;height:100%}
+.dr b{font:600 15.5px/1 var(--sans);white-space:nowrap;padding-top:4px}
+.dr.next b{color:var(--ox)}
+.dr.out b{color:var(--ox)}
+.dr.later .vs,.dr.later .rd{color:#4f6b5d}
+.hon{margin-top:18px;border-radius:5px;padding:20px 18px 12px;background:linear-gradient(160deg,#6b4428,#4e2f1b);box-shadow:inset 0 0 0 1px rgba(255,220,170,.14),inset 0 0 0 7px rgba(0,0,0,.13),0 2px 0 rgba(0,0,0,.3);color:#ecd6a6}
+.hon h2{font:400 34px/1 var(--serif);text-align:center;margin:4px 0 14px;color:#ecd6a6}
+.hon h3{font:400 21px/1 var(--serif);text-align:center;margin:18px 0 6px;color:#ecd6a6}
+.hr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px 8px;border-top:1px solid rgba(236,214,166,.25)}
+.hr span{font:400 19px/1.2 var(--serif)}
+.hr small{font:500 14.5px/1 var(--sans);color:#e2c995;white-space:nowrap}
+.hon>.hr:last-child,.hon>h3+.hr~.hr:last-child{border-bottom:1px solid rgba(236,214,166,.25)}
+.hon-e{margin:0;padding:12px 0 14px;border-top:1px solid rgba(236,214,166,.25);border-bottom:1px solid rgba(236,214,166,.25);text-align:center;font:400 19px/1.3 var(--serif);color:#e2c995}
 .opp-go{position:sticky;bottom:0;margin-top:auto;padding:18px 0 4px;background:linear-gradient(rgba(31,58,46,0),var(--cg) 30%)}
 
 /* Locker */
@@ -359,6 +379,7 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
         <button class="opp" id="btnOpp" aria-label="Change opponent"><span class="face" id="oppFace"></span><span class="opp-t"><b id="oppName">Pro Bot</b><span id="oppDiff"></span><em id="recText" aria-live="polite"></em></span><span class="opp-c">Change</span></button>
         <button class="btn-p hm-play" id="btnPlay">Play</button>
         <button class="lnk hm-resume" id="btnResume" hidden>Resume</button>
+        <button class="opp cup-row" id="btnCup"><span class="opp-t"><b id="cupRowName">Disc Pool Cup</b><span id="cupRowLine"></span><em id="cupRowWon"></em></span><span class="opp-c" id="cupRowGo">Enter</span></button>
         <p class="hm-next" id="nextUnl" hidden></p>
       </section>
 
@@ -367,6 +388,15 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
         <h1>Choose an opponent</h1>
         <div class="olist" id="segLevel" role="group" aria-label="Opponent"></div>
         <div class="opp-go"><button class="btn-p" id="btnPlayOpp">Play</button></div>
+      </section>
+
+      <section class="scr" id="scr-cup" aria-label="Cup" hidden>
+        <button class="lnk back" id="btnCupBack">‹ Back</button>
+        <h1 id="cupTitle">Disc Pool Cup</h1>
+        <p class="note">Three rounds, each against a stronger bot. Lose once and you're out. You can leave between rounds and pick up where you were.</p>
+        <div class="draw"><h2>The draw</h2><div id="cupDraw"></div></div>
+        <p class="fine" id="cupFoot"></p>
+        <div class="opp-go"><button class="btn-p" id="btnCupPlay">Play round one</button></div>
       </section>
 
       <section class="scr" id="scr-locker" aria-label="Locker" hidden>
@@ -379,9 +409,9 @@ body.pool-on #topBar,body.pool-on #stage,body.pool-on #botBar,body.pool-on #tool
 
       <section class="scr" id="scr-ledger" aria-label="Ledger" hidden>
         <h1>Ledger</h1>
-        <div class="subtabs" id="ledTabs" role="group" aria-label="Game"><button data-g="carrom">Carrom</button><button data-g="pool">8-Ball</button></div>
+        <div class="subtabs" id="ledTabs" role="group" aria-label="Game"><button data-g="carrom">Carrom</button><button data-g="pool">8-Ball</button><button data-g="honours">Honours</button></div>
         <div id="statsBody"></div>
-        <div class="lg-act">
+        <div class="lg-act" id="ledAct">
           <div class="row2"><button class="btn-s" id="btnCopyStats">Copy my stats</button><button class="btn-s" id="btnShareStats">Share</button></div>
           <p class="note" id="statsMsg"></p>
           <textarea id="statsJson" readonly hidden aria-label="Your stats as text"></textarea>
@@ -938,6 +968,49 @@ function checkUnlocks(quiet){
   return fresh;
 }
 const listNames=a=>{const n=a.map(u=>u.name);return n.length<2?n[0]:n.slice(0,-1).join(', ')+' and '+n[n.length-1]};
+// ---------------- cups and the honours board ----------------
+// A cup is three rounds against Chill, Pro and Beast Bot; lose once and it's over. Cups won and firsts reached are dated on the honours board.
+const CUP_RD=['round one','semi-final','final'],CUP_LV=['easy','medium','hard'],theRd=r=>(r?'the ':'')+CUP_RD[r];
+const cups=Object.assign({act:{},last:{}},load('cups',{}));
+const honours=Object.assign({cups:[],firsts:{}},load('honours',{}));
+const FIRSTS={beastC:'A carrom win over Beast Bot',clean:'A carrom win before the bot potted one',run5:'Five pucks in one turn',streakC:'Five carrom wins in a row',
+  beastP:'An 8-Ball win over Beast Bot',run7:'All seven of your balls in one visit',streakP:'Five 8-Ball wins in a row'};
+let newFirsts=[];
+function addFirst(id){if(honours.firsts[id])return;honours.firsts[id]=today();store('honours',honours);newFirsts.push(FIRSTS[id])}
+const cupKey=()=>settings.game==='pool'?'pool':settings.mode;
+const cupName=k=>(k==='pool'?'8-Ball':MODES[k].name)+' Cup';
+const cupWins=k=>honours.cups.filter(c=>c.k===k).length;
+const trailing=a=>{let n=0;for(let i=a.length-1;i>=0&&a[i];i--)n++;return n};
+function cupStart(k){
+  const c=cups.act[k]||(cups.act[k]={r:0,res:[]});store('cups',cups);
+  const cup={k,r:c.r},lv=CUP_LV[c.r];ensureAudio();
+  if(k==='pool'){if(!NUMM.length)numberMasks();poolNew(lv,0,cup)}else newGame(k,lv,0,cup);
+}
+// settles a cup round when its game ends: w is the winner (0 you, 1 the bot, null a draw), sc the score to keep
+function cupSettle(cup,w,sc){
+  const c=cups.act[cup.k];if(!c||c.r!==cup.r)return null;
+  if(w===null)return {draw:true};
+  if(w===0){
+    c.res[cup.r]=sc;
+    if(cup.r===2){honours.cups.push({k:cup.k,d:today(),res:c.res});store('honours',honours);delete cups.act[cup.k];store('cups',cups);return {won:true,cup:true,res:c.res}}
+    c.r++;store('cups',cups);return {won:true};
+  }
+  cups.last[cup.k]={r:cup.r,d:today()};delete cups.act[cup.k];store('cups',cups);return {lost:true};
+}
+const CUP_LINES=["Fair enough. Your name goes up on the board.","Take the cup. I'll be back for it next time.","Well played. That's a cup you earned."];
+// the results screen for a cup game: kicker, title, extra sentence, and what the main button does
+function cupOver(cup,o,nm,scoreTxt){
+  const k=cup.k,r=cup.r;
+  const kick=`${cupName(k)}, ${CUP_RD[r]} against ${nm}`.replace(', final',' final');
+  if(o.draw)return {kick,title:'A draw',more:` A draw doesn't settle a cup round, so it's played again.`,btn:`Replay ${theRd(r)}`,go:()=>cupStart(k)};
+  if(o.lost)return {kick,title:'Out of the cup',more:` You went out in ${theRd(r)}. The cup starts again from round one whenever you like.`,btn:'Start the cup again',go:()=>cupStart(k)};
+  if(o.cup){
+    const vs=['Chill Bot','Pro Bot','Beast Bot'],rs=o.res.map((x,i)=>x?`${x[0]}–${x[1]} against ${vs[i]}`:'');
+    const all=o.res.every(x=>x)?`You won all three rounds: ${rs[0]}, ${rs[1]} and ${rs[2].replace(' against Beast Bot',' in the final')}.`:'You beat Chill Bot, Pro Bot and then Beast Bot in the final.';
+    return {kick,title:'You won the cup',more:' '+all+' It goes on your honours board in the Ledger.',say:pick(CUP_LINES),btn:'See the honours board',go:()=>{ledTab='honours';if(PL.on){PL.on=false;PGm=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('pover').hidden=true}G=null;showMenu();showTab('ledger')}};
+  }
+  return {kick,title:r===0?'Through to the semi-final':'Through to the final',more:` Next is the ${CUP_RD[r+1]} against ${botNm(CUP_LV[r+1])}.`,btn:`Play the ${CUP_RD[r+1]}`,go:()=>cupStart(k)};
+}
 function logShot(e){stats.shots.push(e);if(stats.shots.length>400)stats.shots.splice(0,stats.shots.length-400);store('stats',stats)}
 function logGame(e){stats.games.push(e);if(stats.games.length>100)stats.games.splice(0,stats.games.length-100);store('stats',stats)}
 let hotSave=null;
@@ -1167,24 +1240,24 @@ function layout(){
 // ---------------- game state ----------------
 let glide=null,G=null,ST={x:S/2,y:S-BOFF},aim=null,drag=null,sdrag=null,cpu=null,shot=null,anims=[],floats=[],paused=false,epoch=0,acc=0,last=0;
 const emptyStats=()=>[{shots:0,pots:0,fouls:0},{shots:0,pots:0,fouls:0}];
-function freshG(mode,level,first){return {mode,level,bodies:rack(),turn:first,first,queen:{st:'board',by:-1},scores:[0,0],winner:null,shot:0,stats:emptyStats(),sx:[S/2,S/2],again:false,phase:'menu'}}
+function freshG(mode,level,first,cup){return {cup:cup||null,mode,level,bodies:rack(),turn:first,first,queen:{st:'board',by:-1},scores:[0,0],winner:null,shot:0,stats:emptyStats(),sx:[S/2,S/2],again:false,phase:'menu'}}
 function serial(){
   if(!G||G.winner!==null||G.phase==='menu'||G.phase==='over')return null;
   const src=G.pre||G;
-  return {v:2,mode:G.mode,level:G.level,turn:src.turn,first:G.first,queen:src.queen,scores:src.scores,shot:src.shot,stats:G.stats,sx:G.sx,bodies:src.bodies.map(b=>[b.id,b.k,+b.x.toFixed(2),+b.y.toFixed(2),b.on?1:0])};
+  return {v:2,cup:G.cup,mode:G.mode,level:G.level,turn:src.turn,first:G.first,queen:src.queen,scores:src.scores,shot:src.shot,stats:G.stats,sx:G.sx,bodies:src.bodies.map(b=>[b.id,b.k,+b.x.toFixed(2),+b.y.toFixed(2),b.on?1:0])};
 }
 function fromSave(s){
   if(!s||s.v!==2||!MODES[s.mode]||!LEVELS[s.level]||!Array.isArray(s.bodies))return null;
-  const g=freshG(s.mode,s.level,s.first|0);
+  const g=freshG(s.mode,s.level,s.first|0,s.cup&&cups.act[s.cup.k]&&cups.act[s.cup.k].r===s.cup.r?s.cup:null);
   g.bodies=s.bodies.map(([id,k,x,y,on])=>({id,k,x,y,vx:0,vy:0,w:0,r:PR,m:MP,on:!!on}));
   g.turn=s.turn?1:0;g.queen=s.queen||{st:'board',by:-1};g.scores=s.scores||[0,0];g.shot=s.shot|0;g.stats=s.stats||emptyStats();g.sx=s.sx||[S/2,S/2];
   return g;
 }
 function saveNow(){const s=serial();hotSave=s;store('save',s)}
-function newGame(mode,level,first){epoch++;G=freshG(mode,level,first);G.t0=Date.now();beginGame()}
+function newGame(mode,level,first,cup){epoch++;G=freshG(mode,level,first,cup);G.t0=Date.now();beginGame()}
 function beginGame(){
   anims=[];floats=[];parts=[];puffs=[];trail=[];cam.k=0;aim=drag=cpu=shot=glide=null;paused=false;$('bubble').hidden=true;
-  settings.mode=G.mode;settings.level=G.level;store('settings',settings);
+  settings.mode=G.mode;if(!G.cup)settings.level=G.level;store('settings',settings);newFirsts=[];
   $('menu').hidden=$('pause').hidden=$('over').hidden=true;
   G.phase='wait';
   wake(true);
@@ -1198,7 +1271,7 @@ function startTurn(){
   ST.y=baseY(P);ST.x=nearestValid(G.bodies,G.sx[P]??S/2,ST.y);sfix=null;blkV=0;
   G.tl=TURN;
   if(!G.again)G.combo=0;
-  if(G.shot===0&&!G.again)toast(MODES[G.mode].start.replace('the bot',LEVELS[G.level].name+' Bot'),2600);
+  if(G.shot===0&&!G.again)toast((G.cup?`${cupName(G.cup.k)}, ${CUP_RD[G.cup.r]}\n`:'')+MODES[G.mode].start.replace('the bot',LEVELS[G.level].name+' Bot'),2600);
   const f=G.retFrom;G.retFrom=null;
   if(f&&!RM){
     const d=Math.hypot(ST.x-f.x,ST.y-f.y);
@@ -1282,6 +1355,7 @@ function finishShot(){
   if(shot.log){
     Object.assign(shot.log,{own:kept.length,opp:G.mode==='free'?0:pots.filter(b=>!b.on&&b.k===colorOf(1)).length,q:pots.some(b=>b.k==='q')?1:0,f:shot.foul?1:0,bank:banked?1:0,c:G.combo});
     if(!shot.foul&&G.combo>(stats.best||0))stats.best=G.combo;
+    if(!shot.foul&&G.combo>=5)addFirst('run5');
     logShot(shot.log);shot.log=null;
     const nu=checkUnlocks();if(nu.length)setTimeout(()=>toast(listNames(nu)+' unlocked.\nFind it in the Locker.',2800),1300);
   }
@@ -1332,36 +1406,26 @@ const recLine=(r,nm,at)=>r.w>r.l?`You lead ${nm} ${r.w}–${r.l}${at}.`:r.l>r.w?
 function potted(p){return G.mode==='free'?G.scores[p]:9-onCount(G.bodies.filter(b=>b.k!=='s'),colorOf(p))}
 // a small picture of the board or table as it ended, for the results screen
 function boardShot(src,w){try{const h=Math.round(w*src.height/src.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);return c.toDataURL('image/jpeg',.86)}catch(e){return ''}}
+const unlockNote=nu=>[nu.length?`${listNames(nu)} unlocked. Find ${nu.length>1?'them':'it'} in the Locker.`:'',newFirsts.length?`New on your honours board: ${newFirsts.join(', ')}.`:''].filter(Boolean).join(' ');
 function gameOver(){
   wake(false);
   const w=G.winner,lv=G.level,r=record[lv]||(record[lv]={w:0,l:0,d:0}),nm=LEVELS[lv].name+' Bot',st=G.stats,a=potted(0),b=potted(1);
   if(w===0)r.w++;else if(w===1)r.l++;else r.d++;store('record',record);
   logGame({d:today(),m:G.mode,l:lv,r:w===0?'w':w===1?'l':'d',shots:st[0].shots,pots:st[0].pots,fouls:st[0].fouls,sc:[a,b],min:G.t0?+((Date.now()-G.t0)/60000).toFixed(1):null});
-  $('overKicker').textContent=`${MODES[G.mode].name} against ${nm}`;
-  $('overTitle').textContent=w===0?'You won':w===1?`${nm} won`:'A draw';
+  if(w===0){if(lv==='hard')addFirst('beastC');if(b===0)addFirst('clean');if(trailing(stats.games.map(g=>g.r==='w'))>=5)addFirst('streakC')}
+  const co=G.cup&&cupSettle(G.cup,w,[a,b]),cu=co&&cupOver(G.cup,co,nm);
+  $('overKicker').textContent=cu?cu.kick:`${MODES[G.mode].name} against ${nm}`;
+  $('overTitle').textContent=cu?cu.title:w===0?'You won':w===1?`${nm} won`:'A draw';
   $('overScore').textContent=w===1?`${b} to ${a}`:`${a} to ${b}`;
   $('overBoard').src=boardShot(cv,480);
-  $('overFace').innerHTML=botFace(lv);$('overSay').textContent=pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);
+  $('overFace').innerHTML=botFace(lv);$('overSay').textContent=cu&&cu.say||pick(END_LINES[lv][w===0?'w':w===1?'l':'d']);
   const f=st[0].fouls,queen=G.queen.st==='covered'&&G.queen.by===0;
-  $('overInfo').textContent=`You potted ${plural(st[0].pots,'puck')} in ${plural(st[0].shots,'shot')}${f?` with ${plural(f,'foul')}`:''}, and the game took ${dur(Date.now()-(G.t0||Date.now()))}.`+(queen?' You covered the queen.':'')+' '+recLine(r,nm,'');
-  const nu=checkUnlocks();$('overUnl').hidden=!nu.length;$('overUnl').textContent=nu.length?`${listNames(nu)} unlocked. Find ${nu.length>1?'them':'it'} in the Locker.`:'';
+  $('overInfo').textContent=`You potted ${plural(st[0].pots,'puck')} in ${plural(st[0].shots,'shot')}${f?` with ${plural(f,'foul')}`:''}, and the game took ${dur(Date.now()-(G.t0||Date.now()))}.`+(queen?' You covered the queen.':'')+(cu?cu.more:' '+recLine(r,nm,''));
+  const nu=checkUnlocks();$('overUnl').textContent=unlockNote(nu);$('overUnl').hidden=!$('overUnl').textContent;
+  $('btnRematch').textContent=cu?cu.btn:'Rematch';overGo=cu?cu.go:null;
   $('over').hidden=false;$('over').scrollTop=0;
-  if(w===0){confetti();sfxWin();buzz([30,40,30,40,90])}else if(w===1)sfxLose();
+  if(w===0){sfxWin();buzz([30,40,30,40,90])}else if(w===1)sfxLose();
 }
-function confetti(){
-  if(RM)return;
-  const c=$('fx'),dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*dpr;c.height=H*dpr;
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
-  const cols=['#efe6d2','#d4b27a','#b8935a','#6e1f2a','#9fb1a5'],P=[];
-  for(let i=0;i<90;i++)P.push({x:W/2+(Math.random()-.5)*W*.4,y:H*.34,vx:(Math.random()-.5)*900,vy:-300-Math.random()*700,a:Math.random()*6,s:(Math.random()-.5)*12,w:5+Math.random()*5,h:8+Math.random()*8,c:cols[i%5]});
-  const t0=performance.now();let lt=t0;
-  const tick=t=>{const dt=Math.min(.05,(t-lt)/1000);lt=t;x.clearRect(0,0,W,H);let alive=0;
-    for(const p of P){p.vy+=1500*dt;p.vx*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.s*dt;if(p.y>H+30)continue;alive++;
-      x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*1.3))+1);x.restore()}
-    if(alive&&t-t0<5000)requestAnimationFrame(tick);else x.clearRect(0,0,W,H)};
-  requestAnimationFrame(tick);
-}
-
 // ---------------- HUD ----------------
 let toastT=0;
 function toast(m,ms=1400){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
@@ -1678,10 +1742,10 @@ function unlockSentence(u){
 }
 let tab='play';
 function showTab(t){
-  tab=t;for(const s of ['play','opp','locker','ledger','settings'])$('scr-'+s).hidden=s!==t;
-  $('tabbar').hidden=t==='opp';
+  tab=t;for(const s of ['play','opp','cup','locker','ledger','settings'])$('scr-'+s).hidden=s!==t;
+  $('tabbar').hidden=t==='opp'||t==='cup';
   for(const b of $('tabbar').children){if(b.dataset.t===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  if(t==='play')renderMenu();else if(t==='opp')renderOpp();else if(t==='locker'){store('lockNew',null);$('lockNew').hidden=true;renderLocker()}else if(t==='ledger')renderStats();else renderSettings();
+  if(t==='play')renderMenu();else if(t==='opp')renderOpp();else if(t==='cup')renderCup();else if(t==='locker'){store('lockNew',null);$('lockNew').hidden=true;renderLocker()}else if(t==='ledger')renderStats();else renderSettings();
   $('clubScroll').scrollTop=0;
 }
 function renderMenu(){
@@ -1694,10 +1758,27 @@ function renderMenu(){
   const lv=settings.level,nm=botNm(lv);
   $('oppFace').innerHTML=botFace(lv);$('oppName').textContent=nm;$('oppDiff').textContent=BOT_INFO[lv].diff;$('recText').textContent=leadText((pool?precord:record)[lv],nm);
   const s=hotSave||load('save',null);
-  $('btnResume').hidden=pool||!fromSave(s);
-  if(!$('btnResume').hidden)$('btnResume').textContent=`Resume your ${MODES[s.mode].name} game against ${botNm(s.level)}`;
+  const sg=!pool&&fromSave(s);$('btnResume').hidden=!sg;
+  if(sg)$('btnResume').textContent=sg.cup?`Resume your ${cupName(sg.cup.k)} ${CUP_RD[sg.cup.r]} against ${botNm(s.level)}`:`Resume your ${MODES[s.mode].name} game against ${botNm(s.level)}`;
+  const ck=cupKey(),ca=cups.act[ck],cw=cupWins(ck);
+  $('cupRowName').textContent=cupName(ck);
+  $('cupRowLine').textContent=ca&&ca.r?`You're through to the ${CUP_RD[ca.r]} against ${botNm(CUP_LV[ca.r])}.`:`Three rounds, each against a stronger bot. Lose once and you're out.`;
+  $('cupRowWon').textContent=cw?`You've won it ${cw===1?'once':cw===2?'twice':cw+' times'}`:'';$('cupRowWon').hidden=!cw;
+  $('cupRowGo').textContent=ca&&ca.r?'Continue':'Enter';
   const nx=nextUnlock(pool?['cue','table']:['striker','board']);
   $('nextUnl').hidden=!nx;if(nx)$('nextUnl').innerHTML=`${unlockSentence(nx)} <button class="lnk" data-go="locker">See the Locker</button>`;
+}
+function cupSave(k){const g=fromSave(hotSave||load('save',null)),c=cups.act[k];return g&&g.cup&&c&&g.cup.k===k&&g.cup.r===c.r?g:null}
+function renderCup(){
+  const k=cupKey(),c=cups.act[k]||{r:0,res:[]},pool=k==='pool',last=cups.last[k],cw=cupWins(k);
+  $('cupTitle').textContent=cupName(k);
+  $('cupDraw').innerHTML=CUP_LV.map((lv,i)=>{const x=c.res[i],st=i<c.r?'done':i===c.r?'next':'later';
+    return `<div class="dr ${st}"><span class="rd">${CUP_RD[i][0].toUpperCase()+CUP_RD[i].slice(1)}</span><span class="vs"><span class="face">${botFace(lv)}</span>${botNm(lv)}</span><b>${st==='done'?(x?`Won ${x[0]}–${x[1]}`:'Won'):st==='next'?'Next':''}</b></div>`}).join('');
+  const foot=['Win the final and the cup goes on your honours board in the Ledger.'];
+  if(cw)foot.push(`You've won this cup ${cw===1?'once':cw===2?'twice':cw+' times'}.`);
+  if(last&&!c.r)foot.push(`Last time you went out in ${theRd(last.r)}, on ${longDate(last.d)}.`);
+  $('cupFoot').textContent=foot.join(' ');
+  $('btnCupPlay').textContent=`${cupSave(k)?'Resume':'Play'} ${theRd(c.r)}`;
 }
 function renderOpp(){
   const rec=settings.game==='pool'?precord:record;
@@ -1720,6 +1801,9 @@ $('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('btnGear').addEventListener('click',()=>showTab('settings'));
 $('nextUnl').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)showTab(b.dataset.go)});
 $('btnOpp').addEventListener('click',()=>showTab('opp'));
+$('btnCup').addEventListener('click',()=>showTab('cup'));
+$('btnCupBack').addEventListener('click',()=>showTab('play'));
+$('btnCupPlay').addEventListener('click',()=>{const k=cupKey(),g=cupSave(k);if(g){ensureAudio();epoch++;G=g;beginGame()}else cupStart(k)});
 $('btnOppBack').addEventListener('click',()=>showTab('play'));
 $('segMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.mode=b.dataset.v;store('settings',settings);G=freshG(settings.mode,settings.level,0);renderMenu();hud()});
 $('segLevel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.level=b.dataset.v;store('settings',settings);if(G&&G.phase==='menu')G.level=settings.level;renderOpp();hud()});
@@ -1749,7 +1833,9 @@ function headline(rec,what){
   return t.g?`<p class="big">${plural(t.w,'win')} from ${plural(t.g,'game')}</p>`:`<p class="big">No ${what} games yet</p><p class="note">Play one and your record against each bot starts here.</p>`;
 }
 function renderStats(){
-  for(const b of $('ledTabs').children)b.classList.toggle('sel',b.dataset.g===ledTab);
+  for(const b of $('ledTabs').children){b.classList.toggle('sel',b.dataset.g===ledTab);b.setAttribute('aria-pressed',b.dataset.g===ledTab)}
+  $('ledAct').hidden=ledTab==='honours';
+  if(ledTab==='honours'){$('statsBody').innerHTML=honoursBoard();return}
   const pc=v=>Math.round(v*100)+'%',avg=(a,f)=>a.length?a.reduce((t,x)=>t+f(x),0)/a.length:0;
   let h='';
   if(ledTab==='carrom'){
@@ -1784,7 +1870,16 @@ function renderStats(){
   $('btnShareStats').hidden=!navigator.share;$('btnShareStats').parentElement.style.gridTemplateColumns=navigator.share?'':'1fr';
   $('statsMsg').textContent='';$('statsJson').hidden=true;resetArm=0;$('btnStatsReset').textContent='Erase shot history';$('btnStatsReset').hidden=!(ledTab==='pool'?pstats.shots.length:stats.shots.length);
 }
-const statsText=()=>JSON.stringify({app:'Pocket Club',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats,precord,pstats});
+function honoursBoard(){
+  const cs=honours.cups.slice().reverse(),fs=Object.keys(FIRSTS).filter(id=>honours.firsts[id]).sort((a,b)=>honours.firsts[b]<honours.firsts[a]?-1:1);
+  let h='<div class="hon"><h2>Honours</h2>';
+  h+=cs.length?cs.map(c=>`<div class="hr"><span>${cupName(c.k)}</span><small>${longDate(c.d)}</small></div>`).join(''):'<p class="hon-e">No cups won yet</p>';
+  if(fs.length)h+='<h3>Firsts</h3>'+fs.map(id=>`<div class="hr"><span>${FIRSTS[id]}</span><small>${longDate(honours.firsts[id])}</small></div>`).join('');
+  h+='</div>';
+  h+=cs.length||fs.length?'<p class="note">Every cup you win and every first goes up here with its date.</p>':'<p class="note">Win a cup from the Play tab and it goes up here with the date. So do firsts, like your first win over Beast Bot.</p>';
+  return h;
+}
+const statsText=()=>JSON.stringify({app:'Pocket Club',build:window.APP_BUILD||'web',exported:today(),settings:{mode:settings.mode,level:settings.level,sound:settings.sound,guide:settings.guide,deflect:settings.deflect,timer:settings.timer},record,stats,precord,pstats,cups,honours});
 let resetArm=0;
 $('ledTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ledTab=b.dataset.g;renderStats()});
 $('btnCopyStats').addEventListener('click',async()=>{
@@ -1848,13 +1943,14 @@ $('btnRules').addEventListener('click',()=>{if(!canPauseC())return;paused=true;a
 $('btnRulesClose').addEventListener('click',()=>{$('rulesOv').hidden=true;if($('pause').hidden)paused=false;hud()});
 $('btnSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);if(settings.sound)ensureAudio();hud()});
 $('btnBack').addEventListener('click',()=>{paused=false;$('pause').hidden=true;hud()});
-$('btnRestart').addEventListener('click',()=>{newGame(G.mode,G.level,G.first)});
+$('btnRestart').addEventListener('click',()=>{newGame(G.mode,G.level,G.first,G.cup)});
 $('btnMenu').addEventListener('click',()=>{saveNow();G.phase='menu';G=null;showMenu()});
 $('tgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);if(settings.sound)ensureAudio();renderPause();hud()});
 $('tgGuide').addEventListener('click',()=>{settings.guide=!settings.guide;store('settings',settings);renderPause()});
 $('tgDeflect').addEventListener('click',()=>{settings.deflect=!settings.deflect;store('settings',settings);renderPause()});
 $('tgTimer').addEventListener('click',()=>{settings.timer=!settings.timer;if(G)G.tl=TURN;store('settings',settings);renderPause()});
-$('btnRematch').addEventListener('click',()=>{ensureAudio();newGame(G.mode,G.level,1-G.first)});
+let overGo=null;
+$('btnRematch').addEventListener('click',()=>{ensureAudio();if(overGo){const f=overGo;overGo=null;f()}else newGame(G.mode,G.level,1-G.first)});
 $('btnMenu2').addEventListener('click',()=>{G=null;showMenu()});
 
 // ---------------- app behaviour: pause when the app is put away, keep the screen awake during a match ----------------
@@ -2284,8 +2380,9 @@ function spinBalls(B,dt){
 }
 
 // ---- game state ----
-function poolNew(level,breaker){
-  PGm={level,balls:poolRack(),groups:[null,null],turn:breaker,first:breaker,brk:true,call:-1,inHand:true,kitchen:true,phase:'wait',tl:PTURN,aim:0,pw:0,spin:{x:0,y:0},
+function poolNew(level,breaker,cup){
+  newFirsts=[];
+  PGm={cup:cup||null,vis:0,level,balls:poolRack(),groups:[null,null],turn:breaker,first:breaker,brk:true,call:-1,inHand:true,kitchen:true,phase:'wait',tl:PTURN,aim:0,pw:0,spin:{x:0,y:0},
     stats:[{shots:0,pots:0,fouls:0},{shots:0,pots:0,fouls:0}],winner:null,how:'',rec:null,anims:[],t0:Date.now(),cpu:null,potted:[[],[]],msg:''};
   pIn=pBar=pWheel=null;
   PL.on=true;document.body.classList.add('pool-on');$('pool').hidden=false;$('menu').hidden=true;$('pover').hidden=$('ppause').hidden=true;
@@ -2319,7 +2416,9 @@ const PEV={
 function poolFinish(){
   const P=PGm.turn,O=1-P,B=PGm.balls,rec=PGm.rec,res=presolve(PGm,rec,B),obj=rec.pots.filter(x=>x.n&&x.n!==8);
   const mine=g=>obj.filter(x=>pgrp(x.n)===g).length;
-  if(!PGm.brk){PGm.stats[P].pots+=res.assign?mine(res.assign):PGm.groups[P]?mine(PGm.groups[P]):0;
+  const own=PGm.brk?0:res.assign?mine(res.assign):PGm.groups[P]?mine(PGm.groups[P]):0;
+  if(P===0){PGm.vis=res.foul?0:PGm.vis+own;if(PGm.vis>=7)addFirst('run7')}
+  if(!PGm.brk){PGm.stats[P].pots+=own;
     if(P===0)logPoolShot({own:!!res.extra||res.win===0,f:res.foul})}
   if(res.foul)PGm.stats[P].fouls++;
   for(const x of obj)PGm.potted[pgrp(x.n)==='solid'?0:1].push(x.n);
@@ -2335,7 +2434,7 @@ function poolFinish(){
     PGm.turn=O;PGm.inHand=true;PGm.kitchen=false;
   }else{
     PGm.inHand=false;PGm.kitchen=false;
-    if(!res.extra)PGm.turn=O;else if(!wasBrk&&!res.assign&&obj.length)sfxCheer(Math.min(4,obj.length));
+    if(!res.extra){PGm.turn=O;PGm.vis=0}else if(!wasBrk&&!res.assign&&obj.length)sfxCheer(Math.min(4,obj.length));
   }
   PGm.phase='wait';poolHud();
   setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},res.foul||res.assign?1000:550);
@@ -2531,7 +2630,7 @@ function renderPoolPause(){$('ptgSound').setAttribute('aria-pressed',settings.so
 let pRestartArm=0;
 $('pPause').addEventListener('click',()=>{if(!PGm||PGm.phase==='over')return;pIn=pBar=null;if(PGm.phase==='aim')PGm.pw=0;pSetBar(0);renderPoolPause();$('ppause').hidden=false});
 $('pBack').addEventListener('click',()=>{$('ppause').hidden=true});
-$('pRestart').addEventListener('click',()=>{if(!pRestartArm){pRestartArm=1;$('pRestart').textContent='Tap again to restart';return}poolNew(PGm.level,PGm.first)});
+$('pRestart').addEventListener('click',()=>{if(!pRestartArm){pRestartArm=1;$('pRestart').textContent='Tap again to restart';return}poolNew(PGm.level,PGm.first,PGm.cup)});
 $('pMenu').addEventListener('click',()=>poolLeave());
 $('ptgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);if(settings.sound)ensureAudio();renderPoolPause()});
 $('ptgGuide').addEventListener('click',()=>{settings.guide=!settings.guide;store('settings',settings);renderPoolPause()});
@@ -2543,17 +2642,21 @@ function poolOver(){
   pstats.games.push({lv:L,won,shots:PGm.stats[0].shots,secs,d:today()});if(pstats.games.length>100)pstats.games.shift();store('pstats',pstats);
   const loser=won?nm:'You';
   const how={sank:won?'You sank the 8':`${nm} sank the 8`,early:`${loser} sank the 8 too early`,pocket:`${loser==='You'?'Your':nm+"'s"} 8 went in the wrong pocket`,foul8:`${loser} fouled on the 8`}[PGm.how]||'';
-  $('poverKicker').textContent=`8-Ball against ${nm}`;
-  $('poverTitle').textContent=won?'You won':`${nm} won`;
+  if(won){if(L==='hard')addFirst('beastP');if(trailing(pstats.games.map(g=>g.won))>=5)addFirst('streakP')}
+  const co=PGm.cup&&cupSettle(PGm.cup,won?0:1,null),cu=co&&cupOver(PGm.cup,co,nm);
+  $('poverKicker').textContent=cu?cu.kick:`8-Ball against ${nm}`;
+  $('poverTitle').textContent=cu?cu.title:won?'You won':`${nm} won`;
   $('poverScore').textContent=how;
   $('poverBoard').src=boardShot(pcv,640);
-  $('poverFace').innerHTML=botFace(L);$('poverSay').textContent=pick(END_LINES[L][won?'w':'l']);
+  $('poverFace').innerHTML=botFace(L);$('poverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);
   const s=PGm.stats[0];
-  $('poverInfo').textContent=`You potted ${plural(s.pots,'ball')} in ${plural(s.shots,'shot')}${s.fouls?` with ${plural(s.fouls,'foul')}`:''}, and the game took ${dur(secs*1000)}. `+recLine(r,nm,' at 8-Ball');
-  const nu=checkUnlocks();$('poverUnl').hidden=!nu.length;$('poverUnl').textContent=nu.length?`${listNames(nu)} unlocked. Find ${nu.length>1?'them':'it'} in the Locker.`:'';
-  won?(sfxWin(),confetti()):sfxLose();$('pover').hidden=false;$('pover').scrollTop=0;wake(false);
+  $('poverInfo').textContent=`You potted ${plural(s.pots,'ball')} in ${plural(s.shots,'shot')}${s.fouls?` with ${plural(s.fouls,'foul')}`:''}, and the game took ${dur(secs*1000)}.`+(cu?cu.more:' '+recLine(r,nm,' at 8-Ball'));
+  const nu=checkUnlocks();$('poverUnl').textContent=unlockNote(nu);$('poverUnl').hidden=!$('poverUnl').textContent;
+  $('pRematch').textContent=cu?cu.btn:'Rematch';pOverGo=cu?cu.go:null;
+  won?sfxWin():sfxLose();$('pover').hidden=false;$('pover').scrollTop=0;wake(false);
 }
-$('pRematch').addEventListener('click',()=>{ensureAudio();poolNew(PGm.level,1-PGm.first)});
+let pOverGo=null;
+$('pRematch').addEventListener('click',()=>{ensureAudio();if(pOverGo){const f=pOverGo;pOverGo=null;f()}else poolNew(PGm.level,1-PGm.first)});
 $('pMenu2').addEventListener('click',()=>poolLeave());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&PL.on&&PGm&&PGm.phase!=='over'&&$('ppause').hidden){pIn=pBar=null;if(PGm.phase==='aim')PGm.pw=0;pSetBar(0);renderPoolPause();$('ppause').hidden=false}});
 new ResizeObserver(()=>{if(PL.on)poolLayout()}).observe($('pstage'));
