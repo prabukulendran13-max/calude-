@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="78dd96c0"</script>
+<script>window.APP_BUILD="ecc3db95"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301 and Round the Clock. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -140,6 +140,14 @@ h1,h2,h3{margin:0;font-weight:400}
   .res h2{font-size:42px}
   .res .res-board{grid-column:2;grid-row:1/span 5;align-self:center;margin:0;width:100%}
   .res .res-act{grid-column:2;margin-top:12px;padding-top:0}
+}
+/* a small phone on its side: tighten the left column so the whole result fits without scrolling */
+@media (orientation:landscape) and (max-height:420px){
+  .res .col{align-content:safe center}
+  .res h2{font-size:34px}.res-score{font-size:22px}.res-k{margin-top:0}
+  .res-bot{margin-top:10px}.res-bot .face{width:40px;height:40px}
+  .res-facts{margin-top:8px;font-size:15px;line-height:1.4}.res-unl{margin-top:6px}
+  .res .res-act{margin-top:8px}
 }
 
 /* the club: Home with a tab bar, and the screens behind each tab */
@@ -369,6 +377,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @media (max-height:640px){.hint{display:none}}
 /* short phones: a smaller end-of-game picture keeps Rematch on screen */
 @media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
+@media (max-height:700px) and (orientation:portrait){.res-board{width:min(52%,26vh);margin-top:10px}.res h2{font-size:44px}.res-bot{margin-top:12px}.res-facts{margin-top:10px;line-height:1.4}}
 @media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}}
 </style>
 </head>
@@ -1211,7 +1220,7 @@ const BOT_LINES={
 const END_LINES={
   easy:{w:['Well played. I learned a lot.','You were too good for me today.'],l:['I won? Goodness.','That was fun. Another?'],d:['Honours even.']},
   medium:{w:["Same time tomorrow? I'll have practised.","Well played. I'll go over my angles."],l:['The percentages held up.','Good game. Closer than it looked.'],d:['Level. Fair enough.']},
-  adaptive:{w:["You're improving. So will I.","Good game. I'll raise my level."],l:['I matched you, then a little more.',"Close. I'll ease off a touch."],d:['Exactly level, as intended.']},
+  adaptive:{w:["You're improving. So will I.","Good game. I'll be watching your next few shots."],l:['I matched you, then a little more.',"Close. Your next few shots decide how hard I play."],d:['Exactly level, as intended.']},
   hard:{w:['Fine. Enjoy it.','That will not happen twice.'],l:['As expected.',"Come back when you're ready."],d:['A draw. Unacceptable.']}};
 let lastReact=0,reactT=0;
 function botReact(ev){
@@ -1371,13 +1380,13 @@ function freshG(mode,level,first,cup){return {cup:cup||null,mode,level,bodies:ra
 function serial(){
   if(!G||G.winner!==null||G.phase==='menu'||G.phase==='over')return null;
   const src=G.pre||G;
-  return {v:2,cup:G.cup,mode:G.mode,level:G.level,turn:src.turn,first:G.first,queen:src.queen,scores:src.scores,shot:src.shot,stats:G.stats,sx:G.sx,bodies:src.bodies.map(b=>[b.id,b.k,+b.x.toFixed(2),+b.y.toFixed(2),b.on?1:0])};
+  return {v:2,el:G.t0?Date.now()-G.t0:0,cup:G.cup,mode:G.mode,level:G.level,turn:src.turn,first:G.first,queen:src.queen,scores:src.scores,shot:src.shot,stats:G.stats,sx:G.sx,bodies:src.bodies.map(b=>[b.id,b.k,+b.x.toFixed(2),+b.y.toFixed(2),b.on?1:0])};
 }
 function fromSave(s){
   if(!s||s.v!==2||!MODES[s.mode]||!LEVELS[s.level]||!Array.isArray(s.bodies))return null;
   const g=freshG(s.mode,s.level,s.first|0,s.cup&&cups.act[s.cup.k]&&cups.act[s.cup.k].r===s.cup.r?s.cup:null);
   g.bodies=s.bodies.map(([id,k,x,y,on])=>({id,k,x,y,vx:0,vy:0,w:0,r:PR,m:MP,on:!!on}));
-  g.turn=s.turn?1:0;g.queen=s.queen||{st:'board',by:-1};g.scores=s.scores||[0,0];g.shot=s.shot|0;g.stats=s.stats||emptyStats();g.sx=s.sx||[S/2,S/2];
+  g.turn=s.turn?1:0;g.queen=s.queen||{st:'board',by:-1};g.scores=s.scores||[0,0];g.shot=s.shot|0;g.stats=s.stats||emptyStats();g.sx=s.sx||[S/2,S/2];g.t0=Date.now()-(s.el|0);
   return g;
 }
 function saveNow(){const s=serial();hotSave=s;store('save',s)}
@@ -2592,7 +2601,7 @@ function pOn8(p){const g=PGm.groups[p];return g!==null&&pcount(PGm.balls,g)===0}
 function pMsg(t){PGm.msg=t;$('pmsg').textContent=t}
 function pToast(t,ms=1600){const el=$('ptoast');el.textContent=t;el.classList.add('show');clearTimeout(pToastT);pToastT=setTimeout(()=>el.classList.remove('show'),ms)}
 function pSave(){const S=PGm;if(!S||S.winner!==null)return;
-  store('psave',{v:1,level:S.level,cup:S.cup,first:S.first,turn:S.turn,groups:S.groups,brk:S.brk,inHand:S.inHand,kitchen:S.kitchen,stats:S.stats,t0:S.t0,potted:S.potted,
+  store('psave',{v:1,level:S.level,cup:S.cup,first:S.first,turn:S.turn,groups:S.groups,brk:S.brk,inHand:S.inHand,kitchen:S.kitchen,stats:S.stats,el:Date.now()-S.t0,potted:S.potted,
     balls:S.balls.map(b=>({n:b.n,x:+b.x.toFixed(2),y:+b.y.toFixed(2),on:b.on,M:b.M.map(v=>+v.toFixed(4))}))})}
 function pFromSave(s){
   if(!s||s.v!==1||!LEVELS[s.level]||!Array.isArray(s.balls)||s.balls.length!==16)return null;
@@ -2601,7 +2610,7 @@ function pFromSave(s){
 }
 function pResume(s){
   poolNew(s.level,s.first,s.cup,true);
-  Object.assign(PGm,{turn:s.turn,groups:s.groups,brk:s.brk,inHand:s.inHand,kitchen:s.kitchen,stats:s.stats,t0:s.t0||Date.now(),potted:s.potted||[[],[]]});
+  Object.assign(PGm,{turn:s.turn,groups:s.groups,brk:s.brk,inHand:s.inHand,kitchen:s.kitchen,stats:s.stats,t0:Date.now()-(s.el|0),potted:s.potted||[[],[]]});
   PGm.balls=s.balls.map(o=>{const b=mkBall(o.n,o.x,o.y);b.on=o.on;if(Array.isArray(o.M)&&o.M.length===9)b.M=o.M;return b});
   poolHud();setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
 }
@@ -2848,7 +2857,7 @@ $('ptgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store
 $('ptgGuide').addEventListener('click',()=>{settings.guide=!settings.guide;store('settings',settings);renderPoolPause()});
 $('ptgTimer').addEventListener('click',()=>{settings.timer=!settings.timer;if(PGm)PGm.tl=PTURN;store('settings',settings);renderPoolPause()});
 $('protMenu').addEventListener('click',()=>poolLeave());
-function poolLeave(){PL.on=false;PGm=null;pIn=pBar=pWheel=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('ppause').hidden=$('pover').hidden=$('pspin').hidden=true;showMenu()}
+function poolLeave(){if(PGm&&!pmoving(PGm.balls)&&PGm.phase!=='strike')pSave();PL.on=false;PGm=null;pIn=pBar=pWheel=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('ppause').hidden=$('pover').hidden=$('pspin').hidden=true;showMenu()}
 function poolOver(){
   const won=PGm.winner===0,L=PGm.level,nm=pName(1),r=precord[L]||(precord[L]={w:0,l:0}),secs=Math.round((Date.now()-PGm.t0)/1000);won?r.w++:r.l++;store('precord',precord);store('psave',null);
   pstats.games.push({lv:L,won,shots:PGm.stats[0].shots,secs,d:today()});if(pstats.games.length>100)pstats.games.shift();store('pstats',pstats);
@@ -3014,7 +3023,7 @@ function dEnter(){
   dLayout();wake(true);dHud();
 }
 function dLeave(){DL.on=false;D=null;dHold=null;document.body.classList.remove('darts-on');$('darts').hidden=true;$('dover').hidden=$('dpause').hidden=$('drules').hidden=true;$('rotUpText').textContent='Turn your phone upright for carrom';showMenu()}
-function dSave(){if(!D||D.winner!==null)return;store('dsave',{v:1,mode:D.mode,level:D.level,first:D.first,turn:D.turn,cup:D.cup,rem:D.rem,clk:D.clk,last:D.last,stats:D.stats,t0:D.t0,sd:D.sd})}
+function dSave(){if(!D||D.winner!==null)return;store('dsave',{v:1,mode:D.mode,level:D.level,first:D.first,turn:D.turn,cup:D.cup,rem:D.rem,clk:D.clk,last:D.last,stats:D.stats,el:Date.now()-D.t0,sd:D.sd})}
 function dFromSave(s){
   if(!s||s.v!==1||!DMODES[s.mode]||!LEVELS[s.level])return null;
   if(s.cup&&!(cups.act[s.cup.k]&&cups.act[s.cup.k].r===s.cup.r))s.cup=null;
@@ -3022,7 +3031,7 @@ function dFromSave(s){
 }
 function dResume(s){
   newFirsts=[];
-  D={mode:s.mode,level:s.level,first:s.first,turn:s.turn,cup:s.cup,rem:s.rem,clk:s.clk,visit:null,darts:[],phase:'wait',winner:null,last:s.last||['',''],stats:s.stats,t0:s.t0||Date.now(),fly:null,calls:[],sd:s.sd||DLV[s.level].sd,co:null};
+  D={mode:s.mode,level:s.level,first:s.first,turn:s.turn,cup:s.cup,rem:s.rem,clk:s.clk,visit:null,darts:[],phase:'wait',winner:null,last:s.last||['',''],stats:s.stats,t0:Date.now()-(s.el|0),fly:null,calls:[],sd:s.sd||DLV[s.level].sd,co:null};
   dSight=[0,0];dEnter();setTimeout(()=>{if(D&&D.phase==='wait')dStartVisit()},450);
 }
 
