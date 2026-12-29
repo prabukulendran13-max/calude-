@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="5113fd25"</script>
+<script>window.APP_BUILD="1fc25594"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301, 101, Round the Clock and Cricket. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -505,8 +505,9 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <div class="tgl">
           <button class="tg" id="stTimer" aria-pressed="true"><span>Shot timer<small>15 seconds a shot in carrom, 30 in 8-Ball</small></span><i></i></button>
           <button class="tg" id="stGuide" aria-pressed="true"><span>Aim guide<small>A dotted line shows where your shot heads</small></span><i></i></button>
-          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In 8-Ball, the lines from the first ball you hit run on long and straight, like the old extended guideline mod. The bots never get it.</small></span><i></i></button>
+          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In 8-Ball, the lines from the first ball you hit run on long and straight, like the old extended guideline mod. In darts, a line up your dart's column shows where your pull will land it. The bots never get it.</small></span><i></i></button>
           <button class="tg" id="stDeflect" aria-pressed="false"><span>Where pucks go<small>In carrom, shows where the first puck you hit will travel</small></span><i></i></button>
+          <button class="tg" id="stDFlick" aria-pressed="false"><span>Flick darts<small>Throw darts with a quick flick up instead of pulling back and letting go</small></span><i></i></button>
         </div>
         <h2 class="set-h">How to play</h2>
         <details class="det-top">
@@ -534,9 +535,9 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <details>
           <summary>Darts</summary>
           <ul>
-            <li>Your dart waits under the board. Put a finger below the board and slide: the ring on the board shows where a clean throw lands.</li>
-            <li>Flick up and let go to throw. A quick, straight flick lands in the ring. Too soft drops low, too hard flies high, and a flick that leans pulls the dart sideways.</li>
-            <li>Let go slowly and nothing is thrown, so you can line up again. Each turn is three darts.</li>
+            <li>Your dart waits under the board. Put your thumb below the board and slide it left or right to line the dart up under the number you want.</li>
+            <li>Then pull straight down and let go to throw. The further you pull, the higher it lands; the bar beside the dart shows how far you've pulled. Your hand sways a little as you hold, so pick your moment.</li>
+            <li>Let go without pulling and nothing is thrown, so you can line up again. Each turn is three darts. If you'd rather flick, switch on Flick darts in Settings.</li>
             <li>In 501 and 301 everyone starts on that number and each dart takes off what it hits. Treble 20, the thin inner ring at the top, is worth 60 and is the best place to score.</li>
             <li>Your last dart has to land in a double (the thin outer ring) or the bull. Go below zero or leave 1 and that turn's darts don't count.</li>
             <li>When you can finish, the line under the board suggests the darts to aim for.</li>
@@ -656,7 +657,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
     <div class="sheet">
       <h2>Paused</h2>
       <p class="sub" id="dpauseInfo"></p>
-      <div class="tgl"><button class="tg" id="dtgSound" aria-pressed="true"><span>Sound</span><i></i></button></div>
+      <div class="tgl"><button class="tg" id="dtgSound" aria-pressed="true"><span>Sound</span><i></i></button><button class="tg" id="dtgLong" aria-pressed="false"><span>Long line</span><i></i></button></div>
       <button class="lnk dp-rules" id="dRules">Rules</button>
       <button class="btn-p" id="dBack">Resume</button>
       <div class="row2"><button class="btn-s" id="dRestart">Restart</button><button class="btn-s" id="dMenu">Back to the club</button></div>
@@ -669,8 +670,8 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <h3>Throwing</h3>
       <ul>
         <li>Your dart waits under the board. Put your thumb below the board and slide it left or right to line the dart up under the number you want.</li>
-        <li>Flick up and let go to throw. How hard you flick sets how high it lands: softer drops lower, harder flies higher. A flick that leans pulls the dart sideways.</li>
-        <li>Let go slowly and nothing is thrown, so you can line up again.</li>
+        <li>Then pull straight down and let go to throw. The further you pull, the higher it lands; the bar beside the dart shows how far you've pulled. Your hand sways a little as you hold, so pick your moment.</li>
+        <li>Let go without pulling and nothing is thrown, so you can line up again. If you'd rather flick, switch on Flick darts in Settings.</li>
         <li>Each turn is three darts.</li>
       </ul>
       <button class="btn-p" id="drulesClose">Back to the game</button>
@@ -1052,7 +1053,7 @@ function* planner(G,L,rnd){
 const LS='carromDuel.v1.';
 const load=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};
 const store=(k,v)=>{try{v===null?localStorage.removeItem(LS+k):localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const settings=Object.assign({sound:true,vibe:true,guide:true,longLine:false,deflect:false,timer:true,mode:'disc',dmode:'501',level:'medium',game:'carrom'},load('settings',{}));
+const settings=Object.assign({sound:true,vibe:true,guide:true,longLine:false,deflect:false,dflick:false,timer:true,mode:'disc',dmode:'501',level:'medium',game:'carrom'},load('settings',{}));
 if(!MODES[settings.mode])settings.mode='disc';
 if(!LEVELS[settings.level])settings.level='medium';
 const record=load('record',{});
@@ -2159,7 +2160,7 @@ $('lockItems').addEventListener('click',e=>{
 });
 
 // ---- Settings ----
-const ST_KEYS=[['stSound','sound'],['stVibe','vibe'],['stTimer','timer'],['stGuide','guide'],['stLong','longLine'],['stDeflect','deflect']];
+const ST_KEYS=[['stSound','sound'],['stVibe','vibe'],['stTimer','timer'],['stGuide','guide'],['stLong','longLine'],['stDeflect','deflect'],['stDFlick','dflick']];
 function renderSettings(){for(const [id,k] of ST_KEYS)$(id).setAttribute('aria-pressed',!!settings[k]);$('stVibe').hidden=!navigator.vibrate}
 for(const [id,k] of ST_KEYS)$(id).addEventListener('click',()=>{settings[k]=!settings[k];store('settings',settings);if(k==='sound'&&settings.sound)ensureAudio();renderSettings()});
 
@@ -3045,7 +3046,8 @@ window.__pool={
 
 // ================= DARTS =================
 // The board is face on, measured in millimetres from the bull with y pointing down, to a real board's sizes.
-// You slide the dart under your target, then flick it: the flick's speed and lean decide how far off the ring it lands.
+// You slide the dart under your target, then pull it back and let go (or flick it, if Flick darts is on): how far you
+// pull, or how fast you flick, decides how high it lands.
 const DB={R2o:170,R2i:162,R3o:107,R3i:99,RB:15.9,RBB:6.35,RN:200,RV:214};
 const DNUM=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const DMODES={
@@ -3393,13 +3395,13 @@ function dFrame(t,dt){
   // wipe the whole square first: the board picture is see-through outside its circle, so without this a dart or a
   // dart's tail drawn out there (a miss, or a dart high in the 20) stayed painted on for the rest of the game
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,dcv.width,dcv.height);g.drawImage(dBG,0,0);g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);
-  // the bot eases its ring over its target, slides its dart under it, then flicks
+  // the bot eases its ring over its target, slides its dart under it, then pulls back and lets go (or flicks)
   D.cpuOy=0;
   if(D.phase==='cpu'&&D.cpuMove&&live){
     const m=D.cpuMove,e=Math.min(1,(now-m.t0)/m.dur),w=Math.max(0,(e-.65)/.3),ease2=1-(1-Math.min(1,e/.65))**3;
     const bx=m.from[0]+(m.to[0]-m.from[0])*ease2,by=m.from[1]+(m.to[1]-m.from[1])*ease2,sw=m.sd*.55*(1-Math.min(1,w)),tt=now/1000;
     const sx=bx+sw*Math.sin(tt*5.1),sy=by+sw*Math.sin(tt*6.3+1);
-    D.cpuNow=[sx,sy];D.cpuOy=-46*Math.max(0,(e-.86)/.14)**2;
+    D.cpuNow=[sx,sy];D.cpuOy=settings.dflick?-46*Math.max(0,(e-.86)/.14)**2:44*Math.min(1,Math.max(0,(e-.6)/.32))**.6;
     if(e>=1){D.cpuMove=null;dThrow(m.land[0],m.land[1])}
   }else if(D.phase==='cpu'&&D.cpuMove&&!live){D.cpuMove.t0+=dt*1000}
   // the beds that finish, steady
@@ -3434,13 +3436,56 @@ function dFx(now,dt,live){
   if(!live)return;
   // let go without a flick and the dart drifts back to rest
   if(!dHold){const k=1-Math.exp(-dt*14);dHand.ox-=dHand.ox*k;dHand.oy-=dHand.oy*k}
+  else if(!settings.dflick)dHand.ox=dHold.pull>=DPMIN?dSway(now-(dHold.ps||dHold.t0))[0]*G.s:0;
   const hand=D.phase==='aim'&&D.turn===0?0:D.phase==='cpu'?1:-1;
+  if(hand===0&&settings.longLine)dLongLine(x,G);
+  if(hand===0&&dHold&&!settings.dflick&&dHold.pull>0)dPullBar(x,G,dHold.pull);
   if(hand>=0){const [tx,ty]=dHandTip(G,hand);const ty2=hand===1?ty+D.cpuOy:ty;
     x.save();x.translate(tx,ty2);dDartArt(x,G.len,hand,true);x.restore()}
   if(D.fly){const f=D.fly,e=Math.min(1,(now-f.t0)/f.dur),ee=1-(1-e)**2.2,[lx,ly]=dB2S(G,f.x,f.y);
     const px=f.from[0]+(lx-f.from[0])*ee,py=f.from[1]+(ly-f.from[1])*ee-Math.sin(e*Math.PI)*.12*Math.hypot(lx-f.from[0],ly-f.from[1]);
     const L=f.len+(26*G.s-f.len)*ee;x.save();x.translate(px,py);x.rotate(f.rot*ee);dDartArt(x,L,f.p,false);x.restore();
     if(e>=1)dLand()}
+}
+
+// the bar beside your dart: how far you've pulled, with a mark at every tenth
+function dPullBar(x,G,p){
+  const [tx,ty]=dHandTip(G,0),bx=tx+34,h=Math.min(G.len,150),top=ty,w=8;
+  x.save();x.fillStyle='rgba(14,24,19,.7)';rrect(x,bx-1,top-1,w+2,h+2,5);x.fill();
+  const f=clamp((p-DPMIN)/(1-DPMIN),0,1);
+  if(p>=DPMIN){x.fillStyle='#efe6d2';rrect(x,bx,top+h*(1-f),w,h*f,4);x.fill()}
+  x.strokeStyle='#b8935a';x.lineWidth=1;rrect(x,bx-.5,top-.5,w+1,h+1,4.5);x.stroke();
+  x.strokeStyle='rgba(14,24,19,.55)';for(let i=1;i<10;i++){const y=top+h*i/10;x.beginPath();x.moveTo(bx+1,y);x.lineTo(bx+w-1,y);x.stroke()}
+  x.restore();
+}
+// The long line in darts (the Settings switch, your darts only). A dotted line runs up your dart's column.
+// Pulling back: a ring shows where the dart lands at your pull, swaying with your hand, and a diamond marks the height
+// of your last throw. Flicking: a ring marks where a flick at the right speed lands (level with the bull), each tick
+// is a flick a tenth harder (up) or softer (down), and the diamond marks the height your last flick reached.
+function dLongLine(x,G){
+  const [tx,ty]=dHandTip(G,0),ax=(tx-G.ox)/G.s,yb=v=>G.oy+v*G.s,top=-Math.sqrt(Math.max(0,DB.R2o*DB.R2o-ax*ax));
+  if(!top)return;
+  const cream='rgba(255,250,236,.95)',dark='rgba(14,24,19,.75)';
+  const both=(fn,w)=>{x.strokeStyle=dark;x.lineWidth=w+2.5;x.beginPath();fn();x.stroke();x.strokeStyle=cream;x.lineWidth=w;x.beginPath();fn();x.stroke()};
+  const rim=Math.sqrt(Math.max(0,DB.RN*DB.RN-ax*ax));
+  x.save();x.lineCap='round';x.setLineDash([2,6]);
+  // up from your dart, broken across the number ring so the numbers stay clear
+  both(()=>{x.moveTo(tx,ty-8);if(ty-8>yb(rim)+6)x.lineTo(tx,yb(rim)+6);x.moveTo(tx,Math.min(ty-8,yb(-top)));x.lineTo(tx,yb(top))},2);x.setLineDash([]);
+  const st=DRISE/10;if(settings.dflick)for(let k=-9;k<=9;k++){if(!k)continue;const v=-k*st;if(v<top+3||v>-top-3)continue;const w=k%5?5:8;both(()=>{x.moveTo(tx-w,yb(v));x.lineTo(tx+w,yb(v))},1.6)}
+  const label=(t,lx,ly,al)=>{x.font='600 13px Hind, sans-serif';x.textAlign=al;x.textBaseline='middle';x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(14,24,19,.9)';x.strokeText(t,lx,ly);x.fillStyle='#f4ecd9';x.fillText(t,lx,ly)};
+  const side=ax>60?-1:1,al=side>0?'left':'right',pulling=!settings.dflick;
+  if(pulling){
+    // where the dart lands at this pull, swaying with your hand
+    if(dHold&&dHold.pull>=DPMIN){const sw=dSway(performance.now()-(dHold.ps||dHold.t0)),lx=G.ox+(dHold.ax+sw[0])*G.s,ly=yb(dPullY(dHold.pull)+sw[1]);both(()=>x.arc(lx,ly,7,0,7),2.4)}
+  }else{
+    both(()=>x.arc(tx,yb(0),8,0,7),2.4);
+    label('Perfect flick',tx+side*14,yb(0)+1,al);
+    label('Harder',tx,yb(-rim)-16,'center');if(ty-8>yb(rim)+30)label('Softer',tx+side*10,yb(rim)+24,al);
+  }
+  if(D.lastFlick!=null&&D.lastFlick>top&&D.lastFlick<-top){const ly=yb(D.lastFlick);
+    x.translate(tx,ly);x.rotate(Math.PI/4);x.fillStyle=dark;x.fillRect(-6.5,-6.5,13,13);x.fillStyle=cream;x.fillRect(-5,-5,10,10);x.setTransform(dFxK,0,0,dFxK,0,0);
+    label(pulling?'Last throw':'Last flick',tx-side*14,ly+1,side>0?'right':'left')}
+  x.restore();
 }
 
 // ---- heads-up display
@@ -3467,46 +3512,75 @@ function dReact(ev){
   clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2200);
 }
 
-// ---- input: slide the dart left or right to line it up under a number, then flick up to throw. Let go slowly and nothing is thrown.
-// How hard you flick, in board widths a second, sets how high it lands: DIDEAL reaches the middle, faster flies higher,
+// ---- input: slide the dart left or right to line it up under a number, then pull back and let go (or, with Flick darts
+// on, flick up). Let go without pulling, or slowly, and nothing is thrown.
+// How hard you flick (its fastest 40 ms, in board widths a second) sets how high it lands: DIDEAL reaches the middle, faster flies higher,
 // softer drops lower. A flick that leans left or right pulls the dart that way.
-const DIDEAL=4.2,DRISE=230,DFLICK=1.5,DSD_YOU=4;
+const DIDEAL=6,DRISE=230,DFLICK=1.5,DPEAKMIN=1.6,DSD_YOU=4;
+// Pulling back: below DPMIN nothing is thrown; from there to a full pull the dart lands anywhere from the foot of the
+// board to its top. A full pull is about 0.62 board widths of thumb travel, so a treble is a few pixels of pull.
+const DPMIN=.08,dPullMax=G=>Math.max(120,Math.min(240,G.b.width*.62));
+const dPullY=p=>DB.RN*(1-2*clamp((p-DPMIN)/(1-DPMIN),0,1));
+// the hand's sway while you hold a pulled dart, in board units: a slow, uneven drift, so the moment you let go matters
+const dSway=t=>{t/=1000;return [5.5*Math.sin(t*2.3)+2.5*Math.sin(t*5.3+.7),5*Math.sin(t*1.9+1.3)+2.5*Math.sin(t*4.7+2.1)]};
 const dZone=$('darts');
 dZone.addEventListener('pointerdown',e=>{
   if(!D||D.phase!=='aim'||D.turn!==0||!$('dpause').hidden||!$('drules').hidden)return;
   if(e.target.closest('button,.tools,.sheet'))return;
   e.preventDefault();ensureAudio();try{dZone.setPointerCapture(e.pointerId)}catch(_){}
   const now=performance.now();
-  dHold={id:e.pointerId,t0:now,lx:e.clientX,ly:e.clientY,lt:now,ax:dSight[0],ay:0,hist:[[now,e.clientX,e.clientY,dSight[0],0]]};
+  dHold={id:e.pointerId,t0:now,lx:e.clientX,ly:e.clientY,y0:e.clientY,lt:now,ax:dSight[0],ay:0,pull:0,hist:[[dTs(e,now),e.clientX,e.clientY,dSight[0],0]]};
 });
 dZone.addEventListener('pointermove',e=>{
   if(!dHold||e.pointerId!==dHold.id)return;
   const G=dGeom(),s=G.s,now=performance.now(),dx=e.clientX-dHold.lx,dy=e.clientY-dHold.ly,ds=clamp(now-dHold.lt,8,34)/1000;
   dHold.lx=e.clientX;dHold.ly=e.clientY;dHold.lt=now;
+  if(!settings.dflick){
+    // pulling back: sideways lines the dart up until you start to pull; then the line-up holds and only the pull counts
+    const P=dPullMax(G),py=clamp(e.clientY-dHold.y0,0,P);
+    if(dHold.pull<DPMIN*.6)dHold.ax=clamp(dHold.ax+dx/s,-DB.R2o,DB.R2o);
+    if(py/P<DPMIN*.6)dHold.ps=now;
+    dHold.pull=py/P;dHand.oy=Math.min(56,py*.3);return;
+  }
   // the dart rides with your thumb: sideways it lines up under a number; once the thumb whips upward the line-up holds
   if(-dy/ds/G.b.width<DFLICK*.8)dHold.ax=clamp(dHold.ax+dx/s,-DB.R2o,DB.R2o);
   dHand.ox=0;dHand.oy=clamp(dHand.oy+dy,-(G.tipY-G.top)-G.len*.6,24);
-  const h=dHold.hist;h.push([now,e.clientX,e.clientY,dHold.ax,dHold.ay]);while(h.length>2&&now-h[0][0]>500)h.shift();
+  const h=dHold.hist,ce=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const c of ce.length?ce:[e])h.push([dTs(c,now),c.clientX,c.clientY,dHold.ax,dHold.ay]);while(h.length>2&&now-h[0][0]>500)h.shift();
 });
-// read the last stretch of the movement: was it a flick, how fast, and which way did it lean
+// when a touch sample really happened (falls back to now if the browser's clock for events looks different)
+const dTs=(e,now)=>{const t=e.timeStamp;return t&&Math.abs(t-now)<1000?t:now};
+// read the flick: was it one, how fast, and which way did it lean. Its speed is its fastest 40 ms, which comes out
+// the same however early or late the thumb leaves the glass. (It used to be the speed over the last 70 ms before the
+// thumb lifted, and the same flick could read twice as fast or half as fast depending on just when it lifted.)
 function dReadFlick(h,W){
-  if(h.length<2)return null;const end=h[h.length-1];
-  // time the last 70 ms or so of movement; a pause before the flick counts as one short step, so a quick flick from a still finger isn't read as slow
-  let i=h.length-1,T=0;while(i>0&&T<70){T+=clamp(h[i][0]-h[i-1][0],8,34);i--}
-  const a=h[i],dt=Math.max(16,T)/1000,vx=(end[1]-a[1])/dt,vy=(end[2]-a[2])/dt;
-  if(-vy/W<DFLICK||a[2]-end[2]<W*.05)return null;
-  // the ring stays where it was before the flick began
-  let k=h.length-1;while(k>0){const p=h[k-1],q=h[k],d=clamp(q[0]-p[0],8,34)/1000;if((p[2]-q[2])/d/W<DFLICK*.8)break;k--}
-  return {v:Math.hypot(vx,vy)/W,th:Math.atan2(vx,-vy),ax:h[k][3],ay:h[k][4]};
+  const n=h.length;if(n<2)return null;const end=h[n-1];
+  // a still thumb sends nothing, so a long gap between samples counts as one short step
+  const vt=[0];for(let i=1;i<n;i++)vt.push(vt[i-1]+clamp(h[i][0]-h[i-1][0],4,34));
+  const at=t=>{let i=n-1;while(i>0&&vt[i-1]>t)i--;if(!i)return [h[0][1],h[0][2]];const a=h[i-1],b=h[i],f=vt[i]>vt[i-1]?clamp((t-vt[i-1])/(vt[i]-vt[i-1]),0,1):1;return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]};
+  const WIN=40;let best=null;
+  for(let j=n-1;j>0&&vt[n-1]-vt[j]<250&&vt[j]>=WIN;j--){const [px,py]=at(vt[j]-WIN),up=(py-h[j][2])/WIN*1000;if(!best||up>best.up)best={up,side:(h[j][1]-px)/WIN*1000,j}}
+  if(!best){const dt=Math.max(16,vt[n-1]);best={up:(h[0][2]-end[2])/dt*1000,side:(end[1]-h[0][1])/dt*1000,j:n-1}}
+  // the ring stays where it was before the flick began: walk back from its fastest moment to where it got going
+  let k=best.j;while(k>0){const p=h[k-1],q=h[k],d=clamp(q[0]-p[0],8,34)/1000;if((p[2]-q[2])/d/W<DFLICK*.8)break;k--}
+  // how far the thumb rose in the last moments, wherever it slowed before lifting
+  let low=end[2];for(let i=n-1;i>=0&&vt[n-1]-vt[i]<300;i--)low=Math.max(low,h[i][2]);
+  if(best.up/W<DPEAKMIN||low-end[2]<W*.05)return null;
+  return {v:Math.hypot(best.side,best.up)/W,th:Math.atan2(best.side,best.up),ax:h[k][3],ay:h[k][4]};
 }
 const dUp=(e,cancel)=>{
   if(!dHold||e.pointerId!==dHold.id)return;
   const h=dHold,G=dGeom();
   if(cancel||!D||D.phase!=='aim'){dHold=null;dSight=[h.ax,0];return}
+  if(!settings.dflick){
+    if(h.pull<DPMIN){dHold=null;dSight=[h.ax,0];return}
+    const fy=dPullY(h.pull),sw=dSway(performance.now()-(h.ps||h.t0));
+    const x=h.ax+sw[0]+gaussD()*DSD_YOU,y=fy+sw[1]+gaussD()*DSD_YOU;D.lastFlick=fy;
+    const from=dHandTip(G,0);dSight=[h.ax,0];dThrow(x,y,from);return;
+  }
   const fl=dReadFlick(h.hist,G.b.width);
   if(!fl){dHold=null;dSight=[h.ax,0];return}
   const rel=fl.v/DIDEAL-1,eth=Math.sign(fl.th)*Math.max(0,Math.abs(fl.th)-.05);
-  const x=fl.ax+clamp(110*Math.sin(eth),-70,70)+gaussD()*DSD_YOU,y=clamp(-rel*DRISE,-DB.RV,DB.RV)+gaussD()*DSD_YOU;
+  const fy=clamp(-rel*DRISE,-DB.RV,DB.RV),x=fl.ax+clamp(110*Math.sin(eth),-70,70)+gaussD()*DSD_YOU,y=fy+gaussD()*DSD_YOU;D.lastFlick=fy;
   const from=dHandTip(G,0);dSight=[fl.ax,0];
   dThrow(x,y,from);
 };
@@ -3542,7 +3616,7 @@ $('dMenu2').addEventListener('click',()=>dLeave());
 
 // ---- pause and rules
 function renderDPause(){
-  $('dtgSound').setAttribute('aria-pressed',settings.sound);
+  $('dtgSound').setAttribute('aria-pressed',settings.sound);$('dtgLong').setAttribute('aria-pressed',settings.longLine);
   const nm=dName(1);$('dpauseInfo').textContent=D.mode==='cricket'?`Cricket against ${nm}. You have ${plural(D.rem[0],'point')} and ${dClosed(0)} of 7 closed, ${nm} has ${plural(D.rem[1],'point')} and ${dClosed(1)}.`:D.mode==='clock'?`Round the Clock against ${nm}. You're on ${D.clk[0]>20?'the bull':D.clk[0]}, ${nm} is on ${D.clk[1]>20?'the bull':D.clk[1]}.`:`${DMODES[D.mode].name} against ${nm}. You need ${D.rem[0]}, ${nm} needs ${D.rem[1]}.`;
   $('dRestart').textContent='Restart';dRestartArm=0;
 }
@@ -3552,6 +3626,7 @@ $('dPause').addEventListener('click',dPauseNow);
 $('dBack').addEventListener('click',()=>{$('dpause').hidden=true});
 $('dRestart').addEventListener('click',()=>{if(!dRestartArm){dRestartArm=1;$('dRestart').textContent='Tap again to restart';return}dNew(D.mode,D.level,D.first,D.cup)});
 $('dMenu').addEventListener('click',()=>{dSave();dLeave()});
+$('dtgLong').addEventListener('click',()=>{settings.longLine=!settings.longLine;store('settings',settings);renderDPause()});
 $('dtgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);renderDPause();dHud();if(SL)slideLevel(0)});
 $('dRules').addEventListener('click',()=>{if(!D)return;dHold=null;$('drulesTitle').textContent=DMODES[D.mode].name;$('drulesText').textContent=DMODES[D.mode].rule;$('drules').hidden=false});
 $('drulesClose').addEventListener('click',()=>{$('drules').hidden=true});
