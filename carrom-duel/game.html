@@ -395,7 +395,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @keyframes throb{to{transform:scale(1.08)}}
 @keyframes pop{from{transform:translateY(4px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.q.pend,.pl.low .ring,.pp.low .ring,.phone,.prail .tb.in{animation:none}.pline,.pbig,.pnote{transition:none}.phone{transform:rotate(-45deg)}.toast{transition:none}}
-@media (max-height:720px){#menu.saved .hm-hero{min-height:64px;height:11vh;margin-top:8px}.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
+@media (max-height:720px){#menu.saved .hm-hero{display:none}.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
 @media (max-height:640px){.hint{display:none}}
 /* short phones: a smaller end-of-game picture keeps Rematch on screen */
 @media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
@@ -1562,7 +1562,7 @@ const dur=ms=>{const s=Math.max(1,Math.round(ms/1000)),m=Math.floor(s/60),r=s%60
 const recLine=(r,nm,at)=>r.w>r.l?`You lead ${nm} ${r.w}–${r.l}${at}.`:r.l>r.w?`${nm} leads you ${r.l}–${r.w}${at}.`:`You and ${nm} are all square at ${r.w}–${r.l}${at}.`;
 function potted(p){return G.mode==='free'?G.scores[p]:9-onCount(G.bodies.filter(b=>b.k!=='s'),colorOf(p))}
 // a small picture of the board or table as it ended, for the results screen
-function boardShot(src,w){try{const h=Math.round(w*src.height/src.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);return c.toDataURL('image/jpeg',.86)}catch(e){return ''}}
+function boardShot(src,w,bg){try{const h=Math.round(w*src.height/src.width),c=document.createElement('canvas'),g=c.getContext('2d');c.width=w;c.height=h;if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.drawImage(src,0,0,w,h);return c.toDataURL('image/jpeg',.86)}catch(e){return ''}}
 const unlockNote=nu=>[nu.length?`${listNames(nu)} unlocked. Find ${nu.length>1?'them':'it'} in the Locker.`:'',newFirsts.length?`New on your honours board: ${newFirsts.join(', ')}.`:''].filter(Boolean).join(' ');
 function gameOver(){
   wake(false);
@@ -3428,7 +3428,7 @@ function dOver(){
   $('doverKicker').textContent=cu?cu.kick:`${DMODES[D.mode].name} against ${nm}`;
   $('doverTitle').textContent=cu?cu.title:won?'You won':`${nm} won`;
   $('doverScore').textContent=D.mode==='cricket'?(won?`You closed all seven, ${D.rem[0]} points to ${D.rem[1]}`:`${nm} closed all seven, ${D.rem[1]} points to ${D.rem[0]}`):D.mode==='clock'?(won?'You reached the bull first':`${nm} reached the bull first`):D.co?(won?`Finished on ${D.co.v} with the ${D.co.lab.toLowerCase().replace('bull','bull')}`:`${nm} finished on ${D.co.v}`):'';
-  D.calls=[];D.lit=null;dFrame(performance.now(),0);$('doverBoard').src=boardShot(dcv,480);
+  D.calls=[];D.lit=null;dFrame(performance.now(),0);$('doverBoard').src=boardShot(dcv,480,'#1f3a2e');
   $('doverFace').innerHTML=botFace(L);$('doverSay').textContent=cu&&cu.say||pick(END_LINES[L][won?'w':'l']);$('doverSay').parentElement.hidden=!$('doverSay').textContent;
   const facts=!DX01(D.mode)?`You threw ${plural(st.darts,'dart')}, and the game took ${dur(secs*1000)}.`:
     `You threw ${plural(st.darts,'dart')} and averaged ${avg.toFixed(1)} a turn. Your best turn was ${st.best}, and the game took ${dur(secs*1000)}.`;
