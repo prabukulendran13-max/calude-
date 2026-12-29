@@ -491,7 +491,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <div class="tgl">
           <button class="tg" id="stTimer" aria-pressed="true"><span>Shot timer<small>15 seconds a shot in carrom, 30 in 8-Ball</small></span><i></i></button>
           <button class="tg" id="stGuide" aria-pressed="true"><span>Aim guide<small>A dotted line shows where your shot heads</small></span><i></i></button>
-          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In carrom and 8-Ball, shows where your shot will really send the balls, at the power you pull. The bots never get it.</small></span><i></i></button>
+          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In carrom and 8-Ball, the lines from the first ball you hit run on long and straight, like the old extended guideline mod. The bots never get it.</small></span><i></i></button>
           <button class="tg" id="stDeflect" aria-pressed="false"><span>Where pucks go<small>In carrom, shows where the first puck you hit will travel</small></span><i></i></button>
         </div>
         <h2 class="set-h">How to play</h2>
@@ -1672,41 +1672,53 @@ function aimNow(){
   return null;
 }
 function dots(x,y,dx,dy,len,gap,r,col){ctx.fillStyle=col;for(let s=0;s<=len;s+=gap){ctx.beginPath();ctx.arc(x+dx*s,y+dy*s,r,0,7);ctx.fill()}}
-// The long line (a switch in Settings, for your shots only). It plays your shot through the game's own physics
-// and draws where the striker and the first piece it hits really go: grip on cut shots and cushions included.
+// The long line (a switch in Settings, for your shots only), after the old extended guideline mods: from the first
+// piece you'd hit, the piece's line and the striker's line run on dead straight, off the board, with no bounces.
+// It runs your shot through the game's own physics, so the contact point and both directions are the real ones
+// (grip on cut shots included); judging cushions and where things stop is still up to you.
+function longPath(bounces,cap){return {pts:[],rails:0,run:0,done:false,bounces,cap}}
+// add a point to a path: k is 'step', 'rail', 'ball' or 'pot'
+function longFeed(p,x,y,k){
+  if(p.done)return;const q=p.pts[p.pts.length-1];
+  if(p.rails>0&&q)p.run+=Math.hypot(x-q[0],y-q[1]);
+  p.pts.push([x,y]);
+  if(k==='ball'||k==='pot')p.done=true;
+  else if(k==='rail'){p.rails++;if(p.rails>p.bounces)p.done=true}
+  else if(p.run>p.cap)p.done=true;
+}
 let cLongC=null;
 function cLongSim(x,y,a,pw){
   const key=`${x.toFixed(1)}|${y}|${a.toFixed(4)}|${pw.toFixed(3)}|${G.bodies.map(b=>b.on?Math.round(b.x)+','+Math.round(b.y):'').join(';')}`;
   if(cLongC&&cLongC.key===key)return cLongC;
   const B=G.bodies.filter(b=>b.on&&b.k!=='s').map(b=>({...b})),st=makeStriker(x,y,a,pw,0);B.push(st);
-  const r={key,st:[[x,y]],after:[],obj:[],ghost:null,first:null,stPk:-1,objPk:-1};let ob=null,alen=0;
-  const add=(arr,b)=>{const q=arr[arr.length-1];if(arr===r.after){if(alen>S*1.5)return;if(q)alen+=Math.hypot(b.x-q[0],b.y-q[1])}arr.push([b.x,b.y])};
+  const r={key,st:longPath(1,Infinity),obj:longPath(0,Infinity),after:longPath(0,Infinity),ghost:null,first:null,obPos:null,objDir:null,stDir:null,stPk:-1,objPk:-1};let ob=null;const nrm=(vx,vy)=>{const l=Math.hypot(vx,vy);return l>1?[vx/l,vy/l]:null};
+  r.st.pts.push([x,y]);
+  const mine=()=>ob?r.after:r.st;
   const ev={hit(v,kind,hx,hy,p,q){
-      if(kind==='wall'){if(p===st)add(ob?r.after:r.st,st);if(ob&&p===ob)add(r.obj,ob);return}
-      if(!ob&&(p===st||q===st)){ob=p===st?q:p;r.first=ob;r.ghost=[st.x,st.y];add(r.st,st);add(r.after,st);add(r.obj,ob);return}
-      if(ob&&(p===ob||q===ob))add(r.obj,ob);if(ob&&(p===st||q===st))add(r.after,st)},
-    pot(b,p){if(b===st){r.stPk=p;add(ob?r.after:r.st,b)}if(ob&&b===ob){r.objPk=p;add(r.obj,b)}}};
+      if(kind==='wall'){if(p===st)longFeed(mine(),st.x,st.y,'rail');if(ob&&p===ob)longFeed(r.obj,ob.x,ob.y,'rail');return}
+      if(!ob&&(p===st||q===st)){if(r.st.done)return;ob=p===st?q:p;r.first=ob;r.ghost=[st.x,st.y];r.obPos=[ob.x,ob.y];r.objDir=nrm(ob.vx,ob.vy);r.stDir=nrm(st.vx,st.vy);longFeed(r.st,st.x,st.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([st.x,st.y]);return}
+      if(ob&&(p===ob||q===ob))longFeed(r.obj,ob.x,ob.y,'ball');if(ob&&(p===st||q===st))longFeed(r.after,st.x,st.y,'ball')},
+    pot(b,p){if(b===st&&!mine().done){r.stPk=p;longFeed(mine(),b.x,b.y,'pot')}if(ob&&b===ob&&!r.obj.done){r.objPk=p;longFeed(r.obj,b.x,b.y,'pot')}}};
   for(let i=0;i<3600;i++){
     step(B,ev);
-    if(i%3===2){if(st.on&&(st.vx||st.vy))add(ob?r.after:r.st,st);if(ob&&ob.on&&(ob.vx||ob.vy))add(r.obj,ob)}
-    if(!moving(B))break;
+    if(i%3===2){if(st.on&&(st.vx||st.vy))longFeed(mine(),st.x,st.y,'step');if(ob&&ob.on&&(ob.vx||ob.vy))longFeed(r.obj,ob.x,ob.y,'step')}
+    if(!moving(B)||(!ob&&r.st.done)||(ob&&r.obj.done&&r.after.done))break;
   }
-  if(st.on)add(ob?r.after:r.st,st);if(ob&&ob.on)add(r.obj,ob);
+  if(st.on)longFeed(mine(),st.x,st.y,'step');if(ob&&ob.on)longFeed(r.obj,ob.x,ob.y,'step');
   return cLongC=r;
 }
 function cLongLine(x,y,a,pw,from){
   const r=cLongSim(x,y,a,pw);
   const dotted=(pts,from,al)=>{for(const [rad,col] of [[4,`rgba(28,15,7,${.55*al})`],[2.8,`rgba(255,255,255,${al})`]]){ctx.fillStyle=col;let acc=0,next=from;
     for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],L=Math.hypot(x1-x0,y1-y0);while(next<=acc+L){const f=(next-acc)/L;ctx.beginPath();ctx.arc(x0+(x1-x0)*f,y0+(y1-y0)*f,rad,0,7);ctx.fill();next+=13}acc+=L}}};
-  const ring=(p,rad,al)=>{ctx.beginPath();ctx.arc(p[0],p[1],rad,0,7);ctx.lineWidth=2;ctx.strokeStyle=`rgba(255,250,235,${al})`;ctx.stroke()};
   const pocket=i=>{const [px,py]=POCKETS[i];ctx.beginPath();ctx.arc(px,py,PK+3,0,7);ctx.strokeStyle='#e8cf9a';ctx.lineWidth=4;ctx.stroke()};
-  const last=arr=>arr[arr.length-1];
-  dotted(r.st,from,1);
-  if(!r.first){if(r.stPk>=0)pocket(r.stPk);return}
-  ring(r.ghost,SR,.8);
-  dotted(r.obj,r.first.r+5,1);
-  if(r.objPk>=0)pocket(r.objPk);else ring(last(r.obj),r.first.r,.8);
-  dotted(r.after,SR+5,.5);
+  const ray=(p,d,from,al)=>{if(d)dotted([p,[p[0]+d[0]*2*S,p[1]+d[1]*2*S]],from,al)};
+  dotted(r.st.pts,from,1);
+  if(r.first){
+    ctx.beginPath();ctx.arc(r.ghost[0],r.ghost[1],SR,0,7);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,250,235,.8)';ctx.stroke();
+    ray(r.obPos,r.objDir,r.first.r+5,1);if(r.objPk>=0)pocket(r.objPk);
+    ray(r.ghost,r.stDir,SR+5,.5);
+  }
   if(r.stPk>=0)pocket(r.stPk);
 }
 function toWall(x,y,dx,dy,pad){
@@ -2806,45 +2818,47 @@ function poolHud(){
 
 // ---- drawing ----
 const W2C=(x,y)=>[(x+RAILW)*PK2,(y+RAILW)*PK2];
-// The long line (a switch in Settings, for your shots only). It plays your shot through the game's own physics,
-// with your spin and the power you pull, and draws where the cue ball and the first ball it hits really go:
-// cut throw, cushions and pocket jaws included. Before you pull, it uses the power of your last shot.
+// The long line (a switch in Settings, for your shots only), after the old 8-Ball extended stick guideline mod:
+// from the ghost ball, the object ball's line and the cue ball's line run on dead straight, off the table, with no
+// bounces. It runs your shot through the game's own physics with your spin and the power you pull (your last
+// shot's power before you pull), so the contact point and both directions are the real ones, cut throw included;
+// banks, spin's curve and where the balls stop are still yours to judge.
 let pLongC=null;
 function pLongSim(){
   const S=PGm,pw=S.pw>.015?S.pw:(S.lastPw||.45),sp=S.spin||{x:0,y:0},c0=cueOf(S.balls);
   const key=`${S.aim.toFixed(4)}|${pw.toFixed(3)}|${sp.x.toFixed(3)}|${sp.y.toFixed(3)}|${c0.x.toFixed(1)}|${c0.y.toFixed(1)}|${S.balls.map(b=>b.on?1:0).join('')}`;
   if(pLongC&&pLongC.key===key&&pLongC.S===S)return pLongC;
   const B=pclone(S.balls),cue=cueOf(B);cue.on=true;pstrike(cue,S.aim,pw,sp.x,sp.y);
-  const r={key,S,cue:[[cue.x,cue.y]],after:[],obj:[],first:null,ghost:null};let ob=null,alen=0;
-  const add=(arr,b)=>{const q=arr[arr.length-1];if(arr===r.after){if(alen>TL*1.6){r.capped=true;return}if(q)alen+=Math.hypot(b.x-q[0],b.y-q[1])}arr.push([b.x,b.y])};
+  const r={key,S,cue:longPath(1,Infinity),obj:longPath(0,Infinity),after:longPath(0,Infinity),first:null,ghost:null,obPos:null,objDir:null,cueDir:null};let ob=null;const nrm=(vx,vy)=>{const l=Math.hypot(vx,vy);return l>1?[vx/l,vy/l]:null};
+  r.cue.pts.push([cue.x,cue.y]);
+  const mine=()=>ob?r.after:r.cue;
   const ev={hit(a,c){
-      if(!ob&&(a===cue||c===cue)){ob=a===cue?c:a;r.first=ob.n;r.ghost=[cue.x,cue.y];add(r.cue,cue);add(r.after,cue);add(r.obj,ob);return}
-      if(ob&&(a===ob||c===ob))add(r.obj,ob);if(ob&&(a===cue||c===cue))add(r.after,cue)},
-    rail(b){if(b===cue)add(ob?r.after:r.cue,cue);if(ob&&b===ob)add(r.obj,ob)},
-    pot(b){if(b===cue)add(ob?r.after:r.cue,b);if(ob&&b===ob)add(r.obj,b)}};
+      if(!ob&&(a===cue||c===cue)){if(r.cue.done)return;ob=a===cue?c:a;r.first=ob.n;r.ghost=[cue.x,cue.y];r.obPos=[ob.x,ob.y];r.objDir=nrm(ob.vx,ob.vy);r.cueDir=nrm(cue.vx,cue.vy);longFeed(r.cue,cue.x,cue.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([cue.x,cue.y]);return}
+      if(ob&&(a===ob||c===ob))longFeed(r.obj,ob.x,ob.y,'ball');if(ob&&(a===cue||c===cue))longFeed(r.after,cue.x,cue.y,'ball')},
+    rail(b){if(b===cue)longFeed(mine(),cue.x,cue.y,'rail');if(ob&&b===ob)longFeed(r.obj,ob.x,ob.y,'rail')},
+    pot(b){if(b===cue)longFeed(mine(),b.x,b.y,'pot');if(ob&&b===ob)longFeed(r.obj,b.x,b.y,'pot')}};
   const N=14/PDT;
   for(let i=0;i<N;i++){
     pstep(B,ev);
-    if(i%3===2){if(cue.on&&(cue.vx||cue.vy))add(ob?r.after:r.cue,cue);if(ob&&ob.on&&(ob.vx||ob.vy))add(r.obj,ob)}
-    if(!pmoving(B))break;
+    if(i%3===2){if(cue.on&&(cue.vx||cue.vy))longFeed(mine(),cue.x,cue.y,'step');if(ob&&ob.on&&(ob.vx||ob.vy))longFeed(r.obj,ob.x,ob.y,'step')}
+    if(!pmoving(B)||(!ob&&r.cue.done)||(ob&&r.obj.done&&r.after.done))break;
   }
-  if(cue.on)add(ob?r.after:r.cue,cue);if(ob&&ob.on)add(r.obj,ob);
+  if(cue.on)longFeed(mine(),cue.x,cue.y,'step');if(ob&&ob.on)longFeed(r.obj,ob.x,ob.y,'step');
   return pLongC=r;
 }
 function pLongLine(g){
-  const r=pLongSim(),R=BRAD,last=a=>a[a.length-1];
+  const r=pLongSim(),R=BRAD;
   const path=(pts,al)=>{if(pts.length<2)return;g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=3;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()};
-  const ring=(p,al)=>{g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=3;g.beginPath();g.arc(p[0],p[1],R,0,7);g.stroke()};
   // start the line at the cue ball's edge
-  const c=r.cue.slice(),dx=Math.cos(PGm.aim),dy=Math.sin(PGm.aim);c[0]=[c[0][0]+dx*R,c[0][1]+dy*R];
+  const c=r.cue.pts.slice(),dx=Math.cos(PGm.aim),dy=Math.sin(PGm.aim);c[0]=[c[0][0]+dx*R,c[0][1]+dy*R];
   path(c,.9);
-  if(r.first===null){ring(last(r.cue),.9);return}
-  ring(r.ghost,.9);
-  if(!legalTargets(PGm.balls,PGm,PGm.turn).some(b=>b.n===r.first)){const [gx,gy]=r.ghost;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(gx-15,gy-15);g.lineTo(gx+15,gy+15);g.moveTo(gx+15,gy-15);g.lineTo(gx-15,gy+15);g.stroke();
+  if(r.first===null)return;
+  const [gx,gy]=r.ghost;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.arc(gx,gy,R,0,7);g.stroke();
+  if(!legalTargets(PGm.balls,PGm,PGm.turn).some(b=>b.n===r.first)){g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(gx-15,gy-15);g.lineTo(gx+15,gy+15);g.moveTo(gx+15,gy-15);g.lineTo(gx-15,gy+15);g.stroke();
     g.strokeStyle='#e0303c';g.lineWidth=2.5;g.stroke();return}
-  path(r.obj,.9);ring(last(r.obj),.9);
-  // the cue ball's own path after contact, cut short on long runs (no end ring then, as it rolls on)
-  path(r.after,.45);if(!r.capped)ring(last(r.after),.45);
+  const ray=(p,d,al)=>{if(d)path([[p[0]+d[0]*R,p[1]+d[1]*R],[p[0]+d[0]*2.5*TL,p[1]+d[1]*2.5*TL]],al)};
+  ray(r.obPos,r.objDir,.9);
+  ray(r.ghost,r.cueDir,.45);
 }
 function pRay(B,x,y,dx,dy){
   // first ball the cue ball would touch, or the cushion line it reaches
