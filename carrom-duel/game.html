@@ -3193,7 +3193,8 @@ function dThrow(x,y,from){
 function dLand(){
   const f=D.fly;D.fly=null;const P=f.p,V=D.visit;
   const x=clamp(f.x,-DB.RV+6,DB.RV-6),y=clamp(f.y,-DB.RV+6,DB.RV-6),res=dScore(x,y),pre=D.rem[P];
-  D.darts.push({x,y,p:P,t0:performance.now(),rot:f.rot||0});V.res.push(res);V.n++;D.stats[P].darts++;
+  // a dart that misses the board altogether glances off the wall and drops away, rather than hang in the air
+  D.darts.push({x,y,p:P,t0:performance.now(),rot:f.rot||0,off:Math.hypot(x,y)>DB.RN-1});V.res.push(res);V.n++;D.stats[P].darts++;
   dsfxHit(res.m==='M'?(Math.hypot(x,y)>DB.RN?'wall':'ring'):'board');
   D.calls.push({t:res.s,x,y,t0:performance.now(),small:true});
   D.lit={x,y,res,t0:performance.now(),hold:false};
@@ -3375,7 +3376,9 @@ function dGuideBeds(){
 function dFrame(t,dt){
   if(!D)return;
   const g=dctx,now=performance.now(),live=$('dpause').hidden;
-  g.setTransform(1,0,0,1,0,0);g.drawImage(dBG,0,0);g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);
+  // wipe the whole square first: the board picture is see-through outside its circle, so without this a dart or a
+  // dart's tail drawn out there (a miss, or a dart high in the 20) stayed painted on for the rest of the game
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,dcv.width,dcv.height);g.drawImage(dBG,0,0);g.setTransform(dK,0,0,dK,DB.RV*dK,DB.RV*dK);
   // the bot eases its ring over its target, slides its dart under it, then flicks
   D.cpuOy=0;
   if(D.phase==='cpu'&&D.cpuMove&&live){
@@ -3395,7 +3398,9 @@ function dFrame(t,dt){
       g.save();g.beginPath();dBedPath(g,L.res.m,L.res.n,r);g.clip();g.setTransform(1,0,0,1,0,0);g.drawImage(dBG,0,0);g.restore();
       g.beginPath();dBedPath(g,L.res.m,L.res.n,r);g.fillStyle=`rgba(255,250,236,${.2*e})`;g.fill();g.lineWidth=1.6;g.strokeStyle=`rgba(255,250,236,${.95*e})`;g.stroke()}}
   // darts in the board
-  for(const d of D.darts){const age=(now-d.t0)/1000,wob=age<.45?Math.sin(age*38)*.07*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDartFront(g,d.x,d.y,d.p,wob,al,d.rot)}
+  for(const d of D.darts){const age=(now-d.t0)/1000;
+    if(d.off){const f=Math.max(0,(age-.12)/.5);if(f<1)drawDartFront(g,d.x+f*6*Math.sign(d.x||1),d.y+f*f*90,d.p,0,1-f*f,(d.rot||0)+f*.9*Math.sign(d.x||1));continue}
+    const wob=age<.45?Math.sin(age*38)*.07*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDartFront(g,d.x,d.y,d.p,wob,al,d.rot)}
   // the scores count down to their new totals
   for(const p of [0,1]){const tv=dVal(p);if(D.show[p]!==tv){const df=tv-D.show[p];D.show[p]=Math.abs(df)<.6?tv:D.show[p]+df*Math.min(1,dt*9);const el=$('dsc'+p),tx=String(Math.round(D.show[p]));if(el.textContent!==tx)el.textContent=tx}}
   // what each dart scored, and the turn's total
