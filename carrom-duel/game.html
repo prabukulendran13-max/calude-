@@ -752,7 +752,12 @@ function step(B,ev){
       if(a.vx===0&&a.vy===0&&b.vx===0&&b.vy===0)continue;
       const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r,d2=dx*dx+dy*dy;
       if(d2>=rr*rr)continue;
-      const d=Math.sqrt(d2)||1e-6,nx=dx/d,ny=dy/d,ia=1/a.m,ib=1/b.m,it=ia+ib,ov=rr-d;
+      // wind both back to the moment they touched, so the bounce works from the true contact (not from
+      // however deep a fast piece sank in during one step), then carry them on to the end of the step
+      const rvx=b.vx-a.vx,rvy=b.vy-a.vy,vv=rvx*rvx+rvy*rvy,pv=dx*rvx+dy*rvy;let tb=0;
+      if(vv>1e-6&&pv<0){tb=(pv+Math.sqrt(pv*pv-vv*(d2-rr*rr)))/vv;tb=tb<0?0:tb>DT?DT:tb}
+      a.x-=a.vx*tb;a.y-=a.vy*tb;b.x-=b.vx*tb;b.y-=b.vy*tb;
+      const ex=b.x-a.x,ey=b.y-a.y,e2=ex*ex+ey*ey,d=Math.sqrt(e2)||1e-6,nx=ex/d,ny=ey/d,ia=1/a.m,ib=1/b.m,it=ia+ib,ov=Math.max(0,rr-d);
       a.x-=nx*ov*ia/it;a.y-=ny*ov*ia/it;b.x+=nx*ov*ib/it;b.y+=ny*ov*ib/it;
       const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
       if(vn<0){
@@ -762,8 +767,9 @@ function step(B,ev){
         let Jt=-ut/(3*it);Jt=Jt>lim?lim:Jt<-lim?-lim:Jt;
         a.vx-=(J*nx+Jt*tx)*ia;a.vy-=(J*ny+Jt*ty)*ia;b.vx+=(J*nx+Jt*tx)*ib;b.vy+=(J*ny+Jt*ty)*ib;
         a.w=wa-2*Jt*ia/a.r;b.w=wb-2*Jt*ib/b.r;
-        if(ev.hit)ev.hit(-vn,'piece',a.x+nx*a.r,a.y+ny*a.r,a,b);
+        if(ev.hit)ev.hit(-vn,'piece',a.x+nx*a.r,a.y+ny*a.r,a,b,a.x,a.y,b.x,b.y);
       }
+      a.x+=a.vx*tb;a.y+=a.vy*tb;b.x+=b.vx*tb;b.y+=b.vy*tb;
       clampWall(a);clampWall(b);
     }
   }
@@ -1694,9 +1700,9 @@ function cLongSim(x,y,a,pw){
   const r={key,st:longPath(1,Infinity),obj:longPath(0,Infinity),after:longPath(0,Infinity),ghost:null,first:null,obPos:null,objDir:null,stDir:null,stPk:-1,objPk:-1};let ob=null;const nrm=(vx,vy)=>{const l=Math.hypot(vx,vy);return l>1?[vx/l,vy/l]:null};
   r.st.pts.push([x,y]);
   const mine=()=>ob?r.after:r.st;
-  const ev={hit(v,kind,hx,hy,p,q){
+  const ev={hit(v,kind,hx,hy,p,q,ax,ay,bx,by){
       if(kind==='wall'){if(p===st)longFeed(mine(),st.x,st.y,'rail');if(ob&&p===ob)longFeed(r.obj,ob.x,ob.y,'rail');return}
-      if(!ob&&(p===st||q===st)){if(r.st.done)return;ob=p===st?q:p;r.first=ob;r.ghost=[st.x,st.y];r.obPos=[ob.x,ob.y];r.objDir=nrm(ob.vx,ob.vy);r.stDir=nrm(st.vx,st.vy);longFeed(r.st,st.x,st.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([st.x,st.y]);return}
+      if(!ob&&(p===st||q===st)){if(r.st.done)return;ob=p===st?q:p;r.first=ob;const k=p===st;r.ghost=k?[ax,ay]:[bx,by];r.obPos=k?[bx,by]:[ax,ay];r.objDir=nrm(ob.vx,ob.vy);r.stDir=nrm(st.vx,st.vy);longFeed(r.st,st.x,st.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([st.x,st.y]);return}
       if(ob&&(p===ob||q===ob))longFeed(r.obj,ob.x,ob.y,'ball');if(ob&&(p===st||q===st))longFeed(r.after,st.x,st.y,'ball')},
     pot(b,p){if(b===st&&!mine().done){r.stPk=p;longFeed(mine(),b.x,b.y,'pot')}if(ob&&b===ob&&!r.obj.done){r.objPk=p;longFeed(r.obj,b.x,b.y,'pot')}}};
   for(let i=0;i<3600;i++){
@@ -2362,11 +2368,28 @@ function pstep(B,ev){
   for(let i=0;i<n;i++){const a=B[i];if(!a.on)continue;const am=a.vx||a.vy||a.rx||a.ry;
     for(let j=i+1;j<n;j++){const c=B[j];if(!c.on)continue;if(!am&&!(c.vx||c.vy||c.rx||c.ry))continue;
       const dx=c.x-a.x,dy=c.y-a.y,d2=dx*dx+dy*dy;if(d2>=R2||d2===0)continue;
+      // A fast ball sinks into the other within one step. Wind both back to the moment they touched and
+      // bounce them from there, so the struck ball leaves along the true line of centres, whatever the
+      // power or the step timing (it used to come off up to a few degrees wrong, and jump as you aimed).
+      const rvx=c.vx-a.vx,rvy=c.vy-a.vy,vv=rvx*rvx+rvy*rvy,pv=dx*rvx+dy*rvy;
+      if(vv>1e-6&&pv<0){
+        let tb=(pv+Math.sqrt(pv*pv-vv*(d2-R2)))/vv;tb=tb<0?0:tb>dt?dt:tb;
+        const ax=a.x-a.vx*tb,ay=a.y-a.vy*tb,cx=c.x-c.vx*tb,cy=c.y-c.vy*tb,el=Math.hypot(cx-ax,cy-ay)||1e-9,nx=(cx-ax)/el,ny=(cy-ay)/el;
+        const vr=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
+        if(vr>0){
+          const J=(1+EB)/2*vr;a.vx-=J*nx;a.vy-=J*ny;c.vx+=J*nx;c.vy+=J*ny;
+          a.x=ax+a.vx*tb;a.y=ay+a.vy*tb;c.x=cx+c.vx*tb;c.y=cy+c.vy*tb;
+          const fx=c.x-a.x,fy=c.y-a.y,f2=fx*fx+fy*fy;
+          if(f2<R2&&f2>0){const f=Math.sqrt(f2),ox=fx/f,oy=fy/f,ov=(2*R-f)/2;a.x-=ox*ov;a.y-=oy*ov;c.x+=ox*ov;c.y+=oy*ov}
+          if(ev&&ev.hit)ev.hit(a,c,vr,ax,ay,cx,cy);
+          continue;
+        }
+      }
       const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=(2*R-d)/2;
       a.x-=nx*ov;a.y-=ny*ov;c.x+=nx*ov;c.y+=ny*ov;
       const vr=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;if(vr<=0)continue;
       const J=(1+EB)/2*vr;a.vx-=J*nx;a.vy-=J*ny;c.vx+=J*nx;c.vy+=J*ny;
-      if(ev&&ev.hit)ev.hit(a,c,vr);
+      if(ev&&ev.hit)ev.hit(a,c,vr,a.x,a.y,c.x,c.y);
     }}
   for(const b of B){
     if(!b.on)continue;
@@ -2832,8 +2855,8 @@ function pLongSim(){
   const r={key,S,cue:longPath(1,Infinity),obj:longPath(0,Infinity),after:longPath(0,Infinity),first:null,ghost:null,obPos:null,objDir:null,cueDir:null};let ob=null;const nrm=(vx,vy)=>{const l=Math.hypot(vx,vy);return l>1?[vx/l,vy/l]:null};
   r.cue.pts.push([cue.x,cue.y]);
   const mine=()=>ob?r.after:r.cue;
-  const ev={hit(a,c){
-      if(!ob&&(a===cue||c===cue)){if(r.cue.done)return;ob=a===cue?c:a;r.first=ob.n;r.ghost=[cue.x,cue.y];r.obPos=[ob.x,ob.y];r.objDir=nrm(ob.vx,ob.vy);r.cueDir=nrm(cue.vx,cue.vy);longFeed(r.cue,cue.x,cue.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([cue.x,cue.y]);return}
+  const ev={hit(a,c,vr,ax,ay,cx,cy){
+      if(!ob&&(a===cue||c===cue)){if(r.cue.done)return;ob=a===cue?c:a;r.first=ob.n;const k=a===cue;r.ghost=k?[ax,ay]:[cx,cy];r.obPos=k?[cx,cy]:[ax,ay];r.objDir=nrm(ob.vx,ob.vy);r.cueDir=nrm(cue.vx,cue.vy);longFeed(r.cue,cue.x,cue.y,'ball');r.obj.pts.push([ob.x,ob.y]);r.after.pts.push([cue.x,cue.y]);return}
       if(ob&&(a===ob||c===ob))longFeed(r.obj,ob.x,ob.y,'ball');if(ob&&(a===cue||c===cue))longFeed(r.after,cue.x,cue.y,'ball')},
     rail(b){if(b===cue)longFeed(mine(),cue.x,cue.y,'rail');if(ob&&b===ob)longFeed(r.obj,ob.x,ob.y,'rail')},
     pot(b){if(b===cue)longFeed(mine(),b.x,b.y,'pot');if(ob&&b===ob)longFeed(r.obj,b.x,b.y,'pot')}};
