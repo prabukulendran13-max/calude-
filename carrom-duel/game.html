@@ -654,7 +654,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <h3>Throwing</h3>
       <ul>
         <li>Your dart waits under the board. Put your thumb below the board and slide it left or right to line the dart up under the number you want.</li>
-        <li>Flick up and let go to throw. How hard you flick sets how high it lands: a gentle flick drops low, a medium one reaches the middle, a quick one the top. A flick that leans pulls the dart sideways.</li>
+        <li>Flick up and let go to throw. How hard you flick sets how high it lands: softer drops lower, harder flies higher. A flick that leans pulls the dart sideways.</li>
         <li>Let go slowly and nothing is thrown, so you can line up again.</li>
         <li>Each turn is three darts.</li>
       </ul>
@@ -1607,7 +1607,7 @@ function hud(){
   $('scSub').hidden=G.mode!=='free';setText('scSub',`First to ${TARGET}`);
   setText('turnLine',!live?'':G.turn===0?'Your shot':`${nm}'s shot`);
   const lastWait=G.mode==='carrom'&&G.turn===0&&G.queen.st==='board'&&G.winner===null&&onCount(G.bodies,colorOf(0))===1;
-  setText('hintLine',G.queen.st==='pending'&&G.queen.by===0&&G.turn===0?'Pot one more to cover the queen.':lastWait?'Pot the queen, then cover it.':G.turn===0&&stats.shots.length<10?HINT_NEW:GOAL[G.mode]);
+  setText('hintLine',G.queen.st==='pending'&&G.queen.by===0&&G.turn===0?'Pot one more to cover the queen.':lastWait?'Pot the queen, then cover it.':G.turn===0&&stats.shots.length<10?HINT_NEW:stats.shots.length<30?GOAL[G.mode]:'');
   setText('btnSound',settings.sound?'Sound on':'Sound off');$('btnSound').setAttribute('aria-pressed',settings.sound);
   sl0.classList.toggle('on',canPlace());
   sl1.classList.toggle('on',!!G&&G.turn===1&&CPU_PH.includes(G.phase));
