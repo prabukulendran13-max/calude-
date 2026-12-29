@@ -292,41 +292,59 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 .hm-hero{position:relative}
 .hm-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #segDMode{grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.4fr)}
-#pool{position:fixed;inset:0;z-index:4;background:var(--cg);display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:max(6px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
-.phud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;min-height:54px}
-.pp{display:flex;align-items:center;gap:10px}
-.pp.r{justify-content:flex-end}
-.pp .ring{width:48px;height:48px}
-.pinfo{display:flex;flex-direction:column;gap:4px}
-.pp.r .pinfo{align-items:flex-end}
-.pinfo b{font:600 18px/1 var(--sans);white-space:nowrap;color:var(--crm)}
+#pool{position:fixed;inset:0;z-index:4;background:radial-gradient(120% 95% at 50% 58%,#1b3027 0,#0f1a15 72%);display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;padding:max(4px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.phud{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:44px}
+.pmenu{width:40px;height:40px;padding:8px;border:0;border-radius:50%;background:rgba(239,230,210,.08);box-shadow:inset 0 0 0 1px rgba(212,178,122,.35);cursor:pointer}
+.pmenu svg{width:100%;height:100%;fill:none;stroke:var(--cr);stroke-width:2;stroke-linecap:round}
+.pp{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.pp.r{justify-content:flex-start}
+.pp .ring{width:40px;height:40px;flex:none}
+.pinfo{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
+.pp.r .pinfo{align-items:flex-start}
+.pinfo b{font:600 14px/1 var(--sans);white-space:nowrap;color:var(--crm)}
 .pp.on .pinfo b{color:var(--cr)}
-.pinfo em{font-style:normal;font-weight:500;font-size:15px;color:var(--brt);margin-left:6px}
-.tray{display:flex;gap:3px;min-height:20px}
-.tray .open{font-size:14px;line-height:20px;color:var(--sg);white-space:nowrap}
-.tb{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(239,230,210,.75);font:600 10px/1 var(--sans);font-style:normal;color:#161616;padding-top:1px}
-.tb::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#f6efdc;z-index:-1}
+.pinfo em{font-style:normal;font-weight:500;font-size:13px;color:var(--brt);margin-left:6px}
+.tray{display:flex;gap:3px;min-height:18px}
+.tray .open{font-size:13px;line-height:18px;color:var(--sg);white-space:nowrap}
+.tb{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(239,230,210,.75);font:600 9.5px/1 var(--sans);font-style:normal;color:#161616;padding-top:1px}
+.tb::before{content:"";position:absolute;inset:3.5px;border-radius:50%;background:#f6efdc;z-index:-1}
 .tb.st{background:linear-gradient(#f2eee4 0 25%,var(--c) 25% 75%,#f2eee4 75%)}
 .tb.gone{opacity:.22;filter:grayscale(1)}
-.pmsg{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:min(42vw,420px)}
-.pmsg b{font:600 20px/1.2 var(--sans);color:var(--cr);min-height:24px}
-.pmsg span{font-size:15px;line-height:1.3;color:var(--crm);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pmain{display:grid;grid-template-columns:70px minmax(0,1fr) 84px;gap:12px;min-height:0;align-items:center}
-.pcol{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:100%;min-height:0}
-.plbl{font-size:14px;line-height:1.1;color:var(--crm);text-align:center}
+.tb.nil{background:none;box-shadow:inset 0 0 0 1.5px rgba(239,230,210,.28)}
+.tb.nil::before{content:none}
+.pnote{position:absolute;top:calc(100% + 2px);z-index:3;margin:0;padding:3px 10px 2px;border-radius:11px;background:rgba(10,18,14,.92);box-shadow:inset 0 0 0 1px rgba(242,160,151,.55);font:500 13px/1.3 var(--sans);color:var(--cr);white-space:nowrap;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none}
+#pnote0{right:0}#pnote1{left:0}
+.pnote.show{opacity:1;transform:none}
+.pmain{display:grid;grid-template-columns:44px minmax(0,1fr) 62px;gap:8px;min-height:0;align-items:center}
+.pcol{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;min-height:0}
 .pstage{position:relative;height:100%;min-height:0;display:grid;place-items:center}
-#pcv{display:block;touch-action:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-.pstage .toast{top:50%}
-.pbar{--p:0;position:relative;width:46px;height:min(74%,300px);border-radius:23px;background:linear-gradient(90deg,#c9a46a,#e2c592 50%,#c9a46a);box-shadow:0 0 0 1px rgba(0,0,0,.35);overflow:hidden;touch-action:none;cursor:ns-resize}
-.pfill{position:absolute;left:0;right:0;top:0;height:calc(var(--p)*100%);background:var(--cgd)}
-.pgrip{position:absolute;left:6px;right:6px;top:calc(var(--p)*(100% - 14px) + 4px);height:6px;border-radius:3px;background:var(--cr);box-shadow:0 0 0 1.5px var(--cgd)}
-.ppct{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:600 14px var(--sans);color:var(--cgd)}
-.spinbtn{--sx:0;--sy:0;position:relative;flex:none;width:62px;height:62px;padding:0;border-radius:50%;border:0;background:var(--cr);box-shadow:0 0 0 3px var(--br)}
+.ptable{position:relative}
+.ptable canvas{display:block}
+.ptable .toast{top:50%}
+.pline{position:absolute;left:27%;bottom:max(0px,calc((var(--rail,26px) - 23px)/2));z-index:2;margin:0;max-width:44%;transform:translate(-50%,4px);padding:3px 12px 2px;border-radius:12px;background:rgba(10,18,14,.88);font:500 14px/1.35 var(--sans);color:var(--crm);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.pline.show{opacity:1;transform:translate(-50%,0)}
+.pline.r{left:73%}
+.pline b{font-weight:600;color:var(--cr)}
+.pline b:not(:empty)+span:not(:empty)::before{content:". "}
+.pbig{position:absolute;inset:0;z-index:2;display:grid;place-items:center;margin:0;font:400 clamp(30px,7vh,52px)/1 var(--serif);color:var(--cr);text-shadow:0 2px 0 #13201a,0 0 18px rgba(0,0,0,.6);opacity:0;transform:scale(.94);transition:opacity .3s,transform .3s;pointer-events:none}
+.pbig.show{opacity:1;transform:none}
+.pbar{--p:0;position:relative;width:40px;height:min(80%,300px);touch-action:none;cursor:ns-resize;overflow:hidden;border-radius:14px}
+.pbar::before{content:"";position:absolute;left:10px;right:10px;top:0;bottom:0;border-radius:10px;background:rgba(0,0,0,.42);box-shadow:inset 0 0 0 1px rgba(212,178,122,.38)}
+.pfill{position:absolute;left:10px;right:10px;top:0;height:calc(var(--p)*100%);border-radius:10px 10px 0 0;background:linear-gradient(180deg,rgba(212,178,122,.08),rgba(212,178,122,.42))}
+.pgrip{position:absolute;left:14px;right:14px;top:calc(6px + var(--p)*(100% - 46px));height:calc(100% - 12px);border-radius:6px;background:linear-gradient(180deg,#f3ecdc 0 9px,#2a1a10 9px 11px,#e2c592 11px 52%,#9a6a3e 52% 56%,#3a2414 56% 100%);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.ppct{display:none}
+.pside{gap:12px}
+.prow{display:flex;gap:8px;height:min(78%,300px);align-items:stretch}
+.spinbtn{--sx:0;--sy:0;position:relative;flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--cr);box-shadow:0 0 0 2.5px var(--br)}
+.spinbtn i{width:10px!important;height:10px!important}
 .spinbtn::before,.spinball::before{content:"";position:absolute;left:50%;top:10%;bottom:10%;width:1px;background:rgba(31,58,46,.3)}
 .spinbtn::after,.spinball::after{content:"";position:absolute;top:50%;left:10%;right:10%;height:1px;background:rgba(31,58,46,.3)}
 .spinbtn i,.spinball i{position:absolute;left:calc(50% + var(--sx)*32%);top:calc(50% + var(--sy)*32%);width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;background:var(--ox);box-shadow:0 0 0 2px var(--cr),0 0 0 3px var(--ox);z-index:1}
-.wheel{width:44px;height:min(36%,150px);margin-top:8px;border-radius:8px;background:repeating-linear-gradient(180deg,#3a2414 0 5px,#8a6040 5px 9px,#5a3720 9px 13px);box-shadow:0 0 0 1px rgba(212,178,122,.45),inset 0 12px 10px rgba(0,0,0,.5),inset 0 -12px 10px rgba(0,0,0,.5);touch-action:none;cursor:ns-resize}
-.pcol .btn-s{width:84px;min-height:44px;margin-top:10px}
+.wheel{width:28px;height:100%;border-radius:8px;background:repeating-linear-gradient(180deg,#3a2414 0 5px,#8a6040 5px 9px,#5a3720 9px 13px);box-shadow:0 0 0 1px rgba(212,178,122,.45),inset 0 12px 10px rgba(0,0,0,.5),inset 0 -12px 10px rgba(0,0,0,.5);touch-action:none;cursor:ns-resize}
+.prail{position:relative;width:22px;display:flex;flex-direction:column-reverse;justify-content:flex-start;align-items:center;gap:2px;padding:3px 0;border-radius:11px;background:rgba(0,0,0,.42);box-shadow:inset 0 0 0 1px rgba(212,178,122,.38);overflow:hidden}
+.prail .tb{width:17px;height:17px;font-size:9px}
+.prail .tb.in{animation:pdrop .5s cubic-bezier(.5,0,.75,0) both}
+@keyframes pdrop{from{transform:translateY(-320px)}to{transform:none}}
 .spinov{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:10px;background:rgba(10,18,14,.74)}
 .sheet.spinp{width:min(340px,100%);padding:14px 18px 16px}
 .sheet.spinp h2{font-size:28px}
@@ -350,8 +368,6 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @media (orientation:landscape) and (max-height:520px){
   .sheet.two{width:min(700px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:center;padding:14px 18px}
   .sheet.two .btn-p{margin-top:0}
-  .phud{min-height:48px}
-  .pmsg b{font-size:18px}
 }
 
 .upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:8;padding:10px 18px 8px;border-radius:6px;border:0;background:var(--cr);color:var(--cg);font:600 16px/1.2 var(--sans);box-shadow:0 0 0 1px var(--br),0 4px 12px rgba(0,0,0,.3);white-space:nowrap}
@@ -359,7 +375,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @keyframes blink{50%{opacity:.25}}
 @keyframes throb{to{transform:scale(1.08)}}
 @keyframes pop{from{transform:translateY(4px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.q.pend,.pl.low .ring,.pp.low .ring,.phone{animation:none}.phone{transform:rotate(-45deg)}.toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.q.pend,.pl.low .ring,.pp.low .ring,.phone,.prail .tb.in{animation:none}.pline,.pbig,.pnote{transition:none}.phone{transform:rotate(-45deg)}.toast{transition:none}}
 @media (max-height:720px){.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
 @media (max-height:640px){.hint{display:none}}
 /* short phones: a smaller end-of-game picture keeps Rematch on screen */
@@ -555,17 +571,17 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 
   <section id="pool" hidden aria-label="8-Ball table">
     <div class="phud">
-      <div class="pp" id="pp0"><div class="ring"><div class="ava" id="pava0"></div></div><div class="pinfo"><b>You<em id="pg0"></em></b><div class="tray" id="ptray0"></div></div></div>
-      <div class="pmsg"><b id="pturn" role="status" aria-live="polite"></b><span id="pmsg"></span></div>
-      <div class="pp r" id="pp1"><div class="pinfo"><b><span id="pnm1">Pro Bot</span><em id="pg1"></em></b><div class="tray" id="ptray1"></div></div><div class="ring"><div class="ava" id="pava1"></div></div></div>
+      <button class="pmenu" id="pPause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <div class="pp" id="pp0"><div class="pinfo"><b>You<em id="pg0"></em></b><div class="tray" id="ptray0"></div></div><div class="ring"><div class="ava" id="pava0"></div></div><p class="pnote" id="pnote0" role="status" aria-live="polite"></p></div>
+      <div class="pp r" id="pp1"><div class="ring"><div class="ava" id="pava1"></div></div><div class="pinfo"><b><span id="pnm1">Pro Bot</span><em id="pg1"></em></b><div class="tray" id="ptray1"></div></div><p class="pnote" id="pnote1" role="status" aria-live="polite"></p></div>
+      <span class="pspacer" aria-hidden="true"></span>
     </div>
     <div class="pmain">
-      <div class="pcol"><span class="plbl">Power</span><div class="pbar" id="pbar" aria-label="Power: pull down and let go to shoot"><div class="pfill"></div><div class="pgrip"></div><span class="ppct" id="ppct"></span></div><span class="plbl">Pull down</span></div>
-      <div class="pstage" id="pstage"><canvas id="pcv" aria-label="Pool table"></canvas><div class="toast" id="ptoast" role="status" aria-live="polite"></div></div>
-      <div class="pcol">
-        <button class="spinbtn" id="pSpinBtn" aria-label="Set spin"><i id="pspinmini"></i></button><span class="plbl">Spin</span>
-        <div class="wheel" id="pwheel" aria-label="Fine aim: drag up or down"></div><span class="plbl">Fine aim</span>
-        <button class="btn-s" id="pPause">Pause</button>
+      <div class="pcol"><div class="pbar" id="pbar" aria-label="Power: pull down and let go to shoot"><div class="pfill"></div><div class="pgrip"></div><span class="ppct" id="ppct"></span></div></div>
+      <div class="pstage" id="pstage"><div class="ptable" id="ptable"><canvas id="pcv" aria-label="Pool table"></canvas><div class="toast" id="ptoast" role="status" aria-live="polite"></div><p class="pline" id="pline" role="status" aria-live="polite"><b id="pturn"></b><span id="pmsg"></span></p><p class="pbig" id="pbig" aria-live="polite"></p></div></div>
+      <div class="pcol pside">
+        <button class="spinbtn" id="pSpinBtn" aria-label="Set spin"><i id="pspinmini"></i></button>
+        <div class="prow"><div class="wheel" id="pwheel" aria-label="Fine aim: drag up or down"></div><div class="prail" id="prail" aria-label="Potted balls"></div></div>
       </div>
     </div>
     <div class="spinov" id="pspin" hidden><div class="sheet spinp"><h2>Spin</h2><p>Top to follow through, bottom to draw back, a side to change how it comes off a cushion.</p><div class="spinball" id="pspinball"><i id="pspindot"></i></div><div class="row2" style="margin-top:14px"><button class="btn-s" id="pSpinReset">Centre</button><button class="btn-s" id="pSpinDone">Done</button></div></div></div>
@@ -2483,7 +2499,7 @@ const GNAME={solid:'Solids',stripe:'Stripes'};
 function poolLayout(){
   const st=$('pstage'),w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;
   let cw=w,ch=w*PTH/PTW;if(ch>h){ch=h;cw=h*PTW/PTH}
-  pcv.style.width=Math.floor(cw)+'px';pcv.style.height=Math.floor(ch)+'px';
+  pcv.style.width=Math.floor(cw)+'px';pcv.style.height=Math.floor(ch)+'px';$('ptable').style.setProperty('--rail',(cw*RAILW/PTW).toFixed(1)+'px');
   const dpr=Math.min(3,window.devicePixelRatio||1);
   pcv.width=Math.round(cw*dpr);pcv.height=Math.round(ch*dpr);PK2=pcv.width/PTW;
   PBG=document.createElement('canvas');PBG.width=pcv.width;PBG.height=pcv.height;
@@ -2577,18 +2593,27 @@ function spinBalls(B,dt){
 function poolNew(level,breaker,cup,resuming){
   newFirsts=[];
   PGm={cup:cup||null,vis:0,level,balls:poolRack(),groups:[null,null],turn:breaker,first:breaker,brk:true,call:-1,inHand:true,kitchen:true,phase:'wait',tl:PTURN,aim:0,pw:0,spin:{x:0,y:0},
-    stats:[{shots:0,pots:0,fouls:0},{shots:0,pots:0,fouls:0}],winner:null,how:'',rec:null,anims:[],t0:Date.now(),cpu:null,potted:[[],[]],msg:''};
+    stats:[{shots:0,pots:0,fouls:0},{shots:0,pots:0,fouls:0}],winner:null,how:'',rec:null,anims:[],t0:Date.now(),cpu:null,potted:[[],[]],rail:[],msg:'',shown:-1,hinted8:false};
   pIn=pBar=pWheel=null;
   PL.on=true;document.body.classList.add('pool-on');$('pool').hidden=false;$('menu').hidden=true;$('pover').hidden=$('ppause').hidden=true;
-  setPoolFaces();poolLayout();wake(true);poolHud();
+  setPoolFaces();poolLayout();wake(true);pQuiet();pRail();poolHud();
   if(!resuming)setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
 }
 function setPoolFaces(){$('pava0').innerHTML=YOU_FACE;$('pava1').innerHTML=botFace(PGm.level);$('pnm1').textContent=pName(1)}
 function pOn8(p){const g=PGm.groups[p];return g!==null&&pcount(PGm.balls,g)===0}
-function pMsg(t){PGm.msg=t;$('pmsg').textContent=t}
+let pLineT=0,pBigT=0;const pNoteT=[0,0];
+// one short line at the table's bottom edge that fades, a big word on the table once, and a note under a player's picture
+function pLine(head,t='',ms=2400){PGm.msg=t;$('pturn').textContent=head;$('pmsg').textContent=t;const el=$('pline');el.classList.toggle('r',PGm.turn===1);el.classList.toggle('show',!!(head||t));clearTimeout(pLineT);if(ms&&(head||t))pLineT=setTimeout(()=>el.classList.remove('show'),ms)}
+function pMsg(t){pLine('',t)}
+function pBig(t,ms=1500){const el=$('pbig');el.textContent=t;el.classList.add('show');clearTimeout(pBigT);pBigT=setTimeout(()=>el.classList.remove('show'),ms)}
+function pNote(p,t,ms=2400){const el=$('pnote'+p);el.textContent=t;el.classList.add('show');clearTimeout(pNoteT[p]);pNoteT[p]=setTimeout(()=>el.classList.remove('show'),ms)}
+function pQuiet(){clearTimeout(pLineT);clearTimeout(pBigT);for(const id of ['pline','pbig','pnote0','pnote1'])$(id).classList.remove('show')}
+// potted balls roll into the rail on the right, in the order they went down
+function pRail(){$('prail').innerHTML=PGm.rail.map(n=>`<i class="tb${n>8?' st':''}" style="--c:${ballCol(n)}">${n}</i>`).join('')}
+function pRailAdd(n){const S=PGm;setTimeout(()=>{if(PGm!==S||S.rail.includes(n))return;S.rail.push(n);const el=document.createElement('i');el.className=`tb in${n>8?' st':''}`;el.style.setProperty('--c',ballCol(n));el.textContent=n;$('prail').appendChild(el)},380)}
 function pToast(t,ms=1600){const el=$('ptoast');el.textContent=t;el.classList.add('show');clearTimeout(pToastT);pToastT=setTimeout(()=>el.classList.remove('show'),ms)}
 function pSave(){const S=PGm;if(!S||S.winner!==null)return;
-  store('psave',{v:1,level:S.level,cup:S.cup,first:S.first,turn:S.turn,groups:S.groups,brk:S.brk,inHand:S.inHand,kitchen:S.kitchen,stats:S.stats,el:Date.now()-S.t0,potted:S.potted,
+  store('psave',{v:1,level:S.level,cup:S.cup,first:S.first,turn:S.turn,groups:S.groups,brk:S.brk,inHand:S.inHand,kitchen:S.kitchen,stats:S.stats,el:Date.now()-S.t0,potted:S.potted,rail:S.rail,
     balls:S.balls.map(b=>({n:b.n,x:+b.x.toFixed(2),y:+b.y.toFixed(2),on:b.on,M:b.M.map(v=>+v.toFixed(4))}))})}
 function pFromSave(s){
   if(!s||s.v!==1||!LEVELS[s.level]||!Array.isArray(s.balls)||s.balls.length!==16)return null;
@@ -2598,6 +2623,7 @@ function pFromSave(s){
 function pResume(s){
   poolNew(s.level,s.first,s.cup,true);
   Object.assign(PGm,{turn:s.turn,groups:s.groups,brk:s.brk,inHand:s.inHand,kitchen:s.kitchen,stats:s.stats,t0:Date.now()-(s.el|0),potted:s.potted||[[],[]]});
+  PGm.rail=Array.isArray(s.rail)?s.rail.filter(n=>n>0&&n<16):[...PGm.potted[0],...PGm.potted[1]];pRail();
   PGm.balls=s.balls.map(o=>{const b=mkBall(o.n,o.x,o.y);b.on=o.on;if(Array.isArray(o.M)&&o.M.length===9)b.M=o.M;return b});
   poolHud();setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},500);
 }
@@ -2607,19 +2633,25 @@ function poolStartTurn(){
     PGm.phase='aim';PGm.spin={x:0,y:0};pDrawSpin();
     const cue=cueOf(PGm.balls),T=legalTargets(PGm.balls,PGm,0);
     if(T.length){let bt=T[0],bd=1e9;for(const t of T){const d=Math.hypot(t.x-cue.x,t.y-cue.y);if(d<bd){bd=d;bt=t}}PGm.aim=Math.atan2(bt.y-cue.y,bt.x-cue.x)}
-    pMsg(PGm.brk?'Your break. Drag the white anywhere behind the line, then shoot.':PGm.inHand?'Ball in hand. Drag the white anywhere you like.':pOn8(0)?'Tap a pocket to call the 8, then sink it there.':PGm.groups[0]?`Pot your ${GNAME[PGm.groups[0]].toLowerCase()}, then the 8 ball.`:'Open table. The first ball you sink picks your group.');
-  }else{pMsg(PGm.brk?`${pName(1)} breaks.`:PGm.inHand?`${pName(1)} has ball in hand.`:'');poolCpuTurn()}
+    const fresh=PGm.shown!==0;PGm.shown=0;
+    if(PGm.brk)pLine('Your break');
+    else if(PGm.inHand)pLine('Ball in hand');
+    else if(pOn8(0)&&!PGm.hinted8){PGm.hinted8=true;pLine(fresh?'Your shot':'','Call a pocket for the 8',3200)}
+    else if(fresh)pLine('Your shot');
+  }else{const fresh=PGm.shown!==1;PGm.shown=1;
+    if(PGm.brk)pLine(`${pName(1)} breaks`);else if(PGm.inHand)pLine(`${pName(1)} has ball in hand`);else if(fresh)pLine(`${pName(1)}'s shot`);
+    poolCpuTurn()}
   poolHud();
 }
 function poolShoot(a,pw,sx,sy){
   const P=PGm.turn;PGm.phase='strike';PGm.strikeT=performance.now();PGm.aim=a;PGm.pw=pw;PGm.shotSpin={x:sx,y:sy};
   PGm.rec={first:null,rail:false,rails:new Set(),pots:[],t:performance.now()};PGm.stats[P].shots++;
-  pMsg('');poolHud();
+  pLine('');poolHud();
 }
 const PEV={
   hit(a,c,v){const r=PGm.rec;if(r.first===null){if(a.n===0)r.first=c.n;else if(c.n===0)r.first=a.n}psfxClick(v,(a.x+c.x)/2)},
   rail(b,v){const r=PGm.rec;if(r.first!==null){r.rail=true;if(b.n)r.rails.add(b.n)}psfxRail(v,b.x)},
-  pot(b,p){PGm.rec.pots.push({n:b.n,p});const h=HOLES[p];PGm.anims.push({b,x:b.x,y:b.y,hx:h[0],hy:h[1],t0:performance.now()});psfxPot(h[0]);PGm.flash=[p,performance.now()]}
+  pot(b,p){PGm.rec.pots.push({n:b.n,p});if(b.n)pRailAdd(b.n);const h=HOLES[p];PGm.anims.push({b,x:b.x,y:b.y,hx:h[0],hy:h[1],t0:performance.now()});psfxPot(h[0]);PGm.flash=[p,performance.now()]}
 };
 function poolFinish(){
   const P=PGm.turn,O=1-P,B=PGm.balls,rec=PGm.rec,res=presolve(PGm,rec,B),obj=rec.pots.filter(x=>x.n&&x.n!==8);
@@ -2631,13 +2663,13 @@ function poolFinish(){
   if(res.foul)PGm.stats[P].fouls++;
   for(const x of obj)PGm.potted[pgrp(x.n)==='solid'?0:1].push(x.n);
   if(res.win!==null){PGm.winner=res.win;PGm.how=res.how;PGm.phase='over';poolHud();setTimeout(()=>{if(PGm&&PGm.phase==='over')poolOver()},1100);return}
-  if(res.assign){PGm.groups[P]=res.assign;PGm.groups[O]=otherG(res.assign);pToast(P===0?`You're on ${GNAME[res.assign].toLowerCase()}`:`${pName(1)} is on ${GNAME[res.assign].toLowerCase()}`)}
-  if(res.respot8){respot8(B);pToast('The 8 goes back on its spot')}
+  if(res.assign){PGm.groups[P]=res.assign;PGm.groups[O]=otherG(res.assign);pBig(`You're ${GNAME[PGm.groups[0]].toLowerCase()}`,1700)}
+  if(res.respot8){respot8(B);PGm.rail=PGm.rail.filter(n=>n!==8);setTimeout(()=>{if(PGm)pRail()},420);pToast('The 8 goes back on its spot')}
   const cue=cueOf(B);
   const why={scratch:'the white went in',miss:'nothing was hit',wrong:'wrong ball hit first',eightfirst:'the 8 was hit first',rail:'no ball reached a cushion',break:'weak break',time:'out of time'};
   const wasBrk=PGm.brk;PGm.brk=false;
   if(res.foul){
-    sfxFoul();pToast(`Foul: ${why[res.why]}. ${O===0?'You have':pName(1)+' has'} ball in hand`,2200);
+    sfxFoul();pNote(P,`Foul: ${why[res.why]}`,2800);
     if(!cue.on){cue.on=true;cue.vx=cue.vy=cue.rx=cue.ry=cue.ez=0;let x=HEADX,y=TW/2;for(let k=0;k<60&&!pvalid(B,x,y,false);k++){x=HEADX+(Math.random()-.5)*400;y=BRAD*2+Math.random()*(TW-4*BRAD)}cue.x=x;cue.y=y;cue.dirty=true}
     PGm.turn=O;PGm.inHand=true;PGm.kitchen=false;
   }else{
@@ -2649,7 +2681,7 @@ function poolFinish(){
 }
 function poolTimeUp(){
   if(PGm.phase!=='aim')return;pIn=pBar=null;PGm.pw=0;
-  sfxFoul();PGm.stats[0].fouls++;logPoolShot({own:false,f:true,to:true});pToast(`Out of time. ${pName(1)} has ball in hand`,2000);
+  sfxFoul();PGm.stats[0].fouls++;logPoolShot({own:false,f:true,to:true});pNote(0,'Out of time',2600);
   PGm.brk=false;PGm.turn=1;PGm.inHand=true;PGm.kitchen=false;PGm.phase='wait';poolHud();
   setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},900);
 }
@@ -2705,10 +2737,9 @@ function poolHudClock(){
 }
 function poolHud(){
   if(!PGm)return;
-  $('pturn').textContent=PGm.winner!==null||PGm.phase==='over'?'':PGm.turn===0?'Your shot':`${pName(1)}'s shot`;
-  for(const p of [0,1]){const el=$('pp'+p),on=PGm.winner===null&&PGm.turn===p&&PGm.phase!=='over';$('pg'+p).textContent=PGm.groups[p]?GNAME[PGm.groups[p]]:'';el.classList.toggle('on',on);if(!on){el.classList.remove('low');el.querySelector('.ring').style.setProperty('--t',1)}
+  for(const p of [0,1]){const el=$('pp'+p),on=PGm.winner===null&&PGm.turn===p&&PGm.phase!=='over';el.classList.toggle('on',on);if(!on){el.classList.remove('low');el.querySelector('.ring').style.setProperty('--t',1)}
     const g=PGm.groups[p],tr=$('ptray'+p);
-    if(!g)tr.innerHTML=`<span class="open">${PGm.brk?'':'Open table'}</span>`;
+    if(!g)tr.innerHTML='<i class="tb nil"></i>'.repeat(7);
     else{const nums=g==='solid'?[1,2,3,4,5,6,7]:[9,10,11,12,13,14,15],left=new Set(PGm.balls.filter(b=>b.on).map(b=>b.n));
       tr.innerHTML=nums.map(n=>`<i class="tb${n>8?' st':''}${left.has(n)?'':' gone'}" style="--c:${ballCol(n)}">${n}</i>`).join('')+(left.size&&pcount(PGm.balls,g)===0?`<i class="tb e8" style="--c:#161616">8</i>`:'')}}
 }
@@ -2733,8 +2764,8 @@ function poolDraw(t){
   if(PGm.flash&&t-PGm.flash[1]<450){const [x,y,r]=HOLES[PGm.flash[0]],e=(t-PGm.flash[1])/450;g.strokeStyle=`rgba(255,240,200,${.7*(1-e)})`;g.lineWidth=6;g.beginPath();g.arc(x,y,r*(1.05+.4*e),0,7);g.stroke()}
   // pocket calling for the 8
   const calling=PGm.phase!=='moving'&&PGm.phase!=='settle'&&pOn8(PGm.turn)&&!PGm.brk&&PGm.winner===null;
-  if(calling)HOLES.forEach(([x,y,r],i)=>{const sel=PGm.call===i,pu=.5+.5*Math.sin(t/220);
-    g.lineWidth=sel?8:5;g.strokeStyle=sel?'#fff':`rgba(255,255,255,${.35+.4*pu})`;g.setLineDash(sel?[]:[14,10]);g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke();g.setLineDash([]);
+  if(calling)HOLES.forEach(([x,y,r],i)=>{const sel=PGm.call===i;
+    g.lineWidth=sel?8:5;g.strokeStyle=sel?'#fff':'rgba(255,255,255,.62)';g.setLineDash(sel?[]:[14,10]);g.beginPath();g.arc(x,y,r*1.3,0,7);g.stroke();g.setLineDash([]);
     if(sel){const [ax,ay]=AIMP[i];g.fillStyle='#fff';g.beginPath();g.arc(ax+(TL/2-ax)*.08,ay+(TW/2-ay)*.12,24,0,7);g.fill();g.fillStyle='#161616';g.font='600 32px Hind,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('8',ax+(TL/2-ax)*.08,ay+(TW/2-ay)*.12+2)}});
   // shadows
   g.fillStyle='rgba(0,0,0,.32)';for(const b of B){if(!b.on)continue;g.beginPath();g.ellipse(b.x+R*.22,b.y+R*.3,R*1.02,R*.92,0,0,7);g.fill()}
@@ -2796,7 +2827,7 @@ pcv.addEventListener('pointermove',e=>{
 function pEnd(e){
   if(!pIn||pIn.id!==e.pointerId)return;const m=pIn;pIn=null;if(!myAim())return;
   if(m.mode==='tap'){const w=m.w,cue=cueOf(PGm.balls);
-    if(pOn8(0)&&!PGm.brk){for(let i=0;i<6;i++){const h=HOLES[i];if(Math.hypot(w.x-h[0],w.y-h[1])<h[2]+70){PGm.call=i;pMsg('8 called. Aim and shoot');return}}}
+    if(pOn8(0)&&!PGm.brk){for(let i=0;i<6;i++){const h=HOLES[i];if(Math.hypot(w.x-h[0],w.y-h[1])<h[2]+70){PGm.call=i;pLine('');return}}}
     if(Math.hypot(w.x-cue.x,w.y-cue.y)>BRAD)PGm.aim=Math.atan2(w.y-cue.y,w.x-cue.x)}
 }
 pcv.addEventListener('pointerup',pEnd);pcv.addEventListener('pointercancel',pEnd);
@@ -2805,7 +2836,7 @@ const pbar=$('pbar');
 function pSetBar(p){pbar.style.setProperty('--p',p);$('ppct').textContent=p>0?Math.round(p*100)+'%':''}
 pbar.addEventListener('pointerdown',e=>{
   if(!myAim())return;
-  if(pOn8(0)&&!PGm.brk&&PGm.call<0){pToast('Tap a pocket to call the 8 first');return}
+  if(pOn8(0)&&!PGm.brk&&PGm.call<0){pLine('','Call a pocket for the 8 first',2200);return}
   pbar.setPointerCapture(e.pointerId);pBar={id:e.pointerId,y0:e.clientY,h:pbar.clientHeight};
 });
 pbar.addEventListener('pointermove',e=>{if(!pBar||pBar.id!==e.pointerId||!myAim())return;const p=clamp((e.clientY-pBar.y0)/(pBar.h*.85),0,1);PGm.pw=p;pSetBar(p)});
