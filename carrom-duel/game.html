@@ -2677,7 +2677,7 @@ function poolFinish(){
     if(!res.extra){PGm.turn=O;PGm.vis=0}else if(!wasBrk&&!res.assign&&obj.length)sfxCheer(Math.min(4,obj.length));
   }
   PGm.phase='wait';poolHud();
-  setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},res.foul||res.assign?1000:550);
+  setTimeout(()=>{if(PGm&&PGm.phase==='wait')poolStartTurn()},res.foul||res.assign?880:380);
 }
 function poolTimeUp(){
   if(PGm.phase!=='aim')return;pIn=pBar=null;PGm.pw=0;
@@ -2724,7 +2724,7 @@ function poolFrame(t,dt){
     }
     if(G2.phase==='moving'){
       pAcc+=dt;let n=0;while(pAcc>=PDT&&n<90){pstep(G2.balls,PEV);pAcc-=PDT;n++}
-      if(!pmoving(G2.balls)||performance.now()-G2.rec.t>25000){for(const b of G2.balls){b.vx=b.vy=b.rx=b.ry=b.ez=0}G2.phase='settle';setTimeout(()=>{if(PGm===G2&&G2.phase==='settle')poolFinish()},260)}
+      if(!pmoving(G2.balls)||performance.now()-G2.rec.t>25000){for(const b of G2.balls){b.vx=b.vy=b.rx=b.ry=b.ez=0}G2.phase='settle';setTimeout(()=>{if(PGm===G2&&G2.phase==='settle')poolFinish()},120)}
       spinBalls(G2.balls,Math.min(dt,.05));
     }
   }
