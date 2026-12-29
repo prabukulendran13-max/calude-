@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="dbd642fc"</script>
+<script>window.APP_BUILD="bba1bdbd"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301, 101, Round the Clock and Cricket. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -505,7 +505,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <div class="tgl">
           <button class="tg" id="stTimer" aria-pressed="true"><span>Shot timer<small>15 seconds a shot in carrom, 30 in 8-Ball</small></span><i></i></button>
           <button class="tg" id="stGuide" aria-pressed="true"><span>Aim guide<small>A dotted line shows where your shot heads</small></span><i></i></button>
-          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In carrom and 8-Ball, your aim runs on past the first ball and off the cushions. The bots never get it.</small></span><i></i></button>
+          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In carrom and 8-Ball, shows where your shot will really send the balls, at the power you pull. The bots never get it.</small></span><i></i></button>
           <button class="tg" id="stDeflect" aria-pressed="false"><span>Where pucks go<small>In carrom, shows where the first puck you hit will travel</small></span><i></i></button>
         </div>
         <h2 class="set-h">How to play</h2>
@@ -1686,42 +1686,42 @@ function aimNow(){
   return null;
 }
 function dots(x,y,dx,dy,len,gap,r,col){ctx.fillStyle=col;for(let s=0;s<=len;s+=gap){ctx.beginPath();ctx.arc(x+dx*s,y+dy*s,r,0,7);ctx.fill()}}
-// The long line (a switch in Settings, for your shots only): a ray traced past the first ball and off the
-// cushions, angle in equal to angle out. Stops at a ball, a pocket, or when it runs out of bounces or length.
-function longTrace(x,y,dx,dy,r,lo,hx,hy,obs,holes,mouth,len,bounce){
-  const pts=[[x,y]];let left=len;
-  for(;;){
-    let tb=Infinity,hb=null,th=Infinity,hh=-1,tw=Infinity,wall='';
-    for(const o of obs){const R=r+o.r,fx=x-o.x,fy=y-o.y,b=fx*dx+fy*dy,d=b*b-(fx*fx+fy*fy-R*R);if(d<0)continue;const t=-b-Math.sqrt(d);if(t>.01&&t<tb){tb=t;hb=o}}
-    holes.forEach(([px,py,pr],i)=>{const fx=x-px,fy=y-py,b=fx*dx+fy*dy,d=b*b-(fx*fx+fy*fy-pr*pr);if(d<0)return;const t=-b-Math.sqrt(d);if(t>.01&&t<th){th=t;hh=i}});
-    if(dx<-1e-9){const t=(lo-x)/dx;if(t<tw){tw=t;wall='x'}}else if(dx>1e-9){const t=(hx-x)/dx;if(t<tw){tw=t;wall='x'}}
-    if(dy<-1e-9){const t=(lo-y)/dy;if(t<tw){tw=t;wall='y'}}else if(dy>1e-9){const t=(hy-y)/dy;if(t<tw){tw=t;wall='y'}}
-    tw=Math.max(0,tw);const t=Math.min(tb,th,tw);
-    if(t>left){pts.push([x+dx*left,y+dy*left]);return {pts,end:'len'}}
-    x+=dx*t;y+=dy*t;left-=t;pts.push([x,y]);
-    if(t===tb)return {pts,end:'ball',hit:hb,x,y,dx,dy};
-    if(t===th)return {pts,end:'hole',pk:hh,x,y,dx,dy};
-    if(mouth&&mouth(x,y,wall)){let pk=0,bd=Infinity;holes.forEach(([px,py],i)=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;pk=i}});return {pts,end:'hole',pk,x,y,dx,dy}}
-    if(bounce--<=0)return {pts,end:'wall',x,y,dx,dy};
-    if(wall==='x')dx=-dx;else dy=-dy;
+// The long line (a switch in Settings, for your shots only). It plays your shot through the game's own physics
+// and draws where the striker and the first piece it hits really go: grip on cut shots and cushions included.
+let cLongC=null;
+function cLongSim(x,y,a,pw){
+  const key=`${x.toFixed(1)}|${y}|${a.toFixed(4)}|${pw.toFixed(3)}|${G.bodies.map(b=>b.on?Math.round(b.x)+','+Math.round(b.y):'').join(';')}`;
+  if(cLongC&&cLongC.key===key)return cLongC;
+  const B=G.bodies.filter(b=>b.on&&b.k!=='s').map(b=>({...b})),st=makeStriker(x,y,a,pw,0);B.push(st);
+  const r={key,st:[[x,y]],after:[],obj:[],ghost:null,first:null,stPk:-1,objPk:-1};let ob=null,alen=0;
+  const add=(arr,b)=>{const q=arr[arr.length-1];if(arr===r.after){if(alen>S*1.5)return;if(q)alen+=Math.hypot(b.x-q[0],b.y-q[1])}arr.push([b.x,b.y])};
+  const ev={hit(v,kind,hx,hy,p,q){
+      if(kind==='wall'){if(p===st)add(ob?r.after:r.st,st);if(ob&&p===ob)add(r.obj,ob);return}
+      if(!ob&&(p===st||q===st)){ob=p===st?q:p;r.first=ob;r.ghost=[st.x,st.y];add(r.st,st);add(r.after,st);add(r.obj,ob);return}
+      if(ob&&(p===ob||q===ob))add(r.obj,ob);if(ob&&(p===st||q===st))add(r.after,st)},
+    pot(b,p){if(b===st){r.stPk=p;add(ob?r.after:r.st,b)}if(ob&&b===ob){r.objPk=p;add(r.obj,b)}}};
+  for(let i=0;i<3600;i++){
+    step(B,ev);
+    if(i%3===2){if(st.on&&(st.vx||st.vy))add(ob?r.after:r.st,st);if(ob&&ob.on&&(ob.vx||ob.vy))add(r.obj,ob)}
+    if(!moving(B))break;
   }
+  if(st.on)add(ob?r.after:r.st,st);if(ob&&ob.on)add(r.obj,ob);
+  return cLongC=r;
 }
-function cLongLine(x,y,dx,dy,from){
-  const obs=s=>G.bodies.filter(b=>b.on&&b.k!=='s'&&b!==s).map(b=>({x:b.x,y:b.y,r:b.r,b})),H=POCKETS.map(([px,py])=>[px,py,PK]);
-  const tr=(x,y,ux,uy,r,s,len,nb)=>longTrace(x,y,ux,uy,r,r,S-r,S-r,obs(s),H,null,len,nb);
-  const dotted=(p,from,a)=>{for(const [rad,col] of [[4,`rgba(28,15,7,${.55*a})`],[2.8,`rgba(255,255,255,${a})`]]){ctx.fillStyle=col;let acc=0,next=from;
-    for(let i=1;i<p.pts.length;i++){const [x0,y0]=p.pts[i-1],[x1,y1]=p.pts[i],L=Math.hypot(x1-x0,y1-y0);while(next<=acc+L){const f=(next-acc)/L;ctx.beginPath();ctx.arc(x0+(x1-x0)*f,y0+(y1-y0)*f,rad,0,7);ctx.fill();next+=13}acc+=L}}};
-  const ring=(x,y,r,a)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.lineWidth=2;ctx.strokeStyle=`rgba(255,250,235,${a})`;ctx.stroke()};
+function cLongLine(x,y,a,pw,from){
+  const r=cLongSim(x,y,a,pw);
+  const dotted=(pts,from,al)=>{for(const [rad,col] of [[4,`rgba(28,15,7,${.55*al})`],[2.8,`rgba(255,255,255,${al})`]]){ctx.fillStyle=col;let acc=0,next=from;
+    for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],L=Math.hypot(x1-x0,y1-y0);while(next<=acc+L){const f=(next-acc)/L;ctx.beginPath();ctx.arc(x0+(x1-x0)*f,y0+(y1-y0)*f,rad,0,7);ctx.fill();next+=13}acc+=L}}};
+  const ring=(p,rad,al)=>{ctx.beginPath();ctx.arc(p[0],p[1],rad,0,7);ctx.lineWidth=2;ctx.strokeStyle=`rgba(255,250,235,${al})`;ctx.stroke()};
   const pocket=i=>{const [px,py]=POCKETS[i];ctx.beginPath();ctx.arc(px,py,PK+3,0,7);ctx.strokeStyle='#e8cf9a';ctx.lineWidth=4;ctx.stroke()};
-  const c=tr(x,y,dx,dy,SR,null,S*3,3);dotted(c,from,1);
-  if(c.end==='hole'){pocket(c.pk);return}
-  if(c.end!=='ball')return;
-  ring(c.x,c.y,SR,.8);
-  const b=c.hit.b,nx=(b.x-c.x)/(SR+b.r),ny=(b.y-c.y)/(SR+b.r),cs=c.dx*nx+c.dy*ny;
-  const o=tr(b.x,b.y,nx,ny,b.r,b,S*3,2);dotted(o,b.r+5,1);
-  if(o.end==='hole')pocket(o.pk);else if(o.end==='ball')ring(o.x,o.y,b.r,.8);
-  let tx=c.dx-cs*nx,ty=c.dy-cs*ny;const tl=Math.hypot(tx,ty);
-  if(tl>.05){tx/=tl;ty/=tl;const k=tr(c.x,c.y,tx,ty,SR,b,S*1.5,1);dotted(k,SR+5,.5);if(k.end==='hole')pocket(k.pk)}
+  const last=arr=>arr[arr.length-1];
+  dotted(r.st,from,1);
+  if(!r.first){if(r.stPk>=0)pocket(r.stPk);return}
+  ring(r.ghost,SR,.8);
+  dotted(r.obj,r.first.r+5,1);
+  if(r.objPk>=0)pocket(r.objPk);else ring(last(r.obj),r.first.r,.8);
+  dotted(r.after,SR+5,.5);
+  if(r.stPk>=0)pocket(r.stPk);
 }
 function toWall(x,y,dx,dy,pad){
   let t=Infinity;
@@ -1740,7 +1740,7 @@ function drawAim(x,y,am,col){
   dots(x-dx*(SR+9),y-dy*(SR+9),-dx,-dy,Math.max(0,R-SR-9),12,2.4,'rgba(60,32,14,.6)');
   // straight white aim line, running on through any pieces
   const L=36+pw*160,sx=x+dx*(SR+3),sy=y+dy*(SR+3),tx=sx+dx*L,ty=sy+dy*L;
-  if(settings.longLine&&aim&&G.turn===0)cLongLine(x,y,dx,dy,SR+3+L+12);
+  if(settings.longLine&&aim&&G.turn===0)cLongLine(x,y,a,pw,SR+3+L+12);
   else{
     if(settings.guide){const tw=toWall(tx,ty,dx,dy,6);dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,4,'rgba(28,15,7,.55)');dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,2.8,'#fff')}
     if(settings.deflect)drawDeflect(x,y,dx,dy,pw,col);
@@ -2718,7 +2718,7 @@ function poolStartTurn(){
   poolHud();
 }
 function poolShoot(a,pw,sx,sy){
-  const P=PGm.turn;PGm.phase='strike';PGm.strikeT=performance.now();PGm.aim=a;PGm.pw=pw;PGm.shotSpin={x:sx,y:sy};
+  const P=PGm.turn;PGm.phase='strike';PGm.strikeT=performance.now();PGm.aim=a;PGm.pw=pw;PGm.shotSpin={x:sx,y:sy};if(P===0)PGm.lastPw=pw;
   PGm.rec={first:null,rail:false,rails:new Set(),pots:[],t:performance.now()};PGm.stats[P].shots++;
   pLine('');poolHud();
 }
@@ -2820,24 +2820,45 @@ function poolHud(){
 
 // ---- drawing ----
 const W2C=(x,y)=>[(x+RAILW)*PK2,(y+RAILW)*PK2];
-function pLongLine(g,B,cue,dx,dy){
-  const R=BRAD,obs=s=>B.filter(o=>o.on&&o!==cue&&o!==s).map(o=>({x:o.x,y:o.y,r:R,b:o}));
-  // a cushion point inside a pocket's opening sends the line into that pocket
-  const mouth=(x,y,w)=>w==='y'?(Math.abs(x-TL/2)<SM-6||x<CN-10||x>TL-CN+10):(y<CN-10||y>TW-CN+10);
-  const tr=(x,y,ux,uy,s,len,nb)=>longTrace(x,y,ux,uy,R,R,TL-R,TW-R,obs(s),HOLES,mouth,len,nb);
-  const path=(p,a)=>{g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=3;g.beginPath();g.moveTo(p.pts[0][0],p.pts[0][1]);for(let i=1;i<p.pts.length;i++)g.lineTo(p.pts[i][0],p.pts[i][1]);g.stroke()};
-  const ring=(x,y,a)=>{g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=3;g.beginPath();g.arc(x,y,R,0,7);g.stroke()};
-  const c=tr(cue.x,cue.y,dx,dy,null,TL*2.2,3);c.pts[0]=[cue.x+dx*R,cue.y+dy*R];path(c,.9);
-  if(c.end==='len')return;
-  ring(c.x,c.y,.9);
-  if(c.end!=='ball')return;
-  const ob=c.hit.b;
-  if(!legalTargets(B,PGm,PGm.turn).includes(ob)){const gx=c.x,gy=c.y;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(gx-15,gy-15);g.lineTo(gx+15,gy+15);g.moveTo(gx+15,gy-15);g.lineTo(gx-15,gy+15);g.stroke();
+// The long line (a switch in Settings, for your shots only). It plays your shot through the game's own physics,
+// with your spin and the power you pull, and draws where the cue ball and the first ball it hits really go:
+// cut throw, cushions and pocket jaws included. Before you pull, it uses the power of your last shot.
+let pLongC=null;
+function pLongSim(){
+  const S=PGm,pw=S.pw>.015?S.pw:(S.lastPw||.45),sp=S.spin||{x:0,y:0},c0=cueOf(S.balls);
+  const key=`${S.aim.toFixed(4)}|${pw.toFixed(3)}|${sp.x.toFixed(3)}|${sp.y.toFixed(3)}|${c0.x.toFixed(1)}|${c0.y.toFixed(1)}|${S.balls.map(b=>b.on?1:0).join('')}`;
+  if(pLongC&&pLongC.key===key&&pLongC.S===S)return pLongC;
+  const B=pclone(S.balls),cue=cueOf(B);cue.on=true;pstrike(cue,S.aim,pw,sp.x,sp.y);
+  const r={key,S,cue:[[cue.x,cue.y]],after:[],obj:[],first:null,ghost:null};let ob=null,alen=0;
+  const add=(arr,b)=>{const q=arr[arr.length-1];if(arr===r.after){if(alen>TL*1.6){r.capped=true;return}if(q)alen+=Math.hypot(b.x-q[0],b.y-q[1])}arr.push([b.x,b.y])};
+  const ev={hit(a,c){
+      if(!ob&&(a===cue||c===cue)){ob=a===cue?c:a;r.first=ob.n;r.ghost=[cue.x,cue.y];add(r.cue,cue);add(r.after,cue);add(r.obj,ob);return}
+      if(ob&&(a===ob||c===ob))add(r.obj,ob);if(ob&&(a===cue||c===cue))add(r.after,cue)},
+    rail(b){if(b===cue)add(ob?r.after:r.cue,cue);if(ob&&b===ob)add(r.obj,ob)},
+    pot(b){if(b===cue)add(ob?r.after:r.cue,b);if(ob&&b===ob)add(r.obj,b)}};
+  const N=14/PDT;
+  for(let i=0;i<N;i++){
+    pstep(B,ev);
+    if(i%3===2){if(cue.on&&(cue.vx||cue.vy))add(ob?r.after:r.cue,cue);if(ob&&ob.on&&(ob.vx||ob.vy))add(r.obj,ob)}
+    if(!pmoving(B))break;
+  }
+  if(cue.on)add(ob?r.after:r.cue,cue);if(ob&&ob.on)add(r.obj,ob);
+  return pLongC=r;
+}
+function pLongLine(g){
+  const r=pLongSim(),R=BRAD,last=a=>a[a.length-1];
+  const path=(pts,al)=>{if(pts.length<2)return;g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=3;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()};
+  const ring=(p,al)=>{g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=3;g.beginPath();g.arc(p[0],p[1],R,0,7);g.stroke()};
+  // start the line at the cue ball's edge
+  const c=r.cue.slice(),dx=Math.cos(PGm.aim),dy=Math.sin(PGm.aim);c[0]=[c[0][0]+dx*R,c[0][1]+dy*R];
+  path(c,.9);
+  if(r.first===null){ring(last(r.cue),.9);return}
+  ring(r.ghost,.9);
+  if(!legalTargets(PGm.balls,PGm,PGm.turn).some(b=>b.n===r.first)){const [gx,gy]=r.ghost;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(gx-15,gy-15);g.lineTo(gx+15,gy+15);g.moveTo(gx+15,gy-15);g.lineTo(gx-15,gy+15);g.stroke();
     g.strokeStyle='#e0303c';g.lineWidth=2.5;g.stroke();return}
-  const nx=(ob.x-c.x)/(2*R),ny=(ob.y-c.y)/(2*R),cs=c.dx*nx+c.dy*ny;
-  const o=tr(ob.x,ob.y,nx,ny,ob,TL*2.2,2);o.pts[0]=[ob.x+nx*R,ob.y+ny*R];path(o,.9);if(o.end!=='len')ring(o.x,o.y,.9);
-  let tx=c.dx-cs*nx,ty=c.dy-cs*ny;const tl=Math.hypot(tx,ty);
-  if(tl>.05){tx/=tl;ty/=tl;const k=tr(c.x,c.y,tx,ty,ob,TL*1.2,1);path(k,.45);if(k.end==='ball'||k.end==='hole')ring(k.x,k.y,.45)}
+  path(r.obj,.9);ring(last(r.obj),.9);
+  // the cue ball's own path after contact, cut short on long runs (no end ring then, as it rolls on)
+  path(r.after,.45);if(!r.capped)ring(last(r.after),.45);
 }
 function pRay(B,x,y,dx,dy){
   // first ball the cue ball would touch, or the cushion line it reaches
@@ -2874,7 +2895,7 @@ function poolDraw(t){
   if(!aiming||PGm.winner!==null)return;
   const dx=Math.cos(PGm.aim),dy=Math.sin(PGm.aim);
   // aim guide
-  if(settings.longLine&&me&&PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')pLongLine(g,B,cue,dx,dy);
+  if(settings.longLine&&me&&PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')pLongLine(g);
   else if(settings.guide&&(PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')){
     const h=pRay(B,cue.x,cue.y,dx,dy),gx=cue.x+dx*h.t,gy=cue.y+dy*h.t,al=me?1:.55;
     g.strokeStyle=`rgba(255,255,255,${.9*al})`;g.lineWidth=3;g.beginPath();g.moveTo(cue.x+dx*R,cue.y+dy*R);g.lineTo(gx,gy);g.stroke();
