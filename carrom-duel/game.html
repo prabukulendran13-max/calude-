@@ -491,6 +491,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
         <div class="tgl">
           <button class="tg" id="stTimer" aria-pressed="true"><span>Shot timer<small>15 seconds a shot in carrom, 30 in 8-Ball</small></span><i></i></button>
           <button class="tg" id="stGuide" aria-pressed="true"><span>Aim guide<small>A dotted line shows where your shot heads</small></span><i></i></button>
+          <button class="tg" id="stLong" aria-pressed="false"><span>Long line<small>In carrom and 8-Ball, your aim runs on past the first ball and off the cushions. The bots never get it.</small></span><i></i></button>
           <button class="tg" id="stDeflect" aria-pressed="false"><span>Where pucks go<small>In carrom, shows where the first puck you hit will travel</small></span><i></i></button>
         </div>
         <h2 class="set-h">How to play</h2>
@@ -553,6 +554,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <div class="tgl">
         <button class="tg" id="tgSound" aria-pressed="true"><span>Sound</span><i></i></button>
         <button class="tg" id="tgGuide" aria-pressed="true"><span>Aim guide</span><i></i></button>
+        <button class="tg" id="tgLong" aria-pressed="false"><span>Long line</span><i></i></button>
         <button class="tg" id="tgDeflect" aria-pressed="false"><span>Where pucks go</span><i></i></button>
         <button class="tg" id="tgTimer" aria-pressed="true"><span>15-second shot timer</span><i></i></button>
       </div>
@@ -609,7 +611,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
   <div class="ov dim" id="ppause" hidden>
     <div class="sheet two">
       <div><h2>Paused</h2><p class="sub" id="ppauseInfo"></p>
-        <div class="tgl"><button class="tg" id="ptgSound" aria-pressed="true"><span>Sound</span><i></i></button><button class="tg" id="ptgGuide" aria-pressed="true"><span>Aim guide</span><i></i></button><button class="tg" id="ptgTimer" aria-pressed="true"><span>30-second shot timer</span><i></i></button></div></div>
+        <div class="tgl"><button class="tg" id="ptgSound" aria-pressed="true"><span>Sound</span><i></i></button><button class="tg" id="ptgGuide" aria-pressed="true"><span>Aim guide</span><i></i></button><button class="tg" id="ptgLong" aria-pressed="false"><span>Long line</span><i></i></button><button class="tg" id="ptgTimer" aria-pressed="true"><span>30-second shot timer</span><i></i></button></div></div>
       <div><button class="btn-p" id="pBack">Resume</button><div class="row2"><button class="btn-s" id="pRestart">Restart</button><button class="btn-s" id="pMenu">Back to the club</button></div></div>
     </div>
   </div>
@@ -1031,7 +1033,7 @@ function* planner(G,L,rnd){
 const LS='carromDuel.v1.';
 const load=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch(e){return d}};
 const store=(k,v)=>{try{v===null?localStorage.removeItem(LS+k):localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const settings=Object.assign({sound:true,vibe:true,guide:true,deflect:false,timer:true,mode:'disc',dmode:'501',level:'medium',game:'carrom'},load('settings',{}));
+const settings=Object.assign({sound:true,vibe:true,guide:true,longLine:false,deflect:false,timer:true,mode:'disc',dmode:'501',level:'medium',game:'carrom'},load('settings',{}));
 if(!MODES[settings.mode])settings.mode='disc';
 if(!LEVELS[settings.level])settings.level='medium';
 const record=load('record',{});
@@ -1670,6 +1672,43 @@ function aimNow(){
   return null;
 }
 function dots(x,y,dx,dy,len,gap,r,col){ctx.fillStyle=col;for(let s=0;s<=len;s+=gap){ctx.beginPath();ctx.arc(x+dx*s,y+dy*s,r,0,7);ctx.fill()}}
+// The long line (a switch in Settings, for your shots only): a ray traced past the first ball and off the
+// cushions, angle in equal to angle out. Stops at a ball, a pocket, or when it runs out of bounces or length.
+function longTrace(x,y,dx,dy,r,lo,hx,hy,obs,holes,mouth,len,bounce){
+  const pts=[[x,y]];let left=len;
+  for(;;){
+    let tb=Infinity,hb=null,th=Infinity,hh=-1,tw=Infinity,wall='';
+    for(const o of obs){const R=r+o.r,fx=x-o.x,fy=y-o.y,b=fx*dx+fy*dy,d=b*b-(fx*fx+fy*fy-R*R);if(d<0)continue;const t=-b-Math.sqrt(d);if(t>.01&&t<tb){tb=t;hb=o}}
+    holes.forEach(([px,py,pr],i)=>{const fx=x-px,fy=y-py,b=fx*dx+fy*dy,d=b*b-(fx*fx+fy*fy-pr*pr);if(d<0)return;const t=-b-Math.sqrt(d);if(t>.01&&t<th){th=t;hh=i}});
+    if(dx<-1e-9){const t=(lo-x)/dx;if(t<tw){tw=t;wall='x'}}else if(dx>1e-9){const t=(hx-x)/dx;if(t<tw){tw=t;wall='x'}}
+    if(dy<-1e-9){const t=(lo-y)/dy;if(t<tw){tw=t;wall='y'}}else if(dy>1e-9){const t=(hy-y)/dy;if(t<tw){tw=t;wall='y'}}
+    tw=Math.max(0,tw);const t=Math.min(tb,th,tw);
+    if(t>left){pts.push([x+dx*left,y+dy*left]);return {pts,end:'len'}}
+    x+=dx*t;y+=dy*t;left-=t;pts.push([x,y]);
+    if(t===tb)return {pts,end:'ball',hit:hb,x,y,dx,dy};
+    if(t===th)return {pts,end:'hole',pk:hh,x,y,dx,dy};
+    if(mouth&&mouth(x,y,wall)){let pk=0,bd=Infinity;holes.forEach(([px,py],i)=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;pk=i}});return {pts,end:'hole',pk,x,y,dx,dy}}
+    if(bounce--<=0)return {pts,end:'wall',x,y,dx,dy};
+    if(wall==='x')dx=-dx;else dy=-dy;
+  }
+}
+function cLongLine(x,y,dx,dy,from){
+  const obs=s=>G.bodies.filter(b=>b.on&&b.k!=='s'&&b!==s).map(b=>({x:b.x,y:b.y,r:b.r,b})),H=POCKETS.map(([px,py])=>[px,py,PK]);
+  const tr=(x,y,ux,uy,r,s,len,nb)=>longTrace(x,y,ux,uy,r,r,S-r,S-r,obs(s),H,null,len,nb);
+  const dotted=(p,from,a)=>{for(const [rad,col] of [[4,`rgba(28,15,7,${.55*a})`],[2.8,`rgba(255,255,255,${a})`]]){ctx.fillStyle=col;let acc=0,next=from;
+    for(let i=1;i<p.pts.length;i++){const [x0,y0]=p.pts[i-1],[x1,y1]=p.pts[i],L=Math.hypot(x1-x0,y1-y0);while(next<=acc+L){const f=(next-acc)/L;ctx.beginPath();ctx.arc(x0+(x1-x0)*f,y0+(y1-y0)*f,rad,0,7);ctx.fill();next+=13}acc+=L}}};
+  const ring=(x,y,r,a)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.lineWidth=2;ctx.strokeStyle=`rgba(255,250,235,${a})`;ctx.stroke()};
+  const pocket=i=>{const [px,py]=POCKETS[i];ctx.beginPath();ctx.arc(px,py,PK+3,0,7);ctx.strokeStyle='#e8cf9a';ctx.lineWidth=4;ctx.stroke()};
+  const c=tr(x,y,dx,dy,SR,null,S*3,3);dotted(c,from,1);
+  if(c.end==='hole'){pocket(c.pk);return}
+  if(c.end!=='ball')return;
+  ring(c.x,c.y,SR,.8);
+  const b=c.hit.b,nx=(b.x-c.x)/(SR+b.r),ny=(b.y-c.y)/(SR+b.r),cs=c.dx*nx+c.dy*ny;
+  const o=tr(b.x,b.y,nx,ny,b.r,b,S*3,2);dotted(o,b.r+5,1);
+  if(o.end==='hole')pocket(o.pk);else if(o.end==='ball')ring(o.x,o.y,b.r,.8);
+  let tx=c.dx-cs*nx,ty=c.dy-cs*ny;const tl=Math.hypot(tx,ty);
+  if(tl>.05){tx/=tl;ty/=tl;const k=tr(c.x,c.y,tx,ty,SR,b,S*1.5,1);dotted(k,SR+5,.5);if(k.end==='hole')pocket(k.pk)}
+}
 function toWall(x,y,dx,dy,pad){
   let t=Infinity;
   if(dx<0)t=Math.min(t,(pad-x)/dx);else if(dx>0)t=Math.min(t,(S-pad-x)/dx);
@@ -1687,8 +1726,11 @@ function drawAim(x,y,am,col){
   dots(x-dx*(SR+9),y-dy*(SR+9),-dx,-dy,Math.max(0,R-SR-9),12,2.4,'rgba(60,32,14,.6)');
   // straight white aim line, running on through any pieces
   const L=36+pw*160,sx=x+dx*(SR+3),sy=y+dy*(SR+3),tx=sx+dx*L,ty=sy+dy*L;
-  if(settings.guide){const tw=toWall(tx,ty,dx,dy,6);dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,4,'rgba(28,15,7,.55)');dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,2.8,'#fff')}
-  if(settings.deflect)drawDeflect(x,y,dx,dy,pw,col);
+  if(settings.longLine&&aim&&G.turn===0)cLongLine(x,y,dx,dy,SR+3+L+12);
+  else{
+    if(settings.guide){const tw=toWall(tx,ty,dx,dy,6);dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,4,'rgba(28,15,7,.55)');dots(tx+dx*12,ty+dy*12,dx,dy,Math.min(200,tw-12),13,2.8,'#fff')}
+    if(settings.deflect)drawDeflect(x,y,dx,dy,pw,col);
+  }
   // the power arrow: longer and redder the harder you pull
   const nx=-dy,ny=dx,hb=Math.max(0,L-24),tip=pw<.4?'#d4b27a':pw<.75?'#c47a3e':'#b8302a';
   const gr=ctx.createLinearGradient(sx,sy,tx,ty);gr.addColorStop(0,'#efe6d2');gr.addColorStop(1,tip);
@@ -1965,7 +2007,7 @@ function showMenu(){
 }
 function startPlay(){ensureAudio();if(settings.game==='darts'){dNew(settings.dmode,settings.level,0,null);return}if(settings.game==='pool'){if(!NUMM.length)numberMasks();poolNew(settings.level,0)}else newGame(settings.mode,settings.level,0)}
 function renderPause(){
-  $('tgSound').setAttribute('aria-pressed',settings.sound);$('tgGuide').setAttribute('aria-pressed',settings.guide);$('tgDeflect').setAttribute('aria-pressed',settings.deflect);$('tgTimer').setAttribute('aria-pressed',settings.timer);
+  $('tgSound').setAttribute('aria-pressed',settings.sound);$('tgGuide').setAttribute('aria-pressed',settings.guide);$('tgLong').setAttribute('aria-pressed',settings.longLine);$('tgDeflect').setAttribute('aria-pressed',settings.deflect);$('tgTimer').setAttribute('aria-pressed',settings.timer);
   const nm=botNm(G.level);$('pauseInfo').textContent=`${MODES[G.mode].name} against ${nm}. You have ${potted(0)}, ${nm} has ${potted(1)}.`;
 }
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
@@ -2138,7 +2180,7 @@ $('lockItems').addEventListener('click',e=>{
 });
 
 // ---- Settings ----
-const ST_KEYS=[['stSound','sound'],['stVibe','vibe'],['stTimer','timer'],['stGuide','guide'],['stDeflect','deflect']];
+const ST_KEYS=[['stSound','sound'],['stVibe','vibe'],['stTimer','timer'],['stGuide','guide'],['stLong','longLine'],['stDeflect','deflect']];
 function renderSettings(){for(const [id,k] of ST_KEYS)$(id).setAttribute('aria-pressed',!!settings[k]);$('stVibe').hidden=!navigator.vibrate}
 for(const [id,k] of ST_KEYS)$(id).addEventListener('click',()=>{settings[k]=!settings[k];store('settings',settings);if(k==='sound'&&settings.sound)ensureAudio();renderSettings()});
 
@@ -2155,6 +2197,7 @@ $('btnRestart').addEventListener('click',()=>{newGame(G.mode,G.level,G.first,G.c
 $('btnMenu').addEventListener('click',()=>{saveNow();G.phase='menu';G=null;showMenu()});
 $('tgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);if(settings.sound)ensureAudio();renderPause();hud()});
 $('tgGuide').addEventListener('click',()=>{settings.guide=!settings.guide;store('settings',settings);renderPause()});
+$('tgLong').addEventListener('click',()=>{settings.longLine=!settings.longLine;store('settings',settings);renderPause()});
 $('tgDeflect').addEventListener('click',()=>{settings.deflect=!settings.deflect;store('settings',settings);renderPause()});
 $('tgTimer').addEventListener('click',()=>{settings.timer=!settings.timer;if(G)G.tl=TURN;store('settings',settings);renderPause()});
 let overGo=null;
@@ -2215,6 +2258,8 @@ window.__duel={
   // tests only: finish the current game now, as if player w had won
   endNow(w=0){if(!G||G.phase==='menu')return false;G.bodies.filter(b=>b.k==='w').slice(0,6).forEach(b=>b.on=false);G.bodies.filter(b=>b.k==='b').slice(0,3).forEach(b=>b.on=false);G.winner=w;G.phase='over';hud();gameOver();return true},
   striker:()=>({x:ST.x,y:ST.y}),
+  // tests only: hold an aim for you at angle a with pull d (no d lets go)
+  holdAim(a,d){aim=d?{ax:ST.x,ay:ST.y,px:ST.x-Math.cos(a)*d,py:ST.y-Math.sin(a)*d}:null},
   shoot:(x,a,pw)=>shoot(x,a,pw),pockets:()=>POCKETS.map(q=>[q[0],q[1]]),baseY:p=>baseY(p),
   camK:()=>cam.k,
   stats:()=>stats,
@@ -2761,6 +2806,25 @@ function poolHud(){
 
 // ---- drawing ----
 const W2C=(x,y)=>[(x+RAILW)*PK2,(y+RAILW)*PK2];
+function pLongLine(g,B,cue,dx,dy){
+  const R=BRAD,obs=s=>B.filter(o=>o.on&&o!==cue&&o!==s).map(o=>({x:o.x,y:o.y,r:R,b:o}));
+  // a cushion point inside a pocket's opening sends the line into that pocket
+  const mouth=(x,y,w)=>w==='y'?(Math.abs(x-TL/2)<SM-6||x<CN-10||x>TL-CN+10):(y<CN-10||y>TW-CN+10);
+  const tr=(x,y,ux,uy,s,len,nb)=>longTrace(x,y,ux,uy,R,R,TL-R,TW-R,obs(s),HOLES,mouth,len,nb);
+  const path=(p,a)=>{g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=3;g.beginPath();g.moveTo(p.pts[0][0],p.pts[0][1]);for(let i=1;i<p.pts.length;i++)g.lineTo(p.pts[i][0],p.pts[i][1]);g.stroke()};
+  const ring=(x,y,a)=>{g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=3;g.beginPath();g.arc(x,y,R,0,7);g.stroke()};
+  const c=tr(cue.x,cue.y,dx,dy,null,TL*2.2,3);c.pts[0]=[cue.x+dx*R,cue.y+dy*R];path(c,.9);
+  if(c.end==='len')return;
+  ring(c.x,c.y,.9);
+  if(c.end!=='ball')return;
+  const ob=c.hit.b;
+  if(!legalTargets(B,PGm,PGm.turn).includes(ob)){const gx=c.x,gy=c.y;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(gx-15,gy-15);g.lineTo(gx+15,gy+15);g.moveTo(gx+15,gy-15);g.lineTo(gx-15,gy+15);g.stroke();
+    g.strokeStyle='#e0303c';g.lineWidth=2.5;g.stroke();return}
+  const nx=(ob.x-c.x)/(2*R),ny=(ob.y-c.y)/(2*R),cs=c.dx*nx+c.dy*ny;
+  const o=tr(ob.x,ob.y,nx,ny,ob,TL*2.2,2);o.pts[0]=[ob.x+nx*R,ob.y+ny*R];path(o,.9);if(o.end!=='len')ring(o.x,o.y,.9);
+  let tx=c.dx-cs*nx,ty=c.dy-cs*ny;const tl=Math.hypot(tx,ty);
+  if(tl>.05){tx/=tl;ty/=tl;const k=tr(c.x,c.y,tx,ty,ob,TL*1.2,1);path(k,.45);if(k.end==='ball'||k.end==='hole')ring(k.x,k.y,.45)}
+}
 function pRay(B,x,y,dx,dy){
   // first ball the cue ball would touch, or the cushion line it reaches
   let best=1e9,hit=null;const R=BRAD;
@@ -2796,7 +2860,8 @@ function poolDraw(t){
   if(!aiming||PGm.winner!==null)return;
   const dx=Math.cos(PGm.aim),dy=Math.sin(PGm.aim);
   // aim guide
-  if(settings.guide&&(PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')){
+  if(settings.longLine&&me&&PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')pLongLine(g,B,cue,dx,dy);
+  else if(settings.guide&&(PGm.phase!=='cpuThink'&&PGm.phase!=='cpuPlace')){
     const h=pRay(B,cue.x,cue.y,dx,dy),gx=cue.x+dx*h.t,gy=cue.y+dy*h.t,al=me?1:.55;
     g.strokeStyle=`rgba(255,255,255,${.9*al})`;g.lineWidth=3;g.beginPath();g.moveTo(cue.x+dx*R,cue.y+dy*R);g.lineTo(gx,gy);g.stroke();
     g.lineWidth=3;g.beginPath();g.arc(gx,gy,R,0,7);g.stroke();
@@ -2879,7 +2944,7 @@ $('pSpinDone').addEventListener('click',()=>{$('pspin').hidden=true});
 $('pspin').addEventListener('click',e=>{if(e.target===$('pspin'))$('pspin').hidden=true});
 
 // ---- pause, game over, leaving ----
-function renderPoolPause(){$('ptgSound').setAttribute('aria-pressed',settings.sound);$('ptgGuide').setAttribute('aria-pressed',settings.guide);$('ptgTimer').setAttribute('aria-pressed',settings.timer);
+function renderPoolPause(){$('ptgSound').setAttribute('aria-pressed',settings.sound);$('ptgGuide').setAttribute('aria-pressed',settings.guide);$('ptgLong').setAttribute('aria-pressed',settings.longLine);$('ptgTimer').setAttribute('aria-pressed',settings.timer);
   $('ppauseInfo').textContent=`8-Ball against ${pName(1)}. ${PGm.turn===0?'Your shot.':pName(1)+"'s shot."}`;$('pRestart').textContent='Restart';pRestartArm=0}
 let pRestartArm=0;
 $('pPause').addEventListener('click',()=>{if(!PGm||PGm.phase==='over')return;pIn=pBar=null;if(PGm.phase==='aim')PGm.pw=0;pSetBar(0);renderPoolPause();$('ppause').hidden=false});
@@ -2888,6 +2953,7 @@ $('pRestart').addEventListener('click',()=>{if(!pRestartArm){pRestartArm=1;$('pR
 $('pMenu').addEventListener('click',()=>poolLeave());
 $('ptgSound').addEventListener('click',()=>{settings.sound=!settings.sound;store('settings',settings);if(settings.sound)ensureAudio();renderPoolPause()});
 $('ptgGuide').addEventListener('click',()=>{settings.guide=!settings.guide;store('settings',settings);renderPoolPause()});
+$('ptgLong').addEventListener('click',()=>{settings.longLine=!settings.longLine;store('settings',settings);renderPoolPause()});
 $('ptgTimer').addEventListener('click',()=>{settings.timer=!settings.timer;if(PGm)PGm.tl=PTURN;store('settings',settings);renderPoolPause()});
 $('protMenu').addEventListener('click',()=>poolLeave());
 function poolLeave(){if(PGm&&!pmoving(PGm.balls)&&PGm.phase!=='strike')pSave();PL.on=false;PGm=null;pIn=pBar=pWheel=null;document.body.classList.remove('pool-on');$('pool').hidden=true;$('ppause').hidden=$('pover').hidden=$('pspin').hidden=true;showMenu()}
