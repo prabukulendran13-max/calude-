@@ -4,7 +4,7 @@ Carrom and 8-Ball pool against computer opponents, in the browser or installed a
 
 ## What's in it
 
-Carrom has three rule sets. Disc Pool is a race to pot your nine pucks. In every mode, a potted queen has to be covered by potting one of yours on the next shot, or it goes back to the centre. In Carrom you also have to cover the queen before your last puck goes in. Freestyle scores white 20, black 10 and the queen 50, first to 120. 8-Ball is played on a long table with the phone sideways: solids and stripes, ball in hand after a foul, and a called pocket for the 8.
+Carrom has three rule sets. In Race you pot your nine pucks before the bot does. In every mode, a potted queen has to be covered by potting one of yours on the next shot, or it goes back to the centre. In Carrom you also have to cover the queen before your last puck goes in. Points scores white 20, black 10 and the queen 50, first to 120. 8-Ball is played on a long table with the phone sideways: solids and stripes, ball in hand after a foul, and a called pocket for the 8.
 
 There are four bots. Chill Bot is easy, Pro Bot medium, Beast Bot hard, and Rival Bot changes its level to match your recent pot rate. Each one plans its shot by simulating candidates with the same physics as the board, then adds aiming error for its level.
 
