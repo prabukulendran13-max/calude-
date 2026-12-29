@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="b883a3a5"</script>
+<script>window.APP_BUILD="9fd9a188"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301, 101, Round the Clock and Cricket. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -414,7 +414,9 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
 @media (max-height:700px) and (orientation:portrait){.res-board{width:min(52%,26vh);margin-top:10px}.res h2{font-size:44px}.res-bot{margin-top:12px}.res-facts{margin-top:10px;line-height:1.4}}
 /* sideways on a phone: with a game to resume, the rules line gives way so Resume sits above the tab bar */
-@media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}#scr-play:has(#btnResume:not([hidden])) .hm-rule{display:none}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}}
+@media (orientation:landscape) and (max-height:540px){#scr-play{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);column-gap:32px;align-content:start}#scr-play>*{grid-column:2}#scr-play>.hm-head{grid-column:1/-1}#scr-play>.hm-hero{grid-column:1;grid-row:2/span 8;height:auto;min-height:0;max-height:none;margin:6px 0 12px}#scr-play .hm-tabs{margin-top:0}#scr-play:has(#btnResume:not([hidden])) .hm-rule{display:none}.hm-head{min-height:40px}.club-scroll{padding-top:max(6px,env(safe-area-inset-top,0px))}.tabbar button{min-height:44px}.opp{margin-top:8px;padding:6px 0}.hm-play{margin-top:10px;height:52px}.hm-rule{font-size:14px}
+  /* the opponent list in two columns, so all four bots sit above the Play button (it covered Beast and Rival) */
+  #scr-opp{width:min(860px,100%)}#scr-opp h1{font-size:30px;margin-top:2px}#scr-opp .olist{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-top:8px}.orow{padding:10px 40px 10px 0}.opp-go{padding-top:10px}.opp-go .btn-p{height:50px}}
 </style>
 </head>
 <body>
@@ -2604,7 +2606,7 @@ function drawPoolTable(g,th){
 // ---- balls: drawn pixel by pixel from each ball's 3D orientation so numbers and stripes roll ----
 const NUMM=[];
 function numberMasks(){
-  const T=64,c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d');
+  const T=64,c=document.createElement('canvas');c.width=c.height=T;const g=c.getContext('2d',{willReadFrequently:true});
   for(let n=1;n<=15;n++){g.clearRect(0,0,T,T);g.fillStyle='#000';g.textAlign='center';g.textBaseline='middle';
     g.font=`600 ${n>9?36:44}px Hind,system-ui,sans-serif`;g.fillText(String(n),T/2,T/2+3);
     const d=g.getImageData(0,0,T,T).data,m=new Float32Array(T*T);for(let i=0;i<T*T;i++)m[i]=d[i*4+3]/255;NUMM[n]={T,m}}
@@ -3440,7 +3442,7 @@ function dFx(now,dt,live){
   const hand=D.phase==='aim'&&D.turn===0?0:D.phase==='cpu'?1:-1;
   if(hand===0&&settings.longLine)dLongLine(x,G);
   if(hand===0&&dHold&&!settings.dflick&&dHold.pull>0)dPullBar(x,G,dHold.pull);
-  if(hand>=0){const [tx,ty]=dHandTip(G,hand);const ty2=hand===1?ty+D.cpuOy:ty;
+  if(hand>=0){const [tx,ty]=dHandTip(G,hand);const ty2=hand===1?ty+Math.min(D.cpuOy,D.mode==='cricket'?Math.max(0,G.bot-G.tipY-G.len-2):D.cpuOy):ty;
     x.save();x.translate(tx,ty2);dDartArt(x,G.len,hand,true);x.restore()}
   if(D.fly){const f=D.fly,e=Math.min(1,(now-f.t0)/f.dur),ee=1-(1-e)**2.2,[lx,ly]=dB2S(G,f.x,f.y);
     const px=f.from[0]+(lx-f.from[0])*ee,py=f.from[1]+(ly-f.from[1])*ee-Math.sin(e*Math.PI)*.12*Math.hypot(lx-f.from[0],ly-f.from[1]);
@@ -3541,7 +3543,8 @@ dZone.addEventListener('pointermove',e=>{
     const P=dPullMax(G),py=clamp(e.clientY-dHold.y0,0,P);
     if(dHold.pull<DPMIN*.6)dHold.ax=clamp(dHold.ax+dx/s,-DB.R2o,DB.R2o);
     if(py/P<DPMIN*.6)dHold.ps=now;
-    dHold.pull=py/P;dHand.oy=Math.min(56,py*.3);return;
+    // the dart slides back as you pull; in Cricket only as far as the marks table below it, so it never covers them
+    dHold.pull=py/P;dHand.oy=Math.min(56,py*.3,D.mode==='cricket'?Math.max(0,G.bot-G.tipY-G.len-2):56);return;
   }
   // the dart rides with your thumb: sideways it lines up under a number; once the thumb whips upward the line-up holds
   if(-dy/ds/G.b.width<DFLICK*.8)dHold.ax=clamp(dHold.ax+dx/s,-DB.R2o,DB.R2o);
