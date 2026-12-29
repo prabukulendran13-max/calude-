@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="app/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="app/icon-32.png">
 <style>@font-face{font-family:"Rozha One";font-style:normal;font-weight:400;font-display:swap;src:url(app/rozha-one-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:400;font-display:swap;src:url(app/hind-400-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:500;font-display:swap;src:url(app/hind-500-latin.woff2) format("woff2")}@font-face{font-family:"Hind";font-style:normal;font-weight:600;font-display:swap;src:url(app/hind-600-latin.woff2) format("woff2")}</style>
-<script>window.APP_BUILD="1fc25594"</script>
+<script>window.APP_BUILD="b883a3a5"</script>
 <title>Pocket Club</title>
 <meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301, 101, Round the Clock and Cricket. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3436,7 +3436,7 @@ function dFx(now,dt,live){
   if(!live)return;
   // let go without a flick and the dart drifts back to rest
   if(!dHold){const k=1-Math.exp(-dt*14);dHand.ox-=dHand.ox*k;dHand.oy-=dHand.oy*k}
-  else if(!settings.dflick)dHand.ox=dHold.pull>=DPMIN?dSway(now-(dHold.ps||dHold.t0))[0]*G.s:0;
+  else if(!settings.dflick)dHand.ox=dHold.pull>=DPMIN?dSway(now-(dHold.ps||dHold.t0))[0]*G.s*.5:0;
   const hand=D.phase==='aim'&&D.turn===0?0:D.phase==='cpu'?1:-1;
   if(hand===0&&settings.longLine)dLongLine(x,G);
   if(hand===0&&dHold&&!settings.dflick&&dHold.pull>0)dPullBar(x,G,dHold.pull);
@@ -3450,7 +3450,7 @@ function dFx(now,dt,live){
 
 // the bar beside your dart: how far you've pulled, with a mark at every tenth
 function dPullBar(x,G,p){
-  const [tx,ty]=dHandTip(G,0),bx=tx+34,h=Math.min(G.len,150),top=ty,w=8;
+  const [,ty]=dHandTip(G,0),tx=G.ox+(dHold?dHold.ax:dSight[0])*G.s,bx=tx+34,h=Math.min(G.len,150),top=ty,w=8;
   x.save();x.fillStyle='rgba(14,24,19,.7)';rrect(x,bx-1,top-1,w+2,h+2,5);x.fill();
   const f=clamp((p-DPMIN)/(1-DPMIN),0,1);
   if(p>=DPMIN){x.fillStyle='#efe6d2';rrect(x,bx,top+h*(1-f),w,h*f,4);x.fill()}
@@ -3463,7 +3463,7 @@ function dPullBar(x,G,p){
 // of your last throw. Flicking: a ring marks where a flick at the right speed lands (level with the bull), each tick
 // is a flick a tenth harder (up) or softer (down), and the diamond marks the height your last flick reached.
 function dLongLine(x,G){
-  const [tx,ty]=dHandTip(G,0),ax=(tx-G.ox)/G.s,yb=v=>G.oy+v*G.s,top=-Math.sqrt(Math.max(0,DB.R2o*DB.R2o-ax*ax));
+  const [,ty]=dHandTip(G,0),ax=dHold?dHold.ax:dSight[0],tx=G.ox+ax*G.s,yb=v=>G.oy+v*G.s,top=-Math.sqrt(Math.max(0,DB.R2o*DB.R2o-ax*ax));
   if(!top)return;
   const cream='rgba(255,250,236,.95)',dark='rgba(14,24,19,.75)';
   const both=(fn,w)=>{x.strokeStyle=dark;x.lineWidth=w+2.5;x.beginPath();fn();x.stroke();x.strokeStyle=cream;x.lineWidth=w;x.beginPath();fn();x.stroke()};
@@ -3521,8 +3521,9 @@ const DIDEAL=6,DRISE=230,DFLICK=1.5,DPEAKMIN=1.6,DSD_YOU=4;
 // board to its top. A full pull is about 0.62 board widths of thumb travel, so a treble is a few pixels of pull.
 const DPMIN=.08,dPullMax=G=>Math.max(120,Math.min(240,G.b.width*.62));
 const dPullY=p=>DB.RN*(1-2*clamp((p-DPMIN)/(1-DPMIN),0,1));
-// the hand's sway while you hold a pulled dart, in board units: a slow, uneven drift, so the moment you let go matters
-const dSway=t=>{t/=1000;return [5.5*Math.sin(t*2.3)+2.5*Math.sin(t*5.3+.7),5*Math.sin(t*1.9+1.3)+2.5*Math.sin(t*4.7+2.1)]};
+// the hand's sway while you hold a pulled dart, in board units: a small, slow drift (about a third of what it first
+// was, which was too much), so the moment you let go matters a little
+const dSway=t=>{t/=1000;return [2*Math.sin(t*1.5)+.8*Math.sin(t*3.1+.7),1.8*Math.sin(t*1.2+1.3)+.7*Math.sin(t*2.9+2.1)]};
 const dZone=$('darts');
 dZone.addEventListener('pointerdown',e=>{
   if(!D||D.phase!=='aim'||D.turn!==0||!$('dpause').hidden||!$('drules').hidden)return;
