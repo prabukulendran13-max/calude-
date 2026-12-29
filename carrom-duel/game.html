@@ -1,5 +1,5 @@
 <title>Pocket Club</title>
-<meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301 and Round the Clock. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
+<meta name="claude:search" content="Pocket Club is a carrom, 8-Ball pool and darts game played against computer opponents, offline. Flick a striker to pot white and black pucks and the queen, play 8-Ball on a sideways table, or throw darts at 501, 301, 101, Round the Clock and Cricket. Disc Pool, Carrom and Freestyle rules, four bots, knockout cups and an honours board, a Locker of strikers, boards, cues and tables earned by playing, and a Ledger of your record. Club green, cream and brass, like an old members' club. Similar to disc pool, carrom board and billiards games.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#1f3a2e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -310,7 +310,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 #menu .room-d{display:none}#menu.darts .room-c,#menu.darts .room-p{display:none}#menu.darts .room-d{display:block}
 .hm-hero{position:relative}
 .hm-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#segDMode{grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.4fr)}
+#segDMode{grid-template-columns:repeat(6,minmax(0,1fr))}#segDMode button{grid-column:span 2}#segDMode button:nth-child(n+4){grid-column:span 3}
 #pool{position:fixed;inset:0;z-index:4;background:radial-gradient(120% 95% at 50% 58%,#1b3027 0,#0f1a15 72%);display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;padding:max(4px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 .phud{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 40px;align-items:center;gap:10px;min-height:44px}
 .pmenu{width:40px;height:40px;padding:8px;border:0;border-radius:50%;background:rgba(239,230,210,.08);box-shadow:inset 0 0 0 1px rgba(212,178,122,.35);cursor:pointer}
@@ -395,7 +395,7 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
 @keyframes throb{to{transform:scale(1.08)}}
 @keyframes pop{from{transform:translateY(4px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.q.pend,.pl.low .ring,.pp.low .ring,.phone,.prail .tb.in{animation:none}.pline,.pbig,.pnote{transition:none}.phone{transform:rotate(-45deg)}.toast{transition:none}}
-@media (max-height:720px){.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
+@media (max-height:720px){#menu.saved .hm-hero{min-height:64px;height:11vh;margin-top:8px}.hm-hero{min-height:96px;height:21vh;margin-top:10px}.hm-tabs{margin-top:2px}.scr h1{font-size:34px;margin-top:8px}.hint{font-size:13.5px;min-height:38px}}
 @media (max-height:640px){.hint{display:none}}
 /* short phones: a smaller end-of-game picture keeps Rematch on screen */
 @media (max-height:760px) and (orientation:portrait){.res-board{width:min(60%,30vh)}}
@@ -1924,7 +1924,7 @@ function renderMenu(){
   const lv=settings.level,nm=botNm(lv);
   $('oppFace').innerHTML=botFace(lv);$('oppName').textContent=nm;$('oppDiff').textContent=BOT_INFO[lv].diff;$('recText').textContent=leadText((pool?precord:darts?drecord:record)[lv],nm);
   const s=hotSave||load('save',null);
-  const sg=!pool&&!darts&&fromSave(s),ds=darts&&dFromSave(load('dsave',null)),ps=pool&&pFromSave(load('psave',null));$('btnResume').hidden=!sg&&!ds&&!ps;
+  const sg=!pool&&!darts&&fromSave(s),ds=darts&&dFromSave(load('dsave',null)),ps=pool&&pFromSave(load('psave',null));$('btnResume').hidden=!sg&&!ds&&!ps;$('menu').classList.toggle('saved',!$('btnResume').hidden);
   if(ps)$('btnResume').textContent=ps.cup?`Resume your ${cupName(ps.cup.k)} ${CUP_RD[ps.cup.r]} against ${botNm(ps.level)}`:`Resume your 8-Ball game against ${botNm(ps.level)}`;
   if(ds)$('btnResume').textContent=ds.cup?`Resume your ${cupName(ds.cup.k)} ${CUP_RD[ds.cup.r]} against ${botNm(ds.level)}`:`Resume your ${DMODES[ds.mode].name} game against ${botNm(ds.level)}`;
   if(sg)$('btnResume').textContent=sg.cup?`Resume your ${cupName(sg.cup.k)} ${CUP_RD[sg.cup.r]} against ${botNm(s.level)}`:`Resume your ${MODES[s.mode].name} game against ${botNm(s.level)}`;
