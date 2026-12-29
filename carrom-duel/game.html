@@ -653,10 +653,10 @@ body.darts-on #topBar,body.darts-on #stage,body.darts-on #botBar,body.darts-on #
       <p id="drulesText"></p>
       <h3>Throwing</h3>
       <ul>
-        <li>Your dart waits under the board. Put a finger below the board and slide: the ring on the board shows where a clean throw lands.</li>
-        <li>Flick up and let go to throw. A quick, straight flick lands in the ring. Too soft drops low, too hard flies high, and a flick that leans pulls the dart sideways.</li>
+        <li>Your dart waits under the board. Put your thumb below the board and slide it left or right to line the dart up under the number you want.</li>
+        <li>Flick up and let go to throw. How hard you flick sets how high it lands: a gentle flick drops low, a medium one reaches the middle, a quick one the top. A flick that leans pulls the dart sideways.</li>
         <li>Let go slowly and nothing is thrown, so you can line up again.</li>
-        <li>Each turn is three darts. The bot's ring is the dashed one.</li>
+        <li>Each turn is three darts.</li>
       </ul>
       <button class="btn-p" id="drulesClose">Back to the game</button>
     </div>
@@ -3259,12 +3259,6 @@ function drawDart(g,x,y,p,sc,wob,al,rot){
   g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(.6,.6,1.6,0,7);g.fill();
   dDartArt(g,DSTUCK*sc,p,false);g.restore();
 }
-function drawSight(g,x,y,rad,bot,al){
-  g.save();g.globalAlpha=al;g.lineWidth=3.2;g.strokeStyle='rgba(10,14,12,.8)';
-  const ring=()=>{g.beginPath();g.arc(x,y,rad,0,7);g.stroke();g.beginPath();g.moveTo(x-rad-5,y);g.lineTo(x-2.5,y);g.moveTo(x+2.5,y);g.lineTo(x+rad+5,y);g.moveTo(x,y-rad-5);g.lineTo(x,y-2.5);g.moveTo(x,y+2.5);g.lineTo(x,y+rad+5);g.stroke()};
-  if(bot)g.setLineDash([4,3]);ring();g.lineWidth=1.5;g.strokeStyle=bot?'#f0c9c2':'#fffaf0';ring();g.setLineDash([]);
-  g.fillStyle=bot?'#f0c9c2':'#fffaf0';g.beginPath();g.arc(x,y,1.3,0,7);g.fill();g.restore();
-}
 // a dart in the board seen from the front: the point, a short lean up to the flights, and the four flights from behind
 function drawDartFront(g,x,y,p,wob,al,rot){
   const c=DFL[p]||DFL[0];g.save();g.globalAlpha=al;g.translate(x,y);
@@ -3308,7 +3302,6 @@ function dFrame(t,dt){
     const bx=m.from[0]+(m.to[0]-m.from[0])*ease2,by=m.from[1]+(m.to[1]-m.from[1])*ease2,sw=m.sd*.55*(1-Math.min(1,w)),tt=now/1000;
     const sx=bx+sw*Math.sin(tt*5.1),sy=by+sw*Math.sin(tt*6.3+1);
     D.cpuNow=[sx,sy];D.cpuOy=-46*Math.max(0,(e-.86)/.14)**2;
-    drawSight(g,sx,sy,9,true,.95);
     if(e>=1){D.cpuMove=null;dThrow(m.land[0],m.land[1])}
   }else if(D.phase==='cpu'&&D.cpuMove&&!live){D.cpuMove.t0+=dt*1000}
   // the beds that finish, steady
@@ -3324,8 +3317,6 @@ function dFrame(t,dt){
   for(const d of D.darts){const age=(now-d.t0)/1000,wob=age<.45?Math.sin(age*38)*.07*(1-age/.45):0,al=d.out?Math.max(0,1-(now-d.out)/250):1;if(al>0)drawDartFront(g,d.x,d.y,d.p,wob,al,d.rot)}
   // the scores count down to their new totals
   for(const p of [0,1]){const tv=dVal(p);if(D.show[p]!==tv){const df=tv-D.show[p];D.show[p]=Math.abs(df)<.6?tv:D.show[p]+df*Math.min(1,dt*9);const el=$('dsc'+p),tx=String(Math.round(D.show[p]));if(el.textContent!==tx)el.textContent=tx}}
-  // your ring: where a clean flick lands
-  if(D.phase==='aim'&&live){const [x,y]=dHold?[dHold.ax,dHold.ay]:dSight;drawSight(g,x,y,9,false,1)}
   // what each dart scored, and the turn's total
   const life=c=>c.small?900:c.hold?1900:1300;D.calls=D.calls.filter(c=>now-c.t0<life(c));
   g.textAlign='center';g.textBaseline='middle';
@@ -3350,9 +3341,6 @@ function dFx(now,dt,live){
     const px=f.from[0]+(lx-f.from[0])*ee,py=f.from[1]+(ly-f.from[1])*ee-Math.sin(e*Math.PI)*.12*Math.hypot(lx-f.from[0],ly-f.from[1]);
     const L=f.len+(26*G.s-f.len)*ee;x.save();x.translate(px,py);x.rotate(f.rot*ee);dDartArt(x,L,f.p,false);x.restore();
     if(e>=1)dLand()}
-  if(dFlickNote&&now-dFlickNote.t0<1300){const a=(now-dFlickNote.t0)/1300,al=a<.7?1:1-(a-.7)/.3;
-    x.globalAlpha=al;x.font='600 15px Hind, sans-serif';x.textAlign='center';x.textBaseline='middle';const w=x.measureText(dFlickNote.t).width+16,y=G.tipY-14-a*8;
-    x.fillStyle='rgba(19,32,26,.9)';rrect(x,dFlickNote.x-w/2,y-12,w,24,4);x.fill();x.fillStyle='#efe6d2';x.fillText(dFlickNote.t,dFlickNote.x,y+1);x.globalAlpha=1}
 }
 
 // ---- heads-up display
@@ -3379,28 +3367,25 @@ function dReact(ev){
   clearTimeout(reactT);reactT=setTimeout(()=>{bub.hidden=true},2200);
 }
 
-// ---- input: slide to line the dart up under your target, flick up to throw. Let go slowly and nothing is thrown.
-// How a flick lands: speed is measured in board widths a second. Inside the band around DIDEAL it lands in the ring;
-// softer drops low, harder flies high; a flick that leans left or right pulls the dart that way.
-const DIDEAL=4.2,DBAND=.25,DFLICK=1.5,DSD_YOU=8;
-let dFlickNote=null;
+// ---- input: slide the dart left or right to line it up under a number, then flick up to throw. Let go slowly and nothing is thrown.
+// How hard you flick, in board widths a second, sets how high it lands: DIDEAL reaches the middle, faster flies higher,
+// softer drops lower. A flick that leans left or right pulls the dart that way.
+const DIDEAL=4.2,DRISE=230,DFLICK=1.5,DSD_YOU=4;
 const dZone=$('darts');
 dZone.addEventListener('pointerdown',e=>{
   if(!D||D.phase!=='aim'||D.turn!==0||!$('dpause').hidden||!$('drules').hidden)return;
   if(e.target.closest('button,.tools,.sheet'))return;
   e.preventDefault();ensureAudio();try{dZone.setPointerCapture(e.pointerId)}catch(_){}
   const now=performance.now();
-  dHold={id:e.pointerId,t0:now,lx:e.clientX,ly:e.clientY,lt:now,ax:dSight[0],ay:dSight[1],hist:[[now,e.clientX,e.clientY,dSight[0],dSight[1]]]};
+  dHold={id:e.pointerId,t0:now,lx:e.clientX,ly:e.clientY,lt:now,ax:dSight[0],ay:0,hist:[[now,e.clientX,e.clientY,dSight[0],0]]};
 });
 dZone.addEventListener('pointermove',e=>{
   if(!dHold||e.pointerId!==dHold.id)return;
   const G=dGeom(),s=G.s,now=performance.now(),dx=e.clientX-dHold.lx,dy=e.clientY-dHold.ly,ds=clamp(now-dHold.lt,8,34)/1000;
   dHold.lx=e.clientX;dHold.ly=e.clientY;dHold.lt=now;
-  // slow moves steer the ring; once the finger whips upward the ring holds still and only the dart moves
-  const ax0=dHold.ax,ay0=dHold.ay;
-  if(-dy/ds/G.b.width<DFLICK*.8){dHold.ax=clamp(ax0+dx/s*.9,-DB.RV+8,DB.RV-8);dHold.ay=clamp(ay0+dy/s*.9,-DB.RV+8,DB.RV-8)}
-  // the dart follows your finger, and stays under the ring while you steer
-  dHand.ox=clamp(dHand.ox+dx-(dHold.ax-ax0)*s,-40,40);dHand.oy=clamp(dHand.oy+dy-(dHold.ay-ay0)*s,-(G.tipY-G.top)-G.len*.6,24);
+  // the dart rides with your thumb: sideways it lines up under a number; once the thumb whips upward the line-up holds
+  if(-dy/ds/G.b.width<DFLICK*.8)dHold.ax=clamp(dHold.ax+dx/s,-DB.R2o,DB.R2o);
+  dHand.ox=0;dHand.oy=clamp(dHand.oy+dy,-(G.tipY-G.top)-G.len*.6,24);
   const h=dHold.hist;h.push([now,e.clientX,e.clientY,dHold.ax,dHold.ay]);while(h.length>2&&now-h[0][0]>500)h.shift();
 });
 // read the last stretch of the movement: was it a flick, how fast, and which way did it lean
@@ -3417,14 +3402,12 @@ function dReadFlick(h,W){
 const dUp=(e,cancel)=>{
   if(!dHold||e.pointerId!==dHold.id)return;
   const h=dHold,G=dGeom();
-  if(cancel||!D||D.phase!=='aim'){dHold=null;dSight=[h.ax,h.ay];return}
+  if(cancel||!D||D.phase!=='aim'){dHold=null;dSight=[h.ax,0];return}
   const fl=dReadFlick(h.hist,G.b.width);
-  if(!fl){dHold=null;dSight=[h.ax,h.ay];return}
-  const rel=fl.v/DIDEAL-1,eff=Math.sign(rel)*Math.max(0,Math.abs(rel)-DBAND),eth=Math.sign(fl.th)*Math.max(0,Math.abs(fl.th)-.05);
-  const x=fl.ax+clamp(130*Math.sin(eth),-80,80)+gaussD()*DSD_YOU,y=fl.ay-clamp(eff*48,-70,70)+gaussD()*DSD_YOU;
-  const from=dHandTip(G,0);dSight=[fl.ax,fl.ay];
-  const words=[eff<-.04?'Too soft':eff>.04?'Too hard':'',eth<-.03?'pulled left':eth>.03?'pulled right':''].filter(Boolean);
-  dFlickNote=words.length?{t:words.map((w,i)=>i?w:w[0].toUpperCase()+w.slice(1)).join(', '),x:from[0],t0:performance.now()}:null;
+  if(!fl){dHold=null;dSight=[h.ax,0];return}
+  const rel=fl.v/DIDEAL-1,eth=Math.sign(fl.th)*Math.max(0,Math.abs(fl.th)-.05);
+  const x=fl.ax+clamp(110*Math.sin(eth),-70,70)+gaussD()*DSD_YOU,y=clamp(-rel*DRISE,-DB.RV,DB.RV)+gaussD()*DSD_YOU;
+  const from=dHandTip(G,0);dSight=[fl.ax,0];
   dThrow(x,y,from);
 };
 dZone.addEventListener('pointerup',e=>dUp(e,false));
@@ -3494,8 +3477,7 @@ window.__darts={
   aim:()=>dHold?[dHold.ax,dHold.ay]:dSight.slice(),
   // where things are on screen, in page coordinates: a board point, and the point of the dart in your hand
   b2c(x,y){const G=dGeom(),[sx,sy]=dB2S(G,x,y);return [G.z.left+sx,G.z.top+sy]},
-  hand(){const G=dGeom(),[tx,ty]=dHandTip(G,0);return {x:G.z.left+tx,y:G.z.top+ty,len:G.len,w:G.b.width,ideal:DIDEAL,band:DBAND}},
-  note:()=>dFlickNote&&dFlickNote.t,
+  hand(){const G=dGeom(),[tx,ty]=dHandTip(G,0);return {x:G.z.left+tx,y:G.z.top+ty,len:G.len,w:G.b.width,ideal:DIDEAL,rise:DRISE}},
   start(mode='501',level='medium',first=0){ensureAudio();dNew(mode,level,first,null)},
   throwAt(x,y){if(D&&D.phase==='aim'&&D.turn===0){dThrow(x,y);return true}return false},
   score:dScore,route:dRoute,plan:dPlan,point:dPoint,avgTable:()=>dAvgFor(),
